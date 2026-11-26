@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "movil-buscador-motor"
+version = "0.1.0"
+description = "Motor biometrico interno del prototipo Movil Buscador (ADR-0019). No guarda nada."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi==0.165.0",
+    "uvicorn==0.54.0",
+    "httpx==0.28.1",
+    # Version fijada en ADR-0004 / TECH-DESIGN (Modelos biometricos fijados). Si la autoprueba
+    # falla en Linux, se baja a 4.14.0.94 con YuNet 2023mar (CONTRATO-HU-05 v1.2, P8).
+    "opencv-python-headless==5.1.0.95",
+    "numpy==2.5.5",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "pyyaml==6.0.3",
+    "jsonschema==4.26.0",
+]
+
+[tool.setuptools]
+packages = ["app"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
