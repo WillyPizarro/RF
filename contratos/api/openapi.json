@@ -395,6 +395,126 @@
         ]
       }
     },
+    "/v1/consultas/rostro": {
+      "post": {
+        "tags": [
+          "rostro"
+        ],
+        "summary": "Consultar Rostro",
+        "operationId": "consultar_rostro_v1_consultas_rostro_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "captura": {
+                    "type": "string",
+                    "contentMediaType": "image/jpeg",
+                    "description": "Recorte del rostro en JPEG, de 1 048 576 bytes como máximo"
+                  },
+                  "motivo_codigo": {
+                    "type": "string",
+                    "description": "Código de GET /v1/motivos"
+                  },
+                  "motivo_texto": {
+                    "type": "string",
+                    "description": "Obligatorio si motivo_codigo = otro (≥ 10)"
+                  }
+                },
+                "type": "object",
+                "required": [
+                  "captura",
+                  "motivo_codigo"
+                ]
+              },
+              "encoding": {
+                "captura": {
+                  "contentType": "image/jpeg"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaConsultaRostro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado, credenciales invalidas o sesion vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta funcion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Solicitud invalida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "La fuente respondio fuera de su contrato",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No se pudo completar la operacion o la fuente no esta disponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "La captura supera 1 MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/bitacora": {
       "get": {
         "tags": [
@@ -743,6 +863,30 @@
           "usuario": "agente1"
         }
       },
+      "Rechazo": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "enum": [
+              "sin_rostro",
+              "varios_rostros",
+              "borrosa",
+              "exposicion"
+            ],
+            "title": "Codigo"
+          },
+          "mensaje": {
+            "type": "string",
+            "title": "Mensaje"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "mensaje"
+        ],
+        "title": "Rechazo"
+      },
       "Registro": {
         "properties": {
           "id": {
@@ -813,17 +957,6 @@
             ],
             "title": "Resultado"
           },
-          "score": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Score"
-          },
           "captura_id": {
             "anyOf": [
               {
@@ -872,7 +1005,6 @@
           "motivo",
           "parametros",
           "resultado",
-          "score",
           "captura_id",
           "consulta_id",
           "codigo_error",
@@ -944,6 +1076,58 @@
           "consultado_en"
         ],
         "title": "RespuestaConsultaPlaca"
+      },
+      "RespuestaConsultaRostro": {
+        "properties": {
+          "consulta_id": {
+            "type": "string",
+            "title": "Consulta Id"
+          },
+          "resultado": {
+            "type": "string",
+            "enum": [
+              "candidato",
+              "no_concluyente",
+              "sin_coincidencia",
+              "captura_rechazada"
+            ],
+            "title": "Resultado"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "pendiente_revision",
+              "completada"
+            ],
+            "title": "Estado"
+          },
+          "motivo": {
+            "$ref": "#/components/schemas/MotivoConsulta"
+          },
+          "consultado_en": {
+            "type": "string",
+            "title": "Consultado En"
+          },
+          "rechazo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rechazo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "consulta_id",
+          "resultado",
+          "estado",
+          "motivo",
+          "consultado_en"
+        ],
+        "title": "RespuestaConsultaRostro"
       },
       "RespuestaMotivos": {
         "properties": {

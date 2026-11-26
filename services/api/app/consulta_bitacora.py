@@ -8,6 +8,7 @@
   (sin registro no hay resultado). El evento se escribe despues de leer, asi no aparece en su
   propia respuesta.
 - No hay rutas para modificar ni borrar: PUT, PATCH, DELETE o POST sobre /v1/bitacora* → 405.
+- El score de los eventos de rostro NO se devuelve (CONTRATO-HU-05 v1.2, P9): queda solo en la tabla.
 """
 
 import base64
@@ -62,7 +63,6 @@ class Registro(BaseModel):
     motivo: str | None
     parametros: dict[str, Any] | None
     resultado: str | None
-    score: float | None
     captura_id: str | None
     consulta_id: str | None
     codigo_error: str | None
@@ -103,7 +103,7 @@ def _decodificar_cursor(cursor: str) -> tuple[datetime, str]:
 
 _SELECT = """
     SELECT b.id, b.ocurrido_en, p.usuario, b.rol, b.tipo_evento, b.motivo, b.parametros, b.resultado,
-           b.score, b.captura_id, b.consulta_id, b.codigo_error, b.es_sintetico
+           b.captura_id, b.consulta_id, b.codigo_error, b.es_sintetico
     FROM bitacora b LEFT JOIN usuario_perfil p ON p.id = b.usuario_id
     WHERE {condiciones}
     ORDER BY b.ocurrido_en DESC, b.id DESC
@@ -177,7 +177,6 @@ async def consultar_bitacora(
                 "motivo": f["motivo"],
                 "parametros": f["parametros"],
                 "resultado": f["resultado"],
-                "score": f["score"],
                 "captura_id": str(f["captura_id"]) if f["captura_id"] else None,
                 "consulta_id": str(f["consulta_id"]) if f["consulta_id"] else None,
                 "codigo_error": f["codigo_error"],
