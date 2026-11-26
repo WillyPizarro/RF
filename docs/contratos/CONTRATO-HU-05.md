@@ -1,7 +1,7 @@
 # CONTRATO — HU-05 Verificar un rostro y recibir posibles coincidencias (escenarios 1 a 7, motor separado)
 
 **Tipo:** Feature
-**Versión:** v1.2
+**Versión:** v1.3
 **Estado:** Aprobado (2026-11-25, humano vía PM). Las 18 decisiones se aprobaron en bloque y las respuestas a las preguntas están en "Respuestas del humano"
 **Origen:** `docs/hus/HU-05-verificar-rostro.md` (escenarios 1 a 7). Encargo del PM del 2026-11-25, autorizado por el humano: solo el contrato, sin código, en paralelo a la sesión 1 de DESPLIEGUE-01.
 **Alcance:** los escenarios 1 a 7. Los escenarios 8 a 10 (foto con varias personas) quedan **fuera** del MVP por decisión del humano del 2026-11-24 (`PRD.md`, "Alcance del MVP con el stack del MININTER"). HU-06 (revisión) tiene su propio contrato, pero se prueba en el teléfono **en el mismo bloque** que esta HU (§9).
@@ -156,7 +156,7 @@ ML Kit Face Detection se usa en el teléfono, sobre la foto tomada y **antes de 
 | Caso | Salida esperada | Origen |
 |---|---|---|
 | **JPEG en el simulador (antes de las fotos con consentimiento)** | Un JPEG generado en tiempo de ejecución, puesto en `SIM_FOTOS_ORIGEN` como `SIM-P-0001__1.jpg`, aparece en `GET /galeria`. `GET /personas/SIM-P-0001/fotos/SIM-P-0001__1` lo devuelve con `Content-Type: image/jpeg`, con los mismos bytes, y la respuesta se valida contra `contratos/fuentes/requisitorias-personas.yaml`. **Las fotos con consentimiento no se cargan hasta que esta prueba esté en verde** | PENDIENTES (condición del humano, 2026-11-19) · CONTRATO-HU-08 §4 bis |
-| Sin fotos en el repositorio | `git ls-files` no tiene ningún archivo de imagen fuera de `apps/movil/assets/`. Las fotos de rostros para las pruebas viven **fuera** del repositorio, en `PRUEBAS_ROSTROS_DIR` | Regla 8 · CONTRATO-HU-08 v2 C3 · DECISIÓN PROPUESTA 15 |
+| Sin fotos en el repositorio | `git ls-files` no tiene ningún archivo de imagen fuera de `apps/movil/assets/` y de `apps/movil/android/app/src/main/res/` (**solo** íconos generados de la app, como `ic_launcher_*.png`; nunca fotos de personas) (**v1.3**). Las fotos de rostros para las pruebas viven **fuera** del repositorio, en `PRUEBAS_ROSTROS_DIR` | Regla 8 · CONTRATO-HU-08 v2 C3 · DECISIÓN PROPUESTA 15 |
 
 ### 8. Transversales
 
@@ -250,7 +250,7 @@ Requisito para el DEV (**DECISIÓN PROPUESTA 17**): la app se puede arrancar des
 | 12 | Aviso de telemetría propio en ROS-02: "Antes de capturar el rostro" · "Para revisar la calidad de la foto, la app usa ML Kit, una herramienta de Google que funciona en este teléfono. Según Google, ML Kit no le envía la foto del rostro ni los datos de la detección, pero sí le envía datos técnicos del teléfono y de uso, y un código de esta instalación." · "Entendido" (**v1.2**) | PENDIENTES pide su propio aviso. El texto es un **borrador del LEAD** para el UX y el BA, y depende de la confirmación del ARCH (pregunta 3) | Aprobada (humano, 2026-11-25) |
 | 13 | PA #29, provisional: un intento sin permiso de cámara **no** se registra en la bitácora | La HU solo fija "no se registra como comparación"; el prototipo del UX no registra nada | Aprobada (humano, 2026-11-25) |
 | 14 | PA #30, provisional: el motivo se conserva en memoria al volver de ajustes, y se pide de nuevo si Android recreó la app | La HU lo deja abierto; es lo mismo que CONTRATO-HU-04 v7 | Aprobada (humano, 2026-11-25) |
-| 15 | Las fotos de rostros para las pruebas viven en `PRUEBAS_ROSTROS_DIR`, fuera del repositorio. Son de integrantes con consentimiento o rostros sintéticos con una licencia que lo permita, y el TESTER anota de dónde salen | Regla 8; las pruebas de §1 y §9 necesitan rostros reales o sintéticos | Aprobada (humano, 2026-11-25) |
+| 15 | Las fotos de rostros para las pruebas viven en `PRUEBAS_ROSTROS_DIR`, fuera del repositorio. Son de integrantes con consentimiento o rostros sintéticos con una licencia que lo permita, y el TESTER anota de dónde salen. **v1.3:** para las pruebas funcionales, SFHQ (CC0/MIT); los sets no comerciales (SynMulti-PIE, DigiFace-1M) quedan descartados | Regla 8; las pruebas de §1 y §9 necesitan rostros reales o sintéticos | Aprobada (humano, 2026-11-25) |
 | 16 | El p95 de 5 s se mide en el VPS, fuera del veredicto, como en HU-03 | En la PC de desarrollo no es representativo | Aprobada (humano, 2026-11-25) |
 | 17 | La app acepta una cámara de prueba en `integration_test`, detrás de la interfaz de ADR-0017 | Sin ella, ninguna variante de calidad se puede automatizar en el teléfono (§9.1) | Aprobada (humano, 2026-11-25) |
 | 18 | `services/motor/`, `contratos/motor/` y `services/motor/tests/` en el mapa de rutas | El servicio es nuevo (ADR-0019) y `AGENTS.md` no lo tiene | Aprobada (humano, 2026-11-25) |
@@ -290,4 +290,5 @@ Requisito para el DEV (**DECISIÓN PROPUESTA 17**): la app se puede arrancar des
 |---|---|---|---|---|
 | v1 | 2026-11-25 | Versión inicial: escenarios 1 a 7, el motor separado (ADR-0019), la retención y el bloque de pruebas en el teléfono con HU-06 | Encargo del PM, autorizado por el humano el 2026-11-25 | Humano (vía PM), 2026-11-25 |
 | v1.1 | 2026-11-25 | Aprobación: decisiones 1 a 18 en bloque. Respuestas P1 a P10: rostros sintéticos hasta confirmar los consentimientos, calibración del TESTER y el ARCH antes del bloque, JPEG dentro de HU-05, sin ML Kit en ROS-02 hasta la confirmación del ARCH, se baja a 4.14 si 5.1 falla, el supervisor sin score | Respuestas del humano | Humano (vía PM), 2026-11-25 |
+| v1.3 | 2026-11-25 | §7 "Sin fotos": `apps/movil/android/app/src/main/res/` queda como excepción, solo para íconos generados de la app (la migración a Flutter dejó ahí `ic_launcher_*.png`; Android los exige en `res/`). Igual en CONTRATO-HU-08 v5. Rostros de prueba: **SFHQ** (CC0/MIT), descargado por el humano fuera del repositorio; no se usan sets no comerciales | Rojo latente que encontró el TESTER (`test_repositorio.py`), arbitrado como "el contrato no lo decía"; licencia del set (P1) | Humano (vía PM), 2026-11-25 |
 | v1.2 | 2026-11-25 | P3 confirmada: ML Kit Face Detection en ROS-02, en la variante empaquetada. §5: minimización (sin contornos ni seguimiento, landmarks solo si hacen falta, ningún resultado en `logcat`, bitácora ni API) y su verificación. Aviso con "datos técnicos del teléfono y de uso", también en OCR-01 (CONTRATO-HU-04 v8). §9.2: H7 ampliado y H8 (nivel 1 reducido, nivel 2 condicional) | Evaluación del ARCH (`563b00f`), 4 puntos | Humano (vía PM), 2026-11-25 |

@@ -1,7 +1,7 @@
 # CONTRATO — HU-08 Simuladores de fuentes (base de placa y rostro)
 
 **Tipo:** Feature
-**Versión:** v4
+**Versión:** v5
 **Estado:** Aprobado (v1: 2026-11-19, humano vía PM · v2 a v4: 2026-11-19, humano)
 **Origen:** `docs/hus/HU-08-simuladores-fuentes.md` · encargo PM → LEAD (2026-11-19), Iteración 1, contrato 1 de 5
 **Rama de trabajo:** `hu-08`, creada desde `main` (2ef0829)
@@ -102,7 +102,7 @@ GET /galeria
 | Personas | Entre 20 y 30 personas `SIM-P-0001` en adelante, todas con requisitoria; `SIM-P-0001` siempre existe | ADR-0004 (~20) |
 | Documento sintético | `SIM-` + 8 dígitos (no puede confundirse con un DNI real) | DECISIÓN PROPUESTA 5 |
 | Datos versionados | La semilla vive en `services/simuladores/` como archivo versionado y es determinista (los mismos datos en cada arranque) | ADR-0006 §5 |
-| Sin fotos en el repositorio | Ninguna foto en el repositorio: ningún archivo de imagen versionado (`git ls-files`) fuera de `apps/movil/assets/` (íconos y splash de la app, que no son fotos). Las fotos se cargan desde un directorio externo (DECISIÓN PROPUESTA 6) | AGENTS.md regla 8, ADR-0008 · **v2 C3** |
+| Sin fotos en el repositorio | Ninguna foto en el repositorio: ningún archivo de imagen versionado (`git ls-files`) fuera de `apps/movil/assets/` (íconos y splash de la app, que no son fotos) y de `apps/movil/android/app/src/main/res/` (**v5**: solo íconos generados de la app, nunca fotos de personas). Las fotos se cargan desde un directorio externo (DECISIÓN PROPUESTA 6) | AGENTS.md regla 8, ADR-0008 · **v2 C3** |
 
 ### 4 bis. Carga de las fotos (v2, C1)
 
@@ -240,3 +240,4 @@ Todas respondidas por el humano (vía PM) el 2026-11-19:
 | v2 | 2026-11-19 | C1 carga de fotos (§4 bis) · C2 §8 prohíbe la dirección del simulador, no el campo `simuladores` de `/v1/salud` · C3 la prohibición de imágenes excluye `apps/movil/assets/` · C4 respuestas de `/control/modos` · C5 dependencias de prueba | Huecos que reportaron el TESTER (fotos, dependencias, H1, H2, `/control`) y el DEV (H2) | Humano, 2026-11-19 |
 | v3 | 2026-11-19 | C6 los yaml se montan en el contenedor `simuladores` (`CONTRATOS_FUENTES_DIR`) | Hueco que reportó el TESTER: sin el montaje, C5 no se podía cumplir | Humano, 2026-11-19 |
 | v4 | 2026-11-19 | C7 los textos prohibidos del §8 pasan a ser `//simuladores`, `simuladores:8001`, `:8001` y `/placas/` (se quita `simuladores:`) | El TESTER reportó que `simuladores:` chocaba con el campo permitido de `/v1/salud` (error de redacción en C2) | Humano, 2026-11-19 |
+| v5 | 2026-11-25 | §4 "Sin fotos en el repositorio": se agrega la excepción `apps/movil/android/app/src/main/res/`, solo para íconos generados de la app | La migración a Flutter dejó ahí los `ic_launcher_*.png` y Android los exige en `res/`; lo encontró el TESTER en HU-05 | Humano (vía PM), 2026-11-25 (CONTRATO-HU-05 v1.3) |
