@@ -10,8 +10,10 @@ import 'pantallas/pantalla_bitacora.dart';
 import 'pantallas/pantalla_inicio.dart';
 import 'pantallas/pantalla_login.dart';
 import 'pantallas/pantalla_placa.dart';
+import 'pantallas/pantalla_revision.dart';
 import 'pantallas/pantalla_rostro.dart';
 import 'pantallas/pantalla_sin_permiso.dart';
+import 'pantallas/pantalla_verificaciones.dart';
 import 'sesion/ambito.dart';
 import 'sesion/controlador_sesion.dart';
 
@@ -146,6 +148,10 @@ class _Pantallas extends StatelessWidget {
         return const PantallaPlaca();
       case Pantalla.rostro when perfil != null:
         return const PantallaRostro();
+      case Pantalla.revision when perfil != null:
+        return const PantallaRevision();
+      case Pantalla.verificaciones when perfil != null:
+        return const PantallaVerificaciones();
       case Pantalla.bitacora when perfil != null:
         return const PantallaBitacora();
       case Pantalla.sinPermiso when perfil != null:

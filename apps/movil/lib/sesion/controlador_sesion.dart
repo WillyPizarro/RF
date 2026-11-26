@@ -10,7 +10,8 @@ import '../bordes/bordes.dart';
 
 /// Pantalla que muestra la app. 'placa' = PLA-01 a PLA-08 y OCR-01 a OCR-04 (HU-03, HU-04);
 /// 'rostro' = ROS-01 a ROS-09 (HU-05); 'bitacora' = BIT-01 y BIT-02 (HU-07).
-enum Pantalla { cargando, login, inicio, sinPermiso, placa, rostro, bitacora }
+/// 'revision' = REV-01 a REV-04 y 'verificaciones' = VER-01 y VER-02 (HU-06).
+enum Pantalla { cargando, login, inicio, sinPermiso, placa, rostro, revision, verificaciones, bitacora }
 
 /// Aviso que muestra el login al volver (AUTH-03) o al fallar (AUTH-02, AUTH-04, otro error).
 enum TipoAviso { vacios, inactividad, credenciales, bloqueo, error }
@@ -127,6 +128,20 @@ class ControladorSesion extends ChangeNotifier {
   void marcarAvisoMlkitVisto() {
     _avisoMlkitVisto = true;
     _avisar();
+  }
+
+  /// VER-02 de una consulta al abrir "Mis verificaciones" desde ROS-05 (HU-06 §5). Se usa una vez.
+  String? _verificacionPedida;
+
+  void abrirVerificacion(String consultaId) {
+    _verificacionPedida = consultaId;
+    mostrar(Pantalla.verificaciones);
+  }
+
+  String? tomarVerificacionPedida() {
+    final pedida = _verificacionPedida;
+    _verificacionPedida = null;
+    return pedida;
   }
 
   void marcarAvisoRostroVisto() {

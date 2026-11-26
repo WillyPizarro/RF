@@ -140,12 +140,15 @@ class ResultadoPlaca {
 /// datos del candidato: la API no los manda (decisión 2).
 class ResultadoRostro {
   const ResultadoRostro({
+    required this.consultaId,
     required this.resultado,
     required this.motivoCodigo,
     required this.motivoTexto,
     required this.consultadoEn,
     this.rechazoCodigo,
   });
+
+  final String consultaId;
 
   /// 'candidato' | 'no_concluyente' | 'sin_coincidencia' | 'captura_rechazada'.
   final String resultado;
@@ -161,10 +164,11 @@ class ResultadoRostro {
 
   static ResultadoRostro? desde(Object? json) {
     if (json is! Map) return null;
+    final consultaId = _texto(json['consulta_id']);
     final resultado = _texto(json['resultado']);
     final motivo = json['motivo'];
     final consultado = _texto(json['consultado_en']);
-    if (resultado == null || consultado == null || motivo is! Map) return null;
+    if (consultaId == null || resultado == null || consultado == null || motivo is! Map) return null;
     if (!resultadosValidos.contains(resultado)) return null;
     final codigo = _texto(motivo['codigo']);
     if (codigo == null) return null;
@@ -175,6 +179,7 @@ class ResultadoRostro {
       if (rechazo == null || !rechazosValidos.contains(rechazo)) return null;
     }
     return ResultadoRostro(
+      consultaId: consultaId,
       resultado: resultado,
       motivoCodigo: codigo,
       motivoTexto: _texto(motivo['texto']),

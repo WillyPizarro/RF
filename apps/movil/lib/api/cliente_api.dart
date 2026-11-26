@@ -6,10 +6,13 @@ import 'package:http_parser/http_parser.dart';
 
 /// Estado HTTP y cuerpo JSON (o null si no hay cuerpo o no es JSON).
 class RespuestaApi {
-  const RespuestaApi(this.estado, this.cuerpo);
+  const RespuestaApi(this.estado, this.cuerpo, [this.imagen]);
 
   final int estado;
   final Object? cuerpo;
+
+  /// Los bytes del cuerpo si es una imagen (`image/*`, HU-06). Solo en memoria.
+  final Uint8List? imagen;
 
   /// El cuerpo como objeto JSON, o null.
   Map<String, Object?>? get objeto {
@@ -89,6 +92,10 @@ class ClienteApi {
   }
 
   static RespuestaApi _interpretar(http.Response respuesta) {
+    final tipo = respuesta.headers['content-type'] ?? '';
+    if (respuesta.statusCode == 200 && tipo.startsWith('image/')) {
+      return RespuestaApi(respuesta.statusCode, null, respuesta.bodyBytes);
+    }
     Object? json;
     try {
       json = respuesta.bodyBytes.isEmpty ? null : jsonDecode(utf8.decode(respuesta.bodyBytes));

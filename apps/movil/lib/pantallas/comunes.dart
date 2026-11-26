@@ -281,6 +281,7 @@ class CampoTexto extends StatelessWidget {
     this.formateadores,
     this.alEnviar,
     this.alCambiar,
+    this.lineas = 1,
   });
 
   final String etiqueta;
@@ -296,6 +297,9 @@ class CampoTexto extends StatelessWidget {
   final List<TextInputFormatter>? formateadores;
   final VoidCallback? alEnviar;
   final ValueChanged<String>? alCambiar;
+
+  /// Más de 1: campo de varias líneas (motivo de la decisión, REV-02).
+  final int lineas;
 
   @override
   Widget build(BuildContext context) {
@@ -320,6 +324,8 @@ class CampoTexto extends StatelessWidget {
         inputFormatters: formateadores,
         onSubmitted: alEnviar == null ? null : (_) => alEnviar!(),
         onChanged: alCambiar,
+        minLines: lineas,
+        maxLines: lineas,
         style: estilo ?? const TextStyle(fontSize: 17, color: Colores.texto),
         decoration: InputDecoration(
           isDense: true,
@@ -367,6 +373,23 @@ DateTime _local(String iso) => DateTime.parse(iso).toLocal();
 String fechaHora(String iso) {
   final f = _local(iso);
   return '${_dos(f.day)}/${_dos(f.month)}/${f.year} ${_dos(f.hour)}:${_dos(f.minute)}';
+}
+
+/// hh:mm en hora local.
+String hora(String iso) {
+  final f = _local(iso);
+  return '${_dos(f.hour)}:${_dos(f.minute)}';
+}
+
+/// Número corto de una consulta: "V-" y los últimos 4 caracteres del id (CONTRATO-HU-06 dec. 11).
+String numeroCorto(String consultaId) =>
+    'V-${consultaId.length <= 4 ? consultaId : consultaId.substring(consultaId.length - 4)}';
+
+/// "control_vehicular" → "Control vehicular" (cuando no se tiene el catálogo de motivos).
+String motivoLegible(String codigo, String? texto) {
+  if (codigo == 'otro' && texto != null && texto.isNotEmpty) return texto;
+  final legible = codigo.replaceAll('_', ' ');
+  return legible.isEmpty ? legible : legible[0].toUpperCase() + legible.substring(1);
 }
 
 /// dd/mm hh:mm en hora local (tarjetas de BIT-01).

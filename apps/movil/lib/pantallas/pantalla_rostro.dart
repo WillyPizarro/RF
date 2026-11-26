@@ -708,6 +708,15 @@ class _EstadoPantallaRostro extends State<PantallaRostro> with WidgetsBindingObs
           const SizedBox(height: 6),
           Text('Consultado: ${fechaHora(r.consultadoEn)}', style: estiloDato),
           const SizedBox(height: 24),
+          if (r.resultado == 'candidato') ...[
+            // Variante A (HU-06 §5): la revisión la hace otro usuario; aquí solo se sigue el estado.
+            Boton(
+              texto: 'Ver en mis verificaciones',
+              variante: VarianteBoton.secundario,
+              alTocar: () => _sesion.abrirVerificacion(r.consultaId),
+            ),
+            const SizedBox(height: 12),
+          ],
           Boton(texto: 'Nueva verificación', alTocar: _nuevaVerificacion),
         ],
       ),
