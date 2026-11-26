@@ -108,6 +108,13 @@ def test_salud_con_las_versiones_fijadas(sistema, contrato):
     if sha is not None:
         assert d["modelos"]["detector"]["sha256"] == sha
     assert (d["modelos"]["reconocedor"]["archivo"], d["modelos"]["reconocedor"]["sha256"]) == RECONOCEDOR
+    # CONTRATO-HU-05 v1.6: version_modelo incluye OpenCV y los dos archivos de modelo
+    # (p. ej. opencv-5.1.0.95+yunet-2026may+sface-2021dec).
+    vm = d["version_modelo"]
+    assert d["version_opencv"] in vm, vm
+    for archivo in (d["modelos"]["detector"]["archivo"], d["modelos"]["reconocedor"]["archivo"]):
+        familia, version = archivo.removesuffix(".onnx").split("_")[-2:]  # yunet/2026may, sface/2021dec
+        assert familia in vm and version in vm, (archivo, vm)
 
 
 _API_OPENCV = r'''

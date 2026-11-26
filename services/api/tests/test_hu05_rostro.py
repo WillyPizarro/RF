@@ -171,6 +171,7 @@ def test_posible_coincidencia(api, agente):
 
     f = fila_consulta(api, cid)
     assert (f["tipo"], f["resultado"], f["estado"]) == ("rostro", "candidato", "pendiente_revision")
+    assert (f["version_modelo"], f["version_umbral"]) == ("doble-tester+sin-modelo", "doble-tester"), "v1.6: versiones en consulta"
     cands = filas(api, "candidato", cid)
     assert 1 <= len(cands) <= 3
     assert [c["score"] for c in sorted(cands, key=lambda c: c.get("orden", 0))] == \
@@ -203,8 +204,10 @@ def test_no_concluyente_y_sin_coincidencia(api, agente, banda, score):
     sin_filas_de_candidato(api, cid)
     f = fila_consulta(api, cid)
     assert (f["tipo"], f["resultado"], f["estado"]) == ("rostro", banda, "completada")
+    assert (f["version_modelo"], f["version_umbral"]) == ("doble-tester+sin-modelo", "doble-tester"), "v1.6: versiones en consulta"
     e = un_evento(api, r, "CONSULTA_ROSTRO")
     assert e["resultado"] == banda and float(e["score"]) == pytest.approx(score)
+    assert (e["version_modelo"], e["version_umbral"]) == ("doble-tester+sin-modelo", "doble-tester"), "v1.6: versiones en CONSULTA_ROSTRO"
     assert not e.get("captura_id")
 
 
@@ -224,6 +227,8 @@ def test_rechazada_en_el_servidor(api, agente, doble, codigo):
     e = un_evento(api, r, "CAPTURA_RECHAZADA")
     assert (e["parametros"] or {}).get("rechazo") == codigo
     assert e.get("score") is None
+    assert e["version_modelo"] == "doble-tester+sin-modelo", "v1.6: CAPTURA_RECHAZADA con el version_modelo de /calidad"
+    assert e["version_umbral"] is None, "v1.6: CAPTURA_RECHAZADA con version_umbral null"
     assert doble.llamadas(ident) >= 1
 
 
