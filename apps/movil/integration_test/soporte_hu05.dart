@@ -1,0 +1,191 @@
+// Soporte de los recorridos R1 a R8 de CONTRATO-HU-05 v1.3 §9.1 (integration_test en el S23).
+//
+// La app arranca con las dependencias REALES (API por NGINX, ok_http, almacén seguro, ML Kit) y
+// con la **cámara de prueba** del DEV (decisión 17): `CamaraRostroDispositivo.deCarpeta(ruta)`,
+// que lee `ruta/siguiente` en cada "Capturar". Las fotos se cargan con `adb push` desde
+// PRUEBAS_ROSTROS_DIR (fuera del repositorio) y se borran al terminar: ver el guion
+// `pruebas/datos/GUION-HU05-HU06-dispositivo.md`.
+//
+// Cómo se corre (lo corre el DEV; la clave nunca se escribe en un archivo):
+//   flutter test integration_test/hu05_rostro_test.dart -d <serie> \
+//     --dart-define=API_URL=https://localhost:8443 \
+//     --dart-define=CLAVE_PRUEBAS=$env:CLAVE_USUARIOS_PRUEBA
+//
+// La bitácora se mira por la API real, como supervisor (GET /v1/bitacora, CONTRATO-HU-07 §2),
+// con la hora del servidor (cabecera Date) para acotar cada recorrido.
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart' show UniqueKey;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart' show parseHttpDate;
+import 'package:movil_buscador/app.dart';
+import 'package:movil_buscador/bordes/bordes.dart';
+import 'package:movil_buscador/bordes/dispositivo.dart';
+import 'package:ok_http/ok_http.dart';
+
+import '../test/soporte/pantalla.dart';
+
+const String urlApi = String.fromEnvironment('API_URL');
+const String clavePruebas = String.fromEnvironment('CLAVE_PRUEBAS');
+const String carpetaRostros = String.fromEnvironment(
+  'CARPETA_ROSTROS',
+  defaultValue: '/storage/emulated/0/Android/data/pe.prototipo.movilbuscador/files/rostros-prueba',
+);
+
+/// Fotos que espera cada recorrido (las prepara el TESTER en PRUEBAS_ROSTROS_DIR; ver el guion).
+abstract final class Foto {
+  static const sinRostro = 'r1_sin_rostro.jpg';
+  static const dosRostros = 'r1_dos_rostros.jpg';
+  static const inclinado = 'r1_inclinado.jpg';
+  static const ojosCerrados = 'r1_ojos_cerrados.jpg';
+  static const pequeno = 'r1_pequeno.jpg';
+  static const candidato = 'r2_candidato.jpg';
+  static const noConcluyente = 'r2_no_concluyente.jpg'; // opcional: "si el set lo permite"
+  static const sinCoincidencia = 'r2_sin_coincidencia.jpg';
+  static const borrosa = 'r3_borrosa.jpg';
+}
+
+/// Textos de CONTRATO-HU-05 §6 y "Nombres que no se negocian".
+abstract final class R {
+  static const verificar = 'Verificar rostro';
+  static const paso1 = '1 de 2';
+  static const paso2 = '2 de 2';
+  static const continuar = 'Continuar a cámara';
+  static const guia = 'Rostro de frente, buena luz.';
+  static const capturar = 'Capturar';
+  static const avisoTitulo = 'Antes de capturar el rostro';
+  static const avisoTexto =
+      'Para revisar la calidad de la foto, la app usa ML Kit, una herramienta de Google que funciona en '
+      'este teléfono. Según Google, ML Kit no le envía la foto del rostro ni los datos de la detección, '
+      'pero sí le envía datos técnicos del teléfono y de uso, y un código de esta instalación.';
+  static const entendido = 'Entendido';
+  static const noEnviada = 'La captura no se envió a comparar.';
+  static const repetir = 'Repetir captura';
+  static const sinRostro = 'No se detectó un rostro';
+  static const varios = 'Hay más de una persona en la foto';
+  static const variosNota = 'Acérquese a una sola persona y repita la captura.';
+  static const frente = 'Mire de frente';
+  static const ojos = 'Abra los ojos';
+  static const acerquese = 'Acérquese más';
+  static const borrosa = 'Imagen borrosa';
+  static const luz = 'Más luz';
+  static const comparando = 'Comparando con la lista de prueba…';
+  static const posible = 'Posible coincidencia — requiere revisión';
+  static const noEsIdent = 'Esto no es una identificación. Un revisor debe validar la coincidencia.';
+  static const pendiente = 'Estado: Pendiente de revisión';
+  static const noConcluyente = 'No concluyente — verifique por otros medios';
+  static const sinCoincidencia = 'Sin coincidencia en la lista consultada';
+  static const soloLista = 'La comparación se hizo solo contra la lista disponible.';
+  static const errorVerif = 'No se pudo completar la verificación; intente nuevamente';
+  static const nueva = 'Nueva verificación';
+  static const sinPermiso = 'La app no tiene permiso para usar la cámara.';
+  static const sinPermiso2 = 'Sin ese permiso no se puede verificar el rostro.';
+  static const comoDar = 'Para darlo: Ajustes › Aplicaciones › Movil Buscador › Permisos › Cámara.';
+  static const abrirAjustes = 'Abrir ajustes';
+  static const volverInicio = 'Volver al inicio';
+}
+
+/// Esperas largas: en el teléfono hay ML Kit, red y el motor reales (la app corta a los 15 s).
+const int pasosRed = 500; // 25 s
+
+void verificarDefines() {
+  expect(urlApi, isNotEmpty, reason: 'falta --dart-define=API_URL');
+  expect(clavePruebas, isNotEmpty, reason: 'falta --dart-define=CLAVE_PRUEBAS');
+}
+
+/// Arranca la app con las dependencias reales y la cámara de prueba.
+Future<CamaraRostroDispositivo> arrancar(WidgetTester t) async {
+  final camara = CamaraRostroDispositivo.deCarpeta(carpetaRostros);
+  await t.pumpWidget(MovilBuscadorApp(
+    key: UniqueKey(),
+    dependencias: Dependencias(
+      urlApi: urlApi,
+      clienteHttp: OkHttpClient(),
+      almacen: AlmacenSeguroDispositivo(),
+      lectorPlaca: LectorPlacaDispositivo(),
+      camaraRostro: camara,
+    ),
+  ));
+  await t.pump();
+  return camara;
+}
+
+Future<void> entrarComoAgente(WidgetTester t, [String usuario = 'agente1']) async {
+  await ingresar(t, usuario, clavePruebas);
+  await esperar(t, find.text(R.verificar), pasos: pasosRed);
+}
+
+/// HOME-01 → ROS-01 (motivo "Operativo") → ROS-02. Acepta el aviso si aparece.
+Future<void> irAlVisor(WidgetTester t, {bool aceptarAviso = true}) async {
+  await tocar(t, R.verificar);
+  await esperarTexto(t, R.paso1);
+  await elegirMotivo(t, 'Operativo');
+  await tocar(t, R.continuar);
+  await esperar(t, find.text(R.capturar), pasos: pasosRed);
+  if (aceptarAviso && find.text(R.entendido).evaluate().isNotEmpty) {
+    await tocar(t, R.entendido);
+    await asentar(t);
+  }
+}
+
+/// Fija la foto de la cámara de prueba y toca "Capturar".
+Future<void> capturar(WidgetTester t, CamaraRostroDispositivo camara, String foto) async {
+  camara.siguiente = foto;
+  await tocar(t, R.capturar);
+}
+
+/// Espera la primera de las pantallas finales de ROS-03 a ROS-08 y devuelve su texto principal.
+Future<String> resultado(WidgetTester t) async {
+  const finales = [R.noEnviada, R.posible, R.noConcluyente, R.sinCoincidencia, R.errorVerif];
+  await esperarQue(t, () => finales.any((x) => find.text(x).evaluate().isNotEmpty),
+      razon: 'ninguna pantalla de resultado', pasos: pasosRed);
+  return finales.firstWhere((x) => find.text(x).evaluate().isNotEmpty);
+}
+
+void sinPalabraProhibida(WidgetTester t) =>
+    expect(arbol(t).toLowerCase().contains(raizProhibida), isFalse, reason: 'palabra prohibida');
+
+// --- API real, como supervisor -----------------------------------------------------------------
+
+final http.Client _cli = OkHttpClient();
+
+/// La hora del servidor (cabecera Date), para acotar la bitácora sin depender del reloj del teléfono.
+Future<DateTime> horaServidor() async {
+  final r = await _cli.get(Uri.parse('$urlApi/v1/salud'));
+  return parseHttpDate(r.headers['date']!);
+}
+
+Future<String> _tokenSupervisor() async {
+  final r = await _cli.post(Uri.parse('$urlApi/v1/auth/login'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'usuario': 'supervisor1', 'clave': clavePruebas}));
+  expect(r.statusCode, 200, reason: 'login de supervisor1: ${r.body}');
+  return (jsonDecode(r.body) as Map)['token_acceso'] as String;
+}
+
+/// Eventos de `usuario` entre `desde` (incluido) y `hasta` (excluido), de los tipos de HU-05.
+Future<List<Map<String, Object?>>> eventosRostro(String usuario, DateTime desde, DateTime hasta) async {
+  final token = await _tokenSupervisor();
+  final eventos = <Map<String, Object?>>[];
+  for (final tipo in ['CONSULTA_ROSTRO', 'CAPTURA_RECHAZADA', 'ERROR_FUENTE']) {
+    final q = {
+      'usuario': usuario,
+      'desde': desde.toUtc().toIso8601String(),
+      'hasta': hasta.toUtc().toIso8601String(),
+      'tipo': tipo,
+      'limite': '100',
+    };
+    final r = await _cli.get(Uri.parse('$urlApi/v1/bitacora').replace(queryParameters: q),
+        headers: {'Authorization': 'Bearer $token'});
+    expect(r.statusCode, 200, reason: 'GET /v1/bitacora: ${r.body}');
+    eventos.addAll(((jsonDecode(r.body) as Map)['registros'] as List).cast<Map<String, Object?>>());
+  }
+  return eventos;
+}
+
+/// Un rango que cubre lo que pasó desde `desde` hasta ahora (con 2 s de margen por la resolución
+/// de la cabecera Date).
+Future<List<Map<String, Object?>>> eventosDesde(String usuario, DateTime desde) async =>
+    eventosRostro(usuario, desde.subtract(const Duration(seconds: 1)),
+        (await horaServidor()).add(const Duration(seconds: 2)));
