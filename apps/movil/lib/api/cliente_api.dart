@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 /// Estado HTTP y cuerpo JSON (o null si no hay cuerpo o no es JSON).
 class RespuestaApi {
@@ -55,6 +57,38 @@ class ClienteApi {
     } else {
       respuesta = await _http.get(uri, headers: cabeceras);
     }
+    return _interpretar(respuesta);
+  }
+
+  /// POST multipart/form-data con un archivo JPEG (POST /v1/consultas/rostro, CONTRATO-HU-05 §1).
+  /// El archivo viaja solo en memoria. `limite` corta toda la solicitud (decisión 5: 15 s en la
+  /// app); al cortarse lanza, y quien llama lo trata como error, nunca como resultado.
+  Future<RespuestaApi> enviarFormulario(
+    String ruta, {
+    required Map<String, String> campos,
+    required String campoArchivo,
+    required Uint8List archivo,
+    required String token,
+    required Duration limite,
+  }) async {
+    final pedido = http.MultipartRequest('POST', Uri.parse('$_base$ruta'))
+      ..headers['Accept'] = 'application/json'
+      ..headers['Authorization'] = 'Bearer $token'
+      ..fields.addAll(campos)
+      ..files.add(http.MultipartFile.fromBytes(
+        campoArchivo,
+        archivo,
+        filename: 'captura.jpg',
+        contentType: MediaType('image', 'jpeg'),
+      ));
+    final respuesta = await () async {
+      return http.Response.fromStream(await _http.send(pedido));
+    }()
+        .timeout(limite);
+    return _interpretar(respuesta);
+  }
+
+  static RespuestaApi _interpretar(http.Response respuesta) {
     Object? json;
     try {
       json = respuesta.bodyBytes.isEmpty ? null : jsonDecode(utf8.decode(respuesta.bodyBytes));

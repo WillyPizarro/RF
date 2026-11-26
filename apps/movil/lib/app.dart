@@ -10,6 +10,7 @@ import 'pantallas/pantalla_bitacora.dart';
 import 'pantallas/pantalla_inicio.dart';
 import 'pantallas/pantalla_login.dart';
 import 'pantallas/pantalla_placa.dart';
+import 'pantallas/pantalla_rostro.dart';
 import 'pantallas/pantalla_sin_permiso.dart';
 import 'sesion/ambito.dart';
 import 'sesion/controlador_sesion.dart';
@@ -65,6 +66,7 @@ class _EstadoMovilBuscadorApp extends State<MovilBuscadorApp> with WidgetsBindin
     return AmbitoSesion(
       controlador: _sesion,
       lectorPlaca: widget.dependencias.lectorPlaca,
+      camaraRostro: widget.dependencias.camaraRostro,
       child: MaterialApp(
         title: 'Movil Buscador',
         debugShowCheckedModeBanner: false,
@@ -142,6 +144,8 @@ class _Pantallas extends StatelessWidget {
         return PantallaInicio(perfil: perfil);
       case Pantalla.placa when perfil != null:
         return const PantallaPlaca();
+      case Pantalla.rostro when perfil != null:
+        return const PantallaRostro();
       case Pantalla.bitacora when perfil != null:
         return const PantallaBitacora();
       case Pantalla.sinPermiso when perfil != null:

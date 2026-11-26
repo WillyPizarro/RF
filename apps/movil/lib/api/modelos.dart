@@ -136,6 +136,54 @@ class ResultadoPlaca {
   }
 }
 
+/// Schema `RespuestaConsultaRostro` (POST /v1/consultas/rostro, CONTRATO-HU-05 §1). Sin score ni
+/// datos del candidato: la API no los manda (decisión 2).
+class ResultadoRostro {
+  const ResultadoRostro({
+    required this.resultado,
+    required this.motivoCodigo,
+    required this.motivoTexto,
+    required this.consultadoEn,
+    this.rechazoCodigo,
+  });
+
+  /// 'candidato' | 'no_concluyente' | 'sin_coincidencia' | 'captura_rechazada'.
+  final String resultado;
+  final String motivoCodigo;
+  final String? motivoTexto;
+  final String consultadoEn;
+
+  /// Con 'captura_rechazada': 'sin_rostro' | 'varios_rostros' | 'borrosa' | 'exposicion'.
+  final String? rechazoCodigo;
+
+  static const resultadosValidos = {'candidato', 'no_concluyente', 'sin_coincidencia', 'captura_rechazada'};
+  static const rechazosValidos = {'sin_rostro', 'varios_rostros', 'borrosa', 'exposicion'};
+
+  static ResultadoRostro? desde(Object? json) {
+    if (json is! Map) return null;
+    final resultado = _texto(json['resultado']);
+    final motivo = json['motivo'];
+    final consultado = _texto(json['consultado_en']);
+    if (resultado == null || consultado == null || motivo is! Map) return null;
+    if (!resultadosValidos.contains(resultado)) return null;
+    final codigo = _texto(motivo['codigo']);
+    if (codigo == null) return null;
+    String? rechazo;
+    if (resultado == 'captura_rechazada') {
+      final r = json['rechazo'];
+      rechazo = r is Map ? _texto(r['codigo']) : null;
+      if (rechazo == null || !rechazosValidos.contains(rechazo)) return null;
+    }
+    return ResultadoRostro(
+      resultado: resultado,
+      motivoCodigo: codigo,
+      motivoTexto: _texto(motivo['texto']),
+      consultadoEn: consultado,
+      rechazoCodigo: rechazo,
+    );
+  }
+}
+
 /// Schema `Registro` (GET /v1/bitacora).
 class RegistroBitacora {
   const RegistroBitacora({

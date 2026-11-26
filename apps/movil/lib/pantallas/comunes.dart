@@ -24,6 +24,10 @@ abstract final class Colores {
   static const neutroAzul = Color(0xFFE8EEF4);
   static const neutroAzulBorde = Color(0xFF7D93AB);
 
+  /// Ámbar de ROS-05 (posible coincidencia — requiere revisión). Sin verde en ningún resultado.
+  static const ambar = Color(0xFFFFE3A3);
+  static const ambarBorde = Color(0xFFB7791F);
+
   /// Rojo de PLA-05 (tiene requisitoria).
   static const alerta = Color(0xFFB42318);
   static const deshabilitado = Color(0xFFE3E7EC);
@@ -194,10 +198,13 @@ class BotonIcono extends StatelessWidget {
 
 /// Barra superior de las pantallas internas: flecha atrás y título.
 class Encabezado extends StatelessWidget {
-  const Encabezado({super.key, required this.titulo, required this.alVolver});
+  const Encabezado({super.key, required this.titulo, required this.alVolver, this.paso});
 
   final String titulo;
   final VoidCallback alVolver;
+
+  /// Indicador de pasos, por ejemplo "1 de 2" (ROS-01 y ROS-02).
+  final String? paso;
 
   @override
   Widget build(BuildContext context) {
@@ -227,6 +234,11 @@ class Encabezado extends StatelessWidget {
               ),
             ),
           ),
+          if (paso != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Text(paso!, style: const TextStyle(fontSize: 15, color: Colores.tenue)),
+            ),
         ],
       ),
     );
@@ -391,6 +403,60 @@ class MensajeCampo extends StatelessWidget {
               child: Text(texto, style: const TextStyle(color: Colores.errorBorde, fontSize: 15)),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Una opción del selector de motivo (PLA-01; el mismo componente en ROS-01, CONTRATO-HU-05 §6).
+class OpcionMotivo extends StatelessWidget {
+  const OpcionMotivo({
+    super.key,
+    required this.descripcion,
+    required this.elegido,
+    required this.deshabilitado,
+    required this.alElegir,
+  });
+
+  final String descripcion;
+  final bool elegido;
+  final bool deshabilitado;
+  final VoidCallback alElegir;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: elegido,
+      enabled: !deshabilitado,
+      child: Material(
+        color: elegido ? Colores.info : Colors.transparent,
+        child: InkWell(
+          onTap: deshabilitado ? null : alElegir,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: Colores.borde, width: 0.5)),
+            ),
+            child: Row(
+              children: [
+                ExcludeSemantics(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: Text(
+                      elegido ? '◉' : '○',
+                      style: const TextStyle(fontSize: 18, color: Colores.primario),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Text(descripcion, style: const TextStyle(fontSize: 16, color: Colores.texto)),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

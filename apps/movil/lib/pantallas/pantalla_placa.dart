@@ -421,7 +421,7 @@ class _EstadoPantallaPlaca extends State<PantallaPlaca> {
               child: Column(
                 children: [
                   for (final m in catalogo.motivos)
-                    _OpcionMotivo(
+                    OpcionMotivo(
                       descripcion: m.descripcion,
                       elegido: _motivo == m.codigo,
                       deshabilitado: consultando,
@@ -602,58 +602,6 @@ class _CampoPlaca extends StatelessWidget {
           enabledBorder: normal,
           border: normal,
           focusedBorder: conError ? borde(Colores.errorBorde, 2) : borde(Colores.primario, 2),
-        ),
-      ),
-    );
-  }
-}
-
-class _OpcionMotivo extends StatelessWidget {
-  const _OpcionMotivo({
-    required this.descripcion,
-    required this.elegido,
-    required this.deshabilitado,
-    required this.alElegir,
-  });
-
-  final String descripcion;
-  final bool elegido;
-  final bool deshabilitado;
-  final VoidCallback alElegir;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      inMutuallyExclusiveGroup: true,
-      checked: elegido,
-      enabled: !deshabilitado,
-      child: Material(
-        color: elegido ? Colores.info : Colors.transparent,
-        child: InkWell(
-          onTap: deshabilitado ? null : alElegir,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 48),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: Colores.borde, width: 0.5)),
-            ),
-            child: Row(
-              children: [
-                ExcludeSemantics(
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 10),
-                    child: Text(
-                      elegido ? '◉' : '○',
-                      style: const TextStyle(fontSize: 18, color: Colores.primario),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Text(descripcion, style: const TextStyle(fontSize: 16, color: Colores.texto)),
-                ),
-              ],
-            ),
-          ),
         ),
       ),
     );

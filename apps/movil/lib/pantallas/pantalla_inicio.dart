@@ -25,10 +25,13 @@ class _Opciones {
 }
 
 /// Opciones de cada rol (CONTRATO-HU-02 §3). Habilitadas las que ya tienen pantalla: placa
-/// (HU-03, HU-04) y bitácora (HU-07). Rostro y "Mis verificaciones" llegan con HU-05 y HU-06.
+/// (HU-03, HU-04), rostro (HU-05) y bitácora (HU-07). "Mis verificaciones" llega con HU-06.
 const _opciones = {
   'agente': _Opciones(
-    [_Opcion('Consultar placa', abre: Pantalla.placa, icono: '🚗'), _Opcion('Verificar rostro')],
+    [
+      _Opcion('Consultar placa', abre: Pantalla.placa, icono: '🚗'),
+      _Opcion('Verificar rostro', abre: Pantalla.rostro, icono: '👤'),
+    ],
     _Opcion('Mis verificaciones'),
   ),
   'revisor': _Opciones([_Opcion('Pendientes de revisión')]),

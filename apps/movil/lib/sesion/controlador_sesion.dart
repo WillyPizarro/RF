@@ -9,8 +9,8 @@ import '../api/modelos.dart';
 import '../bordes/bordes.dart';
 
 /// Pantalla que muestra la app. 'placa' = PLA-01 a PLA-08 y OCR-01 a OCR-04 (HU-03, HU-04);
-/// 'bitacora' = BIT-01 y BIT-02 (HU-07).
-enum Pantalla { cargando, login, inicio, sinPermiso, placa, bitacora }
+/// 'rostro' = ROS-01 a ROS-09 (HU-05); 'bitacora' = BIT-01 y BIT-02 (HU-07).
+enum Pantalla { cargando, login, inicio, sinPermiso, placa, rostro, bitacora }
 
 /// Aviso que muestra el login al volver (AUTH-03) o al fallar (AUTH-02, AUTH-04, otro error).
 enum TipoAviso { vacios, inactividad, credenciales, bloqueo, error }
@@ -70,6 +70,7 @@ class ControladorSesion extends ChangeNotifier {
   Aviso? _aviso;
   int _generacionLogin = 0;
   bool _avisoMlkitVisto = false;
+  bool _avisoRostroVisto = false;
 
   Pantalla get pantalla => _pantalla;
   Perfil? get perfil => _perfil;
@@ -81,6 +82,10 @@ class ControladorSesion extends ChangeNotifier {
   /// El agente ya tocó "Entendido" en el aviso de ML Kit en esta sesión (CONTRATO-HU-04 v5).
   /// Solo en memoria.
   bool get avisoMlkitVisto => _avisoMlkitVisto;
+
+  /// Lo mismo para el aviso propio de ROS-02 (CONTRATO-HU-05 §6, decisión 12): otra marca, así
+  /// que haber visto el de OCR-01 no lo salta. Solo en memoria.
+  bool get avisoRostroVisto => _avisoRostroVisto;
 
   // --- estado interno --------------------------------------------------------------------------
 
@@ -121,6 +126,11 @@ class ControladorSesion extends ChangeNotifier {
 
   void marcarAvisoMlkitVisto() {
     _avisoMlkitVisto = true;
+    _avisar();
+  }
+
+  void marcarAvisoRostroVisto() {
+    _avisoRostroVisto = true;
     _avisar();
   }
 
@@ -210,6 +220,7 @@ class ControladorSesion extends ChangeNotifier {
     _pantalla = Pantalla.login;
     _generacionLogin += 1;
     _avisoMlkitVisto = false; // el aviso vuelve a aparecer en la sesión siguiente
+    _avisoRostroVisto = false;
     _avisar();
     await _borrarTokens();
   }
@@ -395,13 +406,33 @@ class ControladorSesion extends ChangeNotifier {
   /// Llamada autenticada para las pantallas. Maneja 401 (sesión vencida o no autenticada) y
   /// 403 SIN_PERMISO (ERR-01): en esos casos devuelve null. El resto lo decide quien llama.
   /// Un error de red lanza: nunca se convierte en un resultado (regla 7).
-  Future<RespuestaApi?> llamarAutenticado(String ruta, {String metodo = 'GET', Object? cuerpo}) async {
+  Future<RespuestaApi?> llamarAutenticado(String ruta, {String metodo = 'GET', Object? cuerpo}) =>
+      _autenticado((token) => _api.llamar(ruta, metodo: metodo, cuerpo: cuerpo, token: token));
+
+  /// Igual que [llamarAutenticado], con un formulario multipart y un JPEG (consulta de rostro).
+  Future<RespuestaApi?> enviarFormularioAutenticado(
+    String ruta, {
+    required Map<String, String> campos,
+    required String campoArchivo,
+    required Uint8List archivo,
+    required Duration limite,
+  }) =>
+      _autenticado((token) => _api.enviarFormulario(
+            ruta,
+            campos: campos,
+            campoArchivo: campoArchivo,
+            archivo: archivo,
+            token: token,
+            limite: limite,
+          ));
+
+  Future<RespuestaApi?> _autenticado(Future<RespuestaApi> Function(String token) llamada) async {
     if (_sesion == null) return null;
     final actual = _generacion;
     if (_sesion!.venceAcceso - _ahora < 30000) await _renovar();
     final sesion = _sesion;
     if (sesion == null || actual != _generacion) return null;
-    final respuesta = await _api.llamar(ruta, metodo: metodo, cuerpo: cuerpo, token: sesion.tokenAcceso);
+    final respuesta = await llamada(sesion.tokenAcceso);
     if (actual != _generacion) return null;
     _sesion?.ultimoContacto = _ahora;
     if (respuesta.estado == 401) {

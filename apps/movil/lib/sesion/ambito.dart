@@ -9,10 +9,12 @@ class AmbitoSesion extends InheritedNotifier<ControladorSesion> {
     super.key,
     required ControladorSesion controlador,
     required this.lectorPlaca,
+    this.camaraRostro,
     required super.child,
   }) : super(notifier: controlador);
 
   final LectorPlaca lectorPlaca;
+  final CamaraRostro? camaraRostro;
 
   /// El controlador; la pantalla se reconstruye cuando cambia.
   static ControladorSesion de(BuildContext context) =>
@@ -24,4 +26,7 @@ class AmbitoSesion extends InheritedNotifier<ControladorSesion> {
 
   static LectorPlaca lector(BuildContext context) =>
       context.getInheritedWidgetOfExactType<AmbitoSesion>()!.lectorPlaca;
+
+  static CamaraRostro? camara(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<AmbitoSesion>()!.camaraRostro;
 }

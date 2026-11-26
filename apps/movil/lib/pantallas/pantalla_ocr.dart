@@ -7,7 +7,7 @@ import '../placa/placa_leida.dart';
 import '../sesion/ambito.dart';
 import 'comunes.dart';
 
-/// Lectura de la placa con la cámara, OCR-01 a OCR-04 (CONTRATO-HU-04 v6 §3 a §5).
+/// Lectura de la placa con la cámara, OCR-01 a OCR-04 (CONTRATO-HU-04 v6 §3 a §5; texto del aviso, v8).
 ///
 /// - Una foto por toque de "Capturar"; nada se lee sin tocar (regla 6).
 /// - Nunca consulta: "Usar esta placa" devuelve la placa a PLA-01 y allí el agente elige el motivo
@@ -19,8 +19,8 @@ enum PasoOcr { visor, confirmar, fallo, sinPermiso }
 
 const _textoAviso =
     'Para leer la placa, la app usa ML Kit, una herramienta de Google que funciona en este teléfono. '
-    'Según Google, ML Kit no le envía la foto ni la placa leída, pero sí le envía datos técnicos de '
-    'uso y un código de esta instalación.';
+    'Según Google, ML Kit no le envía la foto ni la placa leída, pero sí le envía datos técnicos del '
+    'teléfono y de uso, y un código de esta instalación.';
 
 class _AMayusculas extends TextInputFormatter {
   @override
