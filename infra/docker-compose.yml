@@ -105,6 +105,33 @@ services:
     networks: [interna]
     restart: unless-stopped
 
+  motor:
+    # Motor biometrico interno (ADR-0019, contratos/motor/motor.yaml). Sin "ports": solo la API
+    # lo alcanza por la red interna. No guarda nada: sistema de archivos de solo lectura y sin
+    # volumenes de escritura (ADR-0008); los modelos .onnx vienen dentro de la imagen.
+    build: ../services/motor
+    environment:
+      SIMULADORES_URL: ${SIMULADORES_URL:-http://simuladores:8001}
+      FUENTE_GALERIA_URL: ${FUENTE_GALERIA_URL:-}
+      FUENTE_REQUISITORIAS_URL: ${FUENTE_REQUISITORIAS_URL:-}
+      FUENTE_TIMEOUT_S: ${FUENTE_TIMEOUT_S:-3}
+      # Umbrales PROVISIONALES, sin calibrar (ADR-0004 §4, CONTRATO-HU-05 P1). Vacios = valores
+      # por defecto del motor.
+      MOTOR_UMBRAL_ALTO: ${MOTOR_UMBRAL_ALTO:-}
+      MOTOR_UMBRAL_BAJO: ${MOTOR_UMBRAL_BAJO:-}
+      MOTOR_UMBRAL_VERSION: ${MOTOR_UMBRAL_VERSION:-}
+      CAPTURA_MAX_BYTES: ${CAPTURA_MAX_BYTES:-1048576}
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - ../services/motor/tests:/app/tests:ro
+    depends_on:
+      simuladores:
+        condition: service_healthy
+    networks: [interna]
+    restart: unless-stopped
+
   api:
     build: ../services/api
     environment:
@@ -136,6 +163,15 @@ services:
       # Formato de placa (HU-03, ADR-0011). Vacios = valores por defecto de la API (PA #20).
       PLACA_FORMATO_REGEX: ${PLACA_FORMATO_REGEX:-}
       PLACA_FORMATO_DESCRIPCION: ${PLACA_FORMATO_DESCRIPCION:-}
+      # Consulta de rostro (HU-05, ADR-0019, ADR-0008). MOTOR_URL puede apuntar a otro motor que
+      # cumpla contratos/motor/motor.yaml. CAPTURA_LLAVE: AES-GCM de 32 bytes en base64, NUNCA
+      # se versiona; vacia = la API no guarda capturas de candidatos (responde 503).
+      MOTOR_URL: ${MOTOR_URL:-http://motor:8002}
+      MOTOR_TIMEOUT_S: ${MOTOR_TIMEOUT_S:-8}
+      CAPTURA_MAX_BYTES: ${CAPTURA_MAX_BYTES:-1048576}
+      CAPTURA_LLAVE: ${CAPTURA_LLAVE:-}
+      CAPTURA_RETENCION_S: ${CAPTURA_RETENCION_S:-86400}
+      CAPTURA_PURGA_CADA_S: ${CAPTURA_PURGA_CADA_S:-300}
     volumes:
       - ../services/api/tests:/app/tests:ro
     depends_on:
@@ -145,6 +181,10 @@ services:
         condition: service_healthy
       simuladores:
         condition: service_healthy
+      # service_started: la API arranca aunque el motor siga cargando o este caido; en ese caso
+      # responde 503 MOTOR_NO_DISPONIBLE (CONTRATO-HU-05 §2).
+      motor:
+        condition: service_started
     networks: [interna, borde]
     restart: unless-stopped
 
