@@ -1,0 +1,44 @@
+# ENCARGO — HU-05 (escenarios 1 a 7, motor separado)
+
+**Contrato:** `docs/contratos/CONTRATO-HU-05.md` **v1.1** (aprobado por el humano vía PM, 2026-11-25).
+**Rama y worktree:** `hu-05` en `C:\Willy\Trabajo\MININTER\Movil_Buscador-hu05`, desde `main` 889a91b. El contrato v1.1 está en `099193e`.
+**Arranque:** cuando termine la sesión 1 de DESPLIEGUE-01, que tiene prioridad.
+
+## Reglas
+
+- Cada rol toca solo sus rutas (`AGENTS.md`, con las del motor desde `099193e`).
+- El worktree es **compartido**: se commitea siempre con pathspec, `git commit -m "…" -- <tus archivos>`.
+- Commits con el prefijo del rol. Sin `Co-Authored-By`. Sin push ni merge.
+- **Ninguna foto en el repositorio.** Los rostros de prueba viven en `PRUEBAS_ROSTROS_DIR`, fuera del repositorio: sintéticos de licencia abierta (respuesta P1), con su origen y su licencia anotados.
+- Un hueco del contrato no se resuelve leyendo de más: se me avisa con `ESTADO <ROL>` y la cita del contrato.
+- Las instrucciones del ciclo van como M-n en este archivo; los mensajes de herdr son cortos.
+
+## Qué entrega cada uno
+
+**DEV:**
+1. **Primero el contrato del motor**, `contratos/motor/motor.yaml` (§3: `POST /comparar`, `POST /calidad` y `GET /salud`). Lo commiteas y me avisas antes de escribir el código, para que el TESTER arme su doble del motor.
+2. El servicio `motor` (`services/motor/`): sin puerto público, sin guardar nada y con las versiones fijadas. **Prueba de OpenCV 5.1 en la imagen Linux** (§3). Si falla, se baja a `4.14.0.94` con `2023mar` y lo avisas en la entrega (P8).
+3. La API: `POST /v1/consultas/rostro` (§1 y §2), la retención y el vencimiento (§4), y el OpenAPI en `contratos/api/`. `GET /v1/bitacora` **no** devuelve el score (P9).
+4. `infra/`: el servicio `motor` en el compose, las variables de §"Nombres" en `.env.example` (los umbrales marcados PROVISIONALES) y el límite de cuerpo de NGINX para `/v1/consultas/rostro`.
+5. La app: ROS-01 a ROS-09 (§6), el recorte y el borrado en un `finally` (§5) y la **cámara de prueba para `integration_test`** (decisión 17).
+   - **ML Kit Face Detection no se usa** hasta que confirme el ARCH (P3). Mientras tanto, la calidad queda detrás de su interfaz Dart, y el adaptador de ML Kit espera mi aviso.
+   - El aviso de telemetría de ROS-02 se construye con el texto de la decisión 12. El UX y el BA pueden ajustarlo antes de la sesión (P4).
+6. `ENTREGA DEV` con `informes/DEV-HU-05.md`: versiones reales (OpenCV y modelos), cómo correr el motor y qué carpeta del S23 lee la cámara de prueba.
+
+**TESTER:**
+1. Pruebas de caja negra de §1 a §4, §7 y §8, contra la API por el proxy, el motor desde la red interna y la base. El motor se reemplaza por un doble que cumple `contratos/motor/motor.yaml` (`MOTOR_URL`, §3 "Reemplazable") para fijar las bandas sin depender de los umbrales.
+2. **La carga JPEG en el simulador (§7)** va primero: no se carga ningún rostro hasta que esté en verde (P2).
+3. El set de rostros sintéticos en `PRUEBAS_ROSTROS_DIR` (fuera del repositorio), con origen y licencia anotados en tu informe.
+4. Los recorridos R1 a R8 de §9.1 en `apps/movil/integration_test/`. Los corre el DEV en el S23.
+5. El guion del bloque HU-05 + HU-06 en `pruebas/datos/` (§9.2, H1 a H7), sin fotos.
+6. `ENTREGA TESTER` con `informes/TESTER-HU-05.md`. Los rojos esperados contra un código que todavía no existe se marcan como tales.
+
+**Calibración de los umbrales** (TESTER y ARCH, P1): va en una M-n aparte, antes de la sesión del bloque, cuando el motor esté entregado.
+
+## Aviso de vuelta
+
+`ENTREGA DEV` y `ENTREGA TESTER` por herdr al LEAD, con el commit. Los dos trabajan sobre el contrato **v1.1**.
+
+## Instrucciones del ciclo (M-n)
+
+_(ninguna todavía)_
