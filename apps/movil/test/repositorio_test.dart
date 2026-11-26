@@ -181,12 +181,11 @@ void main() {
       expect(File('pubspec.lock').existsSync(), isTrue);
     });
 
-    test('paquetes: camera, google_mlkit_text_recognition, flutter_secure_storage, http y clock; sin los de HU-05 ni HU-09', () {
+    test('paquetes: camera, google_mlkit_text_recognition, google_mlkit_face_detection (HU-05 v1.2), flutter_secure_storage, http y clock; sin los de HU-09', () {
       final deps = _dependencias(pubspec);
-      for (final p in ['camera', 'google_mlkit_text_recognition', 'flutter_secure_storage', 'http', 'clock']) {
+      for (final p in ['camera', 'google_mlkit_text_recognition', 'google_mlkit_face_detection', 'flutter_secure_storage', 'http', 'clock']) {
         expect(deps.keys, contains(p));
       }
-      expect(deps.keys, isNot(contains('google_mlkit_face_detection')));
       expect(deps.keys, isNot(contains('geolocator')));
     });
 

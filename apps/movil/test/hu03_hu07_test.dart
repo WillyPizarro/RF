@@ -40,12 +40,12 @@ void main() {
   // ===========================================================================================
 
   group('HU-03 — acceso y PLA-01', () {
-    testWidgets('HOME-01: "Consultar placa" habilitada; "Verificar rostro" sigue deshabilitada', (t) async {
+    testWidgets('HOME-01: "Consultar placa" habilitada; "Verificar rostro" habilitada (HU-05)', (t) async {
       e.servidor.sesionValida('agente');
       await entrar(t, 'agente');
       await esperarTexto(t, T.rolAgente);
       habilitado(t, T.consultarPlaca);
-      deshabilitado(t, T.rostro);
+      habilitado(t, T.rostro); // CONTRATO-HU-05 §6 (M-2 del encargo)
     });
 
     testWidgets('PLA-01: campo Placa, selector con el catálogo de /v1/motivos, Consultar; "Describa el motivo *" solo con Otro',
