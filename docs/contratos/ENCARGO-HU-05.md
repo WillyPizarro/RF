@@ -1,6 +1,6 @@
 # ENCARGO — HU-05 (escenarios 1 a 7, motor separado)
 
-**Contrato:** `docs/contratos/CONTRATO-HU-05.md` **v1.1** (aprobado por el humano vía PM, 2026-11-25).
+**Contrato:** `docs/contratos/CONTRATO-HU-05.md` **v1.2** (aprobado por el humano vía PM, 2026-11-25), más CONTRATO-HU-04 **v8** (texto del aviso de OCR-01).
 **Rama y worktree:** `hu-05` en `C:\Willy\Trabajo\MININTER\Movil_Buscador-hu05`, desde `main` 889a91b. El contrato v1.1 está en `099193e`.
 **Arranque:** cuando termine la sesión 1 de DESPLIEGUE-01, que tiene prioridad.
 
@@ -21,8 +21,8 @@
 3. La API: `POST /v1/consultas/rostro` (§1 y §2), la retención y el vencimiento (§4), y el OpenAPI en `contratos/api/`. `GET /v1/bitacora` **no** devuelve el score (P9).
 4. `infra/`: el servicio `motor` en el compose, las variables de §"Nombres" en `.env.example` (los umbrales marcados PROVISIONALES) y el límite de cuerpo de NGINX para `/v1/consultas/rostro`.
 5. La app: ROS-01 a ROS-09 (§6), el recorte y el borrado en un `finally` (§5) y la **cámara de prueba para `integration_test`** (decisión 17).
-   - **ML Kit Face Detection no se usa** hasta que confirme el ARCH (P3). Mientras tanto, la calidad queda detrás de su interfaz Dart, y el adaptador de ML Kit espera mi aviso.
-   - El aviso de telemetría de ROS-02 se construye con el texto de la decisión 12. El UX y el BA pueden ajustarlo antes de la sesión (P4).
+   - ML Kit Face Detection queda **confirmado** (v1.2): variante empaquetada `com.google.mlkit:face-detection` y la minimización de §5 (sin contornos ni seguimiento, landmarks solo si hacen falta, ningún resultado en `logcat`, bitácora ni API). En la entrega va la variante y si usas landmarks.
+   - Los avisos de ROS-02 y de OCR-01 (CONTRATO-HU-04 v8) dicen "datos técnicos del teléfono y de uso". El UX y el BA pueden ajustarlos antes de la sesión (P4).
 6. `ENTREGA DEV` con `informes/DEV-HU-05.md`: versiones reales (OpenCV y modelos), cómo correr el motor y qué carpeta del S23 lee la cámara de prueba.
 
 **TESTER:**
@@ -30,14 +30,14 @@
 2. **La carga JPEG en el simulador (§7)** va primero: no se carga ningún rostro hasta que esté en verde (P2).
 3. El set de rostros sintéticos en `PRUEBAS_ROSTROS_DIR` (fuera del repositorio), con origen y licencia anotados en tu informe.
 4. Los recorridos R1 a R8 de §9.1 en `apps/movil/integration_test/`. Los corre el DEV en el S23.
-5. El guion del bloque HU-05 + HU-06 en `pruebas/datos/` (§9.2, H1 a H7), sin fotos.
+5. El guion del bloque HU-05 + HU-06 en `pruebas/datos/` (§9.2, H1 a H8, con el nivel 2 condicional), sin fotos. Las pruebas del aviso de OCR-01 se ajustan al texto de la v8.
 6. `ENTREGA TESTER` con `informes/TESTER-HU-05.md`. Los rojos esperados contra un código que todavía no existe se marcan como tales.
 
 **Calibración de los umbrales** (TESTER y ARCH, P1): va en una M-n aparte, antes de la sesión del bloque, cuando el motor esté entregado.
 
 ## Aviso de vuelta
 
-`ENTREGA DEV` y `ENTREGA TESTER` por herdr al LEAD, con el commit. Los dos trabajan sobre el contrato **v1.1**.
+`ENTREGA DEV` y `ENTREGA TESTER` por herdr al LEAD, con el commit. Los dos trabajan sobre el contrato **v1.2**.
 
 ## Instrucciones del ciclo (M-n)
 
