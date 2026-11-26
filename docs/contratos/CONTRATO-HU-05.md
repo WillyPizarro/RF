@@ -1,7 +1,7 @@
 # CONTRATO — HU-05 Verificar un rostro y recibir posibles coincidencias (escenarios 1 a 7, motor separado)
 
 **Tipo:** Feature
-**Versión:** v1.3
+**Versión:** v1.4 (**PROPUESTA**, pendiente de aprobación: §5 y §9.2; v1.3 sigue vigente para todo lo demás)
 **Estado:** Aprobado (2026-11-25, humano vía PM). Las 18 decisiones se aprobaron en bloque y las respuestas a las preguntas están en "Respuestas del humano"
 **Origen:** `docs/hus/HU-05-verificar-rostro.md` (escenarios 1 a 7). Encargo del PM del 2026-11-25, autorizado por el humano: solo el contrato, sin código, en paralelo a la sesión 1 de DESPLIEGUE-01.
 **Alcance:** los escenarios 1 a 7. Los escenarios 8 a 10 (foto con varias personas) quedan **fuera** del MVP por decisión del humano del 2026-11-24 (`PRD.md`, "Alcance del MVP con el stack del MININTER"). HU-06 (revisión) tiene su propio contrato, pero se prueba en el teléfono **en el mismo bloque** que esta HU (§9).
@@ -111,7 +111,7 @@ Content-Type: multipart/form-data
 ML Kit Face Detection se usa en el teléfono, sobre la foto tomada y **antes de enviar nada**.
 
 **Minimización (v1.2, evaluación del ARCH §3, aprobada por el humano):**
-- Variante **empaquetada**, `com.google.mlkit:face-detection`, nunca la de Google Play services. El DEV la confirma en su entrega.
+- Variante **empaquetada**: `com.google.mlkit:face-detection` declarado **directo**, nunca la variante que baja el modelo por Google Play services. **v1.4:** que aparezca la dependencia **transitiva** `com.google.android.gms:play-services-mlkit-face-detection` no la vuelve *thin*: la variante la define de dónde sale el detector (guía oficial de ML Kit Face Detection para Android, leída por el ARCH el 2026-11-25). Es el mismo patrón que el OCR, y la red de la sesión 1 de DESPLIEGUE-01 solo mostró `firebaselogging`. Lo que hace la transitiva en tiempo de ejecución queda NO VERIFICADO; lo cubren H7 y H9.
 - Sin contornos (`enableContours: false`) y sin seguimiento (`enableTracking: false`).
 - Con clasificación, para los ojos. Los landmarks van apagados, salvo que el recorte los necesite: el DEV lo justifica en su entrega.
 - **Ningún resultado de la detección** llega a `logcat`, a la bitácora ni a la API. A la API viaja solo el recorte JPEG.
@@ -124,7 +124,7 @@ ML Kit Face Detection se usa en el teléfono, sobre la foto tomada y **antes de 
 | Ojos cerrados | Si la probabilidad de ojos abiertos es menor que 0,4 en alguno de los dos ojos: ROS-03 "Abra los ojos". No se envía nada | ADR-0004 §3 · DECISIÓN PROPUESTA 11 |
 | Rostro pequeño | Si el ancho del rostro es menor que el 20 % del ancho de la foto: ROS-03 "Acérquese más". No se envía nada | ADR-0004 §3 · DECISIÓN PROPUESTA 11 |
 | Pasa | La app recorta el rostro con un margen, lo envía como JPEG de 1 MB o menos y muestra ROS-04 | ADR-0015 (recorte en el dispositivo) · DECISIÓN PROPUESTA 4 |
-| Minimización (**v1.2**) | En el APK, la variante empaquetada (`com.google.mlkit:face-detection`; sin `play-services-mlkit-face-detection` en las dependencias). Después de R1 a R3, `adb logcat -d` sin coordenadas, ángulos ni probabilidades de la detección, y el cuerpo que recibe la API sin campos aparte del recorte y el motivo | Evaluación del ARCH §3 y §5 · **v1.2** |
+| Minimización (**v1.2**, verificación **v1.4**) | En el APK, la variante empaquetada, verificada por tres cosas: (1) `com.google.mlkit:face-detection` declarado directo en el build; (2) el detector nativo dentro del APK (`lib/*/libface_detector_v2_jni.so`); (3) el manifest fusionado **sin** `com.google.mlkit.vision.DEPENDENCIES` con `face`. ~~"sin `play-services-mlkit-face-detection` en las dependencias"~~: viene como transitiva y no indica la variante. Después de R1 a R3, `adb logcat -d` sin coordenadas, ángulos ni probabilidades de la detección, y el cuerpo que recibe la API sin campos aparte del recorte y el motivo | Evaluación del ARCH §3 y §5 · **v1.2** · escala del DEV y respuesta del ARCH (2026-11-25) · **v1.4** |
 | Nada en el teléfono | La foto tomada y el recorte se borran en un `finally`, pase o no la calidad. No queda nada en la galería, la caché, el disco ni el almacenamiento seguro (`almacen.leerTodo()` sin claves nuevas) | ADR-0008 §1 · ADR-0017 · CONTRATO-HU-04 (mismo patrón) |
 
 ### 6. App: pantallas
@@ -195,8 +195,9 @@ Requisito para el DEV (**DECISIÓN PROPUESTA 17**): la app se puede arrancar des
 | H4 | Retirar el permiso desde Ajustes con la app abierta y volver | E7 (Android termina el proceso) |
 | H5 | El revisor decide sobre el candidato de H1, y el agente ve el resultado (HU-06) | HU-06 E1 en vivo |
 | H6 | Capturas de pantalla ROS-01 a ROS-09 y las de HU-06 para el UX | Revisión UX |
-| H7 (**v1.2**) | La cola de telemetría (`datatransport`) después de capturar rostros: ninguna imagen y ningún dato de la detección. Para el ARCH, también: cuántos eventos nuevos hay, su `transport_name`, el tamaño de cada payload y las claves de los metadatos, sin valores | Evaluación del ARCH §5 |
+| H7 (**v1.2**) | La cola de telemetría (`datatransport`) después de capturar rostros: ninguna imagen y ningún dato de la detección. Para el ARCH, también: cuántos eventos nuevos hay, su `transport_name`, el tamaño de cada payload y las claves de los metadatos, sin valores. **v1.4:** en los metadatos aparece **solo** el UUID de instalación y **ningún identificador del dispositivo** | Evaluación del ARCH §5 |
 | H8 (**v1.2**) | **Nivel 1 de red, reducido** (unos 20 min). PCAPdroid con filtro por la app y por `com.google.android.gms`, solo con capturas de rostro: dominios, bytes y hora, y si Google Play services descarga algo de Face Detection. Se espera solo `firebaselogging.googleapis.com` desde la app. **Nivel 2 condicional**, con el criterio de la M-6 de DESPLIEGUE-01: solo si la app muestra tráfico hacia Google. La limpieza siempre | Evaluación del ARCH §5 · decisión 2 del humano (2026-11-25) |
+| H9 (**v1.4**) | **Instalación limpia en modo avión:** se desinstala la app, se instala el APK, se activa el modo avión (sin Wi-Fi ni datos) y se abre ROS-02 por primera vez. ML Kit tiene que detectar el rostro en el **primer uso, sin red** (la variante *thin* no daría resultado sin la descarga). La API no responde sin red: se mira solo la detección y el rechazo o el paso en el dispositivo | Respuesta del ARCH sobre la variante (2026-11-25) |
 
 **Lo que sale de la sesión con el humano gracias a 9.1:** las variantes de calidad, los tres resultados, el motor caído, el aviso y la comprobación del disco. La sesión baja de unas 2,5 h (como la de la migración) a unos 80 a 95 minutos, con H8 (**v1.2**). Si corre el nivel 2, suma de 60 a 90 minutos.
 
@@ -290,5 +291,6 @@ Requisito para el DEV (**DECISIÓN PROPUESTA 17**): la app se puede arrancar des
 |---|---|---|---|---|
 | v1 | 2026-11-25 | Versión inicial: escenarios 1 a 7, el motor separado (ADR-0019), la retención y el bloque de pruebas en el teléfono con HU-06 | Encargo del PM, autorizado por el humano el 2026-11-25 | Humano (vía PM), 2026-11-25 |
 | v1.1 | 2026-11-25 | Aprobación: decisiones 1 a 18 en bloque. Respuestas P1 a P10: rostros sintéticos hasta confirmar los consentimientos, calibración del TESTER y el ARCH antes del bloque, JPEG dentro de HU-05, sin ML Kit en ROS-02 hasta la confirmación del ARCH, se baja a 4.14 si 5.1 falla, el supervisor sin score | Respuestas del humano | Humano (vía PM), 2026-11-25 |
+| v1.4 (**propuesta**) | 2026-11-25 | §5: la variante empaquetada se verifica por (1) `face-detection` directo, (2) `libface_detector_v2_jni.so` en el APK y (3) el manifest sin `vision.DEPENDENCIES` de `face`; la transitiva `play-services-mlkit-face-detection` no la vuelve *thin*. §9.2: H7 exige solo el UUID de instalación y ningún identificador del dispositivo, y H9 nuevo (instalación limpia en modo avión) | La verificación literal de v1.2 fallaba por una transitiva que trae el plugin (escala del DEV); el ARCH confirma con la guía oficial que sigue siendo empaquetada | Pendiente (humano vía PM) |
 | v1.3 | 2026-11-25 | §7 "Sin fotos": `apps/movil/android/app/src/main/res/` queda como excepción, solo para íconos generados de la app (la migración a Flutter dejó ahí `ic_launcher_*.png`; Android los exige en `res/`). Igual en CONTRATO-HU-08 v5. Rostros de prueba: **SFHQ** (CC0/MIT), descargado por el humano fuera del repositorio; no se usan sets no comerciales | Rojo latente que encontró el TESTER (`test_repositorio.py`), arbitrado como "el contrato no lo decía"; licencia del set (P1) | Humano (vía PM), 2026-11-25 |
 | v1.2 | 2026-11-25 | P3 confirmada: ML Kit Face Detection en ROS-02, en la variante empaquetada. §5: minimización (sin contornos ni seguimiento, landmarks solo si hacen falta, ningún resultado en `logcat`, bitácora ni API) y su verificación. Aviso con "datos técnicos del teléfono y de uso", también en OCR-01 (CONTRATO-HU-04 v8). §9.2: H7 ampliado y H8 (nivel 1 reducido, nivel 2 condicional) | Evaluación del ARCH (`563b00f`), 4 puntos | Humano (vía PM), 2026-11-25 |
