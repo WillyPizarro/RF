@@ -1,0 +1,426 @@
+openapi: 3.1.0
+info:
+  title: Motor biométrico (servicio interno `motor`)
+  version: 1.0.0
+  description: |
+    Contrato API ↔ motor biométrico (ADR-0019 §2, ADR-0004, CONTRATO-HU-05 v1.2 §3 y decisión 7).
+    Lo implementa el contenedor `motor` (Python, OpenCV con YuNet y SFace). Cualquier otro motor
+    (comercial o propio del MININTER) puede reemplazarlo si cumple este mismo contrato; la API lo
+    elige con `MOTOR_URL` y no cambia (§3 "Reemplazable").
+
+    - **Solo red interna.** Sin puerto publicado; lo llama solo la API.
+    - **No guarda nada.** Recibe el recorte, responde y lo descarta. No escribe imágenes en disco
+      ni en sus logs (ADR-0008, ADR-0014).
+    - **Bandas, nunca una identidad.** `POST /comparar` devuelve una banda (`candidato`,
+      `no_concluyente` o `sin_coincidencia`) y, solo para `candidato`, de 1 a 3 candidatos con su
+      score. Los textos para el usuario los pone la API y la app, no el motor.
+    - **Lista acotada.** Compara solo contra la galería del simulador (`GET /galeria`), cuyos
+      embeddings calcula al arrancar y recalcula cuando cambia `version` de la galería. Nunca
+      compara contra embeddings de otra versión de la galería ni de otro modelo.
+    - **Sin galería no hay comparación.** Mientras carga, o si la galería está vacía o el
+      simulador falla, responde `503 MOTOR_NO_LISTO`. Nunca `sin_coincidencia` (regla 7).
+    - **Calidad antes de comparar.** `POST /calidad` dice si el recorte se puede comparar.
+      `POST /comparar` vuelve a exigir exactamente un rostro: si no lo hay, responde
+      `422 CAPTURA_NO_COMPARABLE` con el código de rechazo y **no compara**.
+    - **Umbrales** en las variables del motor (`MOTOR_UMBRAL_ALTO`, `MOTOR_UMBRAL_BAJO`,
+      `MOTOR_UMBRAL_VERSION`), **PROVISIONALES, sin calibrar**. Bandas: `score_max ≥ alto` →
+      `candidato`; `bajo ≤ score_max < alto` → `no_concluyente`; `score_max < bajo` →
+      `sin_coincidencia`.
+
+    La API aplica un timeout de `MOTOR_TIMEOUT_S` (8 s) y **no reintenta** (ADR-0014).
+servers:
+  - url: http://motor:8002
+    description: Motor en la red interna de Docker (no publicado)
+paths:
+  /salud:
+    get:
+      operationId: salud
+      summary: Estado del motor, versiones fijadas y galería cargada
+      description: |
+        Responde siempre `200` mientras el proceso está vivo; el estado va en `estado`.
+        Es también la prueba de OpenCV en la imagen Linux (CONTRATO-HU-05 §3): `version_opencv`
+        es la versión **real** cargada, y los `sha256` son los de los `.onnx` cargados.
+      responses:
+        "200":
+          description: Estado actual del motor.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Salud"
+              examples:
+                listo:
+                  summary: Modelos y galería cargados
+                  value:
+                    estado: listo
+                    version_opencv: 5.1.0.95
+                    modelos:
+                      detector:
+                        archivo: face_detection_yunet_2026may.onnx
+                        sha256: ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0
+                      reconocedor:
+                        archivo: face_recognition_sface_2021dec.onnx
+                        sha256: 0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79
+                    version_modelo: opencv-5.1.0.95+yunet-2026may+sface-2021dec
+                    version_galeria: g-3f2a9c41d07e5b18
+                    personas: 3
+                    version_umbral: provisional-1
+                cargando:
+                  summary: Arrancando (modelos o embeddings en curso)
+                  value:
+                    estado: cargando
+                    version_opencv: 5.1.0.95
+                    modelos:
+                      detector:
+                        archivo: face_detection_yunet_2026may.onnx
+                        sha256: ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0
+                      reconocedor:
+                        archivo: face_recognition_sface_2021dec.onnx
+                        sha256: 0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79
+                    version_modelo: opencv-5.1.0.95+yunet-2026may+sface-2021dec
+                    version_galeria: null
+                    personas: 0
+                    version_umbral: provisional-1
+                sin_galeria:
+                  summary: Galería vacía o simulador con falla
+                  value:
+                    estado: sin_galeria
+                    version_opencv: 5.1.0.95
+                    modelos:
+                      detector:
+                        archivo: face_detection_yunet_2026may.onnx
+                        sha256: ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0
+                      reconocedor:
+                        archivo: face_recognition_sface_2021dec.onnx
+                        sha256: 0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79
+                    version_modelo: opencv-5.1.0.95+yunet-2026may+sface-2021dec
+                    version_galeria: g-e3b0c44298fc1c14
+                    personas: 0
+                    version_umbral: provisional-1
+  /calidad:
+    post:
+      operationId: evaluarCalidad
+      summary: Dice si el recorte se puede comparar (exactamente 1 rostro, nítido y con buena exposición)
+      description: |
+        No necesita la galería: funciona también con `estado = cargando` o `sin_galeria` una vez
+        cargados los modelos. Los umbrales de nitidez y exposición son variables del motor.
+      parameters:
+        - $ref: "#/components/parameters/IdTraza"
+      requestBody:
+        $ref: "#/components/requestBodies/Recorte"
+      responses:
+        "200":
+          description: Evaluación hecha.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Calidad"
+              examples:
+                aceptada:
+                  value:
+                    aceptada: true
+                    rechazo: null
+                    version_modelo: opencv-5.1.0.95+yunet-2026may+sface-2021dec
+                sin_rostro:
+                  value:
+                    aceptada: false
+                    rechazo: sin_rostro
+                    version_modelo: opencv-5.1.0.95+yunet-2026may+sface-2021dec
+                varios_rostros:
+                  value:
+                    aceptada: false
+                    rechazo: varios_rostros
+                    version_modelo: opencv-5.1.0.95+yunet-2026may+sface-2021dec
+        "413":
+          $ref: "#/components/responses/DemasiadoGrande"
+        "422":
+          $ref: "#/components/responses/SolicitudInvalida"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+        "503":
+          $ref: "#/components/responses/NoListo"
+  /comparar:
+    post:
+      operationId: comparar
+      summary: Compara el recorte contra la galería y devuelve la banda
+      description: |
+        Requiere `estado = listo`. Calcula el embedding del recorte (YuNet → `alignCrop` 112×112 →
+        SFace `feature` 1×128) y lo compara por coseno (`FaceRecognizerSF_FR_COSINE`) con cada foto
+        de la galería. El score de una persona es el mayor de sus fotos.
+
+        - `score_max` va **siempre** (la API lo escribe en la bitácora, nunca al usuario).
+        - `candidatos`: con `banda = candidato`, de 1 a 3 personas con score ≥ umbral alto, en
+          orden de score descendente; con las otras bandas, `[]`.
+        - Si el recorte no tiene exactamente 1 rostro, responde `422 CAPTURA_NO_COMPARABLE` con el
+          código de rechazo y no compara.
+      parameters:
+        - $ref: "#/components/parameters/IdTraza"
+      requestBody:
+        $ref: "#/components/requestBodies/Recorte"
+      responses:
+        "200":
+          description: Comparación hecha contra la galería vigente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comparacion"
+              examples:
+                candidato:
+                  value:
+                    banda: candidato
+                    score_max: 0.512
+                    candidatos:
+                      - persona_id: SIM-P-0001
+                        score: 0.512
+                      - persona_id: SIM-P-0002
+                        score: 0.398
+                    version_modelo: opencv-5.1.0.95+yunet-2026may+sface-2021dec
+                    version_umbral: provisional-1
+                    version_galeria: g-3f2a9c41d07e5b18
+                no_concluyente:
+                  value:
+                    banda: no_concluyente
+                    score_max: 0.301
+                    candidatos: []
+                    version_modelo: opencv-5.1.0.95+yunet-2026may+sface-2021dec
+                    version_umbral: provisional-1
+                    version_galeria: g-3f2a9c41d07e5b18
+                sin_coincidencia:
+                  value:
+                    banda: sin_coincidencia
+                    score_max: 0.087
+                    candidatos: []
+                    version_modelo: opencv-5.1.0.95+yunet-2026may+sface-2021dec
+                    version_umbral: provisional-1
+                    version_galeria: g-3f2a9c41d07e5b18
+        "413":
+          $ref: "#/components/responses/DemasiadoGrande"
+        "422":
+          description: |
+            `SOLICITUD_INVALIDA` (el cuerpo no es un JPEG) o `CAPTURA_NO_COMPARABLE` (no hay
+            exactamente 1 rostro; `rechazo` trae el código). En los dos casos no se compara.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                no_jpeg:
+                  value:
+                    codigo: SOLICITUD_INVALIDA
+                    mensaje: El cuerpo no es una imagen JPEG
+                    rechazo: null
+                no_comparable:
+                  value:
+                    codigo: CAPTURA_NO_COMPARABLE
+                    mensaje: El recorte no tiene exactamente un rostro
+                    rechazo: varios_rostros
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+        "503":
+          $ref: "#/components/responses/NoListo"
+components:
+  parameters:
+    IdTraza:
+      name: X-Id-Traza
+      in: header
+      required: false
+      description: Identificador de traza de la API, para correlacionar los logs. El motor no lo guarda en otro lado.
+      schema:
+        type: string
+  requestBodies:
+    Recorte:
+      required: true
+      description: |
+        El recorte del rostro tal como lo envió la app, en JPEG, de 1 048 576 bytes como máximo
+        (`CAPTURA_MAX_BYTES`). El motor mira el contenido (cabecera `FF D8 FF`), no el
+        `Content-Type`. Nunca se guarda.
+      content:
+        image/jpeg:
+          schema:
+            type: string
+            contentMediaType: image/jpeg
+            maxLength: 1048576
+  responses:
+    DemasiadoGrande:
+      description: El recorte supera 1 048 576 bytes. No se evalúa ni se compara.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            grande:
+              value:
+                codigo: CAPTURA_DEMASIADO_GRANDE
+                mensaje: La captura es demasiado grande
+                rechazo: null
+    SolicitudInvalida:
+      description: El cuerpo falta, está vacío o no es un JPEG.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            no_jpeg:
+              value:
+                codigo: SOLICITUD_INVALIDA
+                mensaje: El cuerpo no es una imagen JPEG
+                rechazo: null
+    NoListo:
+      description: |
+        Modelos o galería sin cargar (`estado` ≠ `listo`), galería vacía o simulador con falla.
+        La API lo traduce a `503 MOTOR_NO_DISPONIBLE`, nunca a un resultado.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            cargando:
+              value:
+                codigo: MOTOR_NO_LISTO
+                mensaje: "El motor no está listo: cargando"
+                rechazo: null
+            sin_galeria:
+              value:
+                codigo: MOTOR_NO_LISTO
+                mensaje: "El motor no está listo: sin galería"
+                rechazo: null
+    ErrorInterno:
+      description: Falla inesperada del motor (por ejemplo, de OpenCV). La API la traduce a `503 MOTOR_NO_DISPONIBLE`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            interno:
+              value:
+                codigo: ERROR_INTERNO
+                mensaje: Falla interna del motor
+                rechazo: null
+  schemas:
+    CodigoRechazo:
+      type: string
+      enum: [sin_rostro, varios_rostros, borrosa, exposicion]
+      description: Mismos códigos que `rechazo.codigo` de `POST /v1/consultas/rostro` (CONTRATO-HU-05 §1).
+    Modelo:
+      type: object
+      required: [archivo, sha256]
+      additionalProperties: false
+      properties:
+        archivo:
+          type: string
+        sha256:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+    Salud:
+      type: object
+      required: [estado, version_opencv, modelos, version_modelo, version_galeria, personas, version_umbral]
+      additionalProperties: false
+      properties:
+        estado:
+          type: string
+          enum: [cargando, listo, sin_galeria]
+          description: "`listo` solo con los modelos cargados y una galería con al menos 1 persona."
+        version_opencv:
+          type: string
+          description: Versión real de OpenCV cargada en el contenedor (`cv2.__version__` del paquete fijado).
+        modelos:
+          type: object
+          required: [detector, reconocedor]
+          additionalProperties: false
+          properties:
+            detector:
+              $ref: "#/components/schemas/Modelo"
+            reconocedor:
+              $ref: "#/components/schemas/Modelo"
+        version_modelo:
+          type: string
+          description: Etiqueta de OpenCV + detector + reconocedor; la API la escribe en la bitácora.
+        version_galeria:
+          type: ["string", "null"]
+          description: "`version` de `GET /galeria` cuyos embeddings están en memoria; `null` mientras no hay ninguna."
+        personas:
+          type: integer
+          minimum: 0
+          description: Personas de la galería con embedding calculado.
+        version_umbral:
+          type: string
+          description: Valor de `MOTOR_UMBRAL_VERSION`.
+    Calidad:
+      type: object
+      required: [aceptada, rechazo, version_modelo]
+      additionalProperties: false
+      properties:
+        aceptada:
+          type: boolean
+        rechazo:
+          description: "`null` si `aceptada`; el código si no."
+          oneOf:
+            - $ref: "#/components/schemas/CodigoRechazo"
+            - type: "null"
+        version_modelo:
+          type: string
+    Candidato:
+      type: object
+      required: [persona_id, score]
+      additionalProperties: false
+      properties:
+        persona_id:
+          type: string
+          description: "`persona_id` de la galería (`SIM-P-####` en el simulador)."
+        score:
+          type: number
+          minimum: -1
+          maximum: 1
+          description: Similitud coseno de SFace (mayor = más parecido). Nunca se muestra al agente.
+    Comparacion:
+      type: object
+      required: [banda, score_max, candidatos, version_modelo, version_umbral, version_galeria]
+      additionalProperties: false
+      properties:
+        banda:
+          type: string
+          enum: [candidato, no_concluyente, sin_coincidencia]
+        score_max:
+          type: number
+          minimum: -1
+          maximum: 1
+          description: El score más alto contra toda la galería.
+        candidatos:
+          type: array
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/Candidato"
+          description: 1 a 3 con `banda = candidato`, en orden de score descendente; `[]` con las otras bandas.
+        version_modelo:
+          type: string
+        version_umbral:
+          type: string
+        version_galeria:
+          type: string
+      allOf:
+        - if:
+            properties:
+              banda:
+                const: candidato
+          then:
+            properties:
+              candidatos:
+                minItems: 1
+          else:
+            properties:
+              candidatos:
+                maxItems: 0
+    Error:
+      type: object
+      required: [codigo, mensaje, rechazo]
+      additionalProperties: false
+      properties:
+        codigo:
+          type: string
+          enum: [SOLICITUD_INVALIDA, CAPTURA_DEMASIADO_GRANDE, CAPTURA_NO_COMPARABLE, MOTOR_NO_LISTO, ERROR_INTERNO]
+        mensaje:
+          type: string
+        rechazo:
+          description: Solo con `CAPTURA_NO_COMPARABLE`; `null` en los demás.
+          oneOf:
+            - $ref: "#/components/schemas/CodigoRechazo"
+            - type: "null"
