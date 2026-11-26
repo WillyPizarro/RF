@@ -380,7 +380,12 @@ void main() {
           'consulta_id': cid,
           'consultado_en': cuando,
           'estado': estado,
-          'revision': {'estado': revEstado, 'decision': decision},
+          // CONTRATO-HU-06 v1.2: revision.decidida_en dentro de 'revision'; null si pendiente o vencida.
+          'revision': {
+            'estado': revEstado,
+            'decision': decision,
+            'decidida_en': revEstado == 'decidida' ? '2026-11-26T15:20:00Z' : null,
+          },
         };
 
     const cid3 = '0d6f3a2e-0000-4000-8000-00000000e5f6';
@@ -389,7 +394,7 @@ void main() {
       e.servidor.sesionValida('agente');
       e.servidor.rutas['GET /v1/consultas'] = (_) => Resp(200, {'consultas': filas});
       for (final f in filas) {
-        e.servidor.rutas['GET /v1/consultas/${f['consulta_id']}'] = (_) => Resp(200, {...f, 'decidida_en': '2026-11-26T15:20:00Z'});
+        e.servidor.rutas['GET /v1/consultas/${f['consulta_id']}'] = (_) => Resp(200, f);
       }
     }
 

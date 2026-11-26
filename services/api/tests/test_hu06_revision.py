@@ -412,17 +412,22 @@ def test_lo_que_ve_el_agente(rev, tokens):
     lista = r.json()["consultas"]
     for x in lista:
         assert set(x) == {"consulta_id", "consultado_en", "estado", "revision"}, set(x)
-        assert set(x["revision"]) == {"estado", "decision"}, x["revision"]
+        assert set(x["revision"]) == {"estado", "decision", "decidida_en"}, x["revision"]  # v1.2
     ids = [x["consulta_id"] for x in lista]
     assert cid1 in ids and cid2 in ids and sin not in ids and ajena not in ids
     assert ids.index(cid2) < ids.index(cid1), "no van las más nuevas primero"
     mia = next(x for x in lista if x["consulta_id"] == cid1)
-    assert (mia["estado"], mia["revision"]) == ("pendiente_revision", {"estado": "pendiente", "decision": None})
+    assert (mia["estado"], mia["revision"]) == ("pendiente_revision",
+                                              {"estado": "pendiente", "decision": None, "decidida_en": None})
 
     assert decidir(rev, tokens["revisor1"], rid1, "no_concluyente").estado == 200
     d = pedir(rev, "GET", f"/v1/consultas/{cid1}", a1)
     assert d.estado == 200, d
     assert d.json()["estado"] == "revisada" and d.json()["revision"]["decision"] == "no_concluyente"
+    iso(d.json()["revision"]["decidida_en"])  # v1.2: la hora de la decisión, dentro de revision
+    en_lista = next(x for x in pedir(rev, "GET", "/v1/consultas?tipo=rostro", a1).json()["consultas"]
+                    if x["consulta_id"] == cid1)
+    assert en_lista["revision"]["decidida_en"] == d.json()["revision"]["decidida_en"]
     for prohibido in (MOTIVO_OK.lower(), "revisor1", "score", "candidatos", "/9j/"):
         assert prohibido not in d.texto.lower(), f"el agente ve {prohibido!r}"
     for x in (r, d):
@@ -508,5 +513,6 @@ def test_vencida_no_aparece_y_el_agente_la_ve(con_doble, referencias):
         assert problemas_error(decidir(s, r1, rid), "REVISION_NO_PENDIENTE") == []
         d = pedir(s, "GET", f"/v1/consultas/{cid}", a1).json()
         assert d["estado"] == "vencida" and d["revision"]["estado"] == "vencida", d
+        assert d["revision"]["decidida_en"] is None, d  # v1.2: null si venció
     finally:
         _levantar(s, override)
