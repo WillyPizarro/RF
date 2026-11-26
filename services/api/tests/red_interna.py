@@ -153,6 +153,32 @@ class Sistema:
     def me(self, token: str | None) -> RespuestaApi:
         return self.pedir("GET", "/v1/me", token=token)
 
+    def asegurar_config_base(self, claves) -> list[str]:
+        """Al empezar la sesión: si la API en marcha no tiene la configuración de infra/.env en
+        `claves` (una sesión anterior se cortó antes de restaurarla, por ejemplo con
+        BLOQUEO_INTENTOS=1000 o MOTOR_URL al doble), se recrea `api` con infra/.env. Se compara
+        el entorno del contenedor con el que resuelve `docker compose config` (así cuentan
+        también los valores por defecto del compose). Devuelve las claves que diferían."""
+        cfg = self.compose("config", "--format", "json", env=self.env_base)
+        assert cfg.returncode == 0, cfg.stderr[-1000:]
+        esperado = json.loads(cfg.stdout)["services"]["api"].get("environment") or {}
+        claves = sorted(claves)
+        r = self.compose("exec", "-T", "api", "python", "-c",
+                         "import json,os,sys; print(json.dumps({k: os.environ.get(k) "
+                         "for k in sys.argv[1:]}))", *claves)
+        if r.returncode != 0:  # api no está en marcha: la levanta configurar al recrearla
+            actual = {}
+        else:
+            actual = json.loads(r.stdout.strip().splitlines()[-1])
+        distintas = [k for k in claves
+                     if (None if esperado.get(k) is None else str(esperado.get(k))) != actual.get(k)]
+        if distintas:
+            r = self.compose("up", "-d", "--no-deps", "--force-recreate", "api",
+                             env=self.env_base, timeout=600)
+            assert r.returncode == 0, f"No se pudo recrear api con infra/.env:\n{r.stderr[-2000:]}"
+        self.env_actual, self.overrides_actuales = self.env_base, {}
+        return distintas
+
     def esperar_api(self) -> None:
         limite = time.monotonic() + self.espera_max
         ultima = None

@@ -380,6 +380,14 @@ CONFIG_INTENTOS_ALTO = {  # el bloqueo no se alcanza: fija el estado de inactivo
 }
 
 
+# Todo lo que alguna prueba cambia al recrear la api (configurar o el override de HU-05).
+CLAVES_CONFIGURABLES = (
+    {k for d in (CONFIG_CORTA, CONFIG_TOKEN_CORTO, CONFIG_INTENTOS_ALTO) for k in d}
+    | {"FUENTE_PLACAS_URL", "PLACA_FORMATO_REGEX", "PLACA_FORMATO_DESCRIPCION",
+       "MOTOR_URL", "CAPTURA_RETENCION_S", "CAPTURA_PURGA_CADA_S"}
+)
+
+
 @pytest.fixture(scope="session")
 def sistema(pytestconfig: pytest.Config):
     """API por la red interna + bitácora + configuración. Al final vuelve a infra/.env."""
@@ -388,6 +396,11 @@ def sistema(pytestconfig: pytest.Config):
     if RAIZ_REPO is None:
         pytest.fail("Correr desde el anfitrión: pytest services/api/tests --integracion")
     s = Sistema(RAIZ_REPO, pytestconfig.getoption("--espera-max"))
+    # Veredicto B1 (LEAD, hallazgo 1): una sesión cortada dejó la api con BLOQUEO_INTENTOS=1000
+    # y la siguiente la dio por infra/.env. Se comprueba al empezar y, si difiere, se recrea.
+    distintas = s.asegurar_config_base(CLAVES_CONFIGURABLES)
+    if distintas:
+        print(f"\n[sistema] la api no estaba con infra/.env en {distintas}: recreada")
     s.esperar_api()
     yield s
     if s.overrides_actuales:
