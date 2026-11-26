@@ -72,3 +72,11 @@ Arranque: el DEV ya. El TESTER, cuando termine la corrida única sobre `76d7e35`
 Las vueltas se cuentan por rojo. Ninguno supera la vuelta 1.
 
 **M-2, vuelta 1 (adenda, 2026-11-26).** (g) siguió rojo por otra causa: el OpenAPI nombra los parámetros `{revision_id}` y `{consulta_id}`, y CONTRATO-HU-06, "Nombres que no se negocian", fija `/v1/revisiones/{id}` y `/v1/consultas/{id}`. La URL real es la misma, pero el OpenAPI es parte del contrato app ↔ API (ADR-0007) y el nombre está fijado. **Se apartó el código** → DEV: renombrar a `{id}` en las 5 rutas. La prueba del TESTER se queda como está.
+
+### M-3 (2026-11-26) — Arbitraje de la corrida única de HU-06 sobre `01116b7` (vuelta 1)
+
+| Rojo | Qué dice el contrato | Desenlace | Corrige |
+|---|---|---|---|
+| (h) `GET /v1/consultas?tipo=rostro` agrega la clave `resultado` en cada fila | CONTRATO-HU-06 §4 fija la forma `{consulta_id, consultado_en, estado, revision:{estado, decision}}` | **Se apartó el código** | DEV: quitar `resultado` de la lista |
+| (i) `GET /v1/bitacora?tipo=CAPTURA_VISTA` → `422 SOLICITUD_INVALIDA` | CONTRATO-HU-06 §6 (aparece en la bitácora) y CONTRATO-HU-07 v7 (las 6 etiquetas, también en el filtro por tipo) | **Se apartó el código** | DEV: el filtro acepta **los 6 eventos del bloque** (`CONSULTA_ROSTRO`, `CAPTURA_RECHAZADA`, `DECISION_REVISION`, `CAPTURA_VISTA`, `CAPTURA_ELIMINADA` y `REVISION_VENCIDA`), no solo `CAPTURA_VISTA` |
+| `hu06_test.dart`, 15 rojos en su **primera** corrida | — | **Se apartó la prueba**, por causas mecánicas: buscaba texto sin `findRichText`, tocaba botones fuera de la vista de 800×600 y tomaba la línea base del almacenamiento antes del login | TESTER: corrige esas tres cosas, **sin cambiar ningún texto ni ninguna aserción tomada del contrato**, y la corre **una vez más**. Lo que siga rojo vuelve tal cual |
