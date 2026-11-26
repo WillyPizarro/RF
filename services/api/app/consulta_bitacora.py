@@ -52,6 +52,8 @@ TipoEvento = Literal[
     "CAPTURA_ELIMINADA",
     "ERROR_FUENTE",
     "CONSULTA_BITACORA",
+    # HU-06 v1.1: apertura de la captura por el revisor.
+    "CAPTURA_VISTA",
 ]
 
 

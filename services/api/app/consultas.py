@@ -37,7 +37,6 @@ class ConsultaAgente(BaseModel):
     consulta_id: str
     consultado_en: str
     estado: Literal["completada", "pendiente_revision", "revisada", "vencida", "error"]
-    resultado: str
     revision: RevisionAgente | None
 
 
@@ -46,7 +45,7 @@ class RespuestaConsultas(BaseModel):
 
 
 _COLUMNAS = """
-    SELECT c.id, c.creada_en, c.estado, c.resultado,
+    SELECT c.id, c.creada_en, c.estado,
            r.estado AS r_estado, r.decision, r.decidida_en,
            (r.estado = 'pendiente' AND r.vence_en <= now()) AS r_vencida_sin_purgar
     FROM consulta c
@@ -83,7 +82,6 @@ def _forma(f) -> dict:
         "consulta_id": str(f["id"]),
         "consultado_en": _iso(f["creada_en"]),
         "estado": estado,
-        "resultado": f["resultado"],
         "revision": revision,
     }
 

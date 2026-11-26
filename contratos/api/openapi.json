@@ -1244,7 +1244,8 @@
                     "REVISION_VENCIDA",
                     "CAPTURA_ELIMINADA",
                     "ERROR_FUENTE",
-                    "CONSULTA_BITACORA"
+                    "CONSULTA_BITACORA",
+                    "CAPTURA_VISTA"
                   ],
                   "type": "string"
                 },
@@ -1404,10 +1405,6 @@
             ],
             "title": "Estado"
           },
-          "resultado": {
-            "type": "string",
-            "title": "Resultado"
-          },
           "revision": {
             "anyOf": [
               {
@@ -1424,7 +1421,6 @@
           "consulta_id",
           "consultado_en",
           "estado",
-          "resultado",
           "revision"
         ],
         "title": "ConsultaAgente"
