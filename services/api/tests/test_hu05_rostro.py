@@ -535,7 +535,7 @@ def test_logs_sin_la_imagen(con_doble, api, agente):
 
 
 def test_palabra_prohibida_en_el_repositorio(sistema):
-    """§8 'Palabra prohibida' (regla 1): `git grep -niw identificado -- apps services contratos`
+    """§8 'Palabra prohibida' (regla 1): `git grep -niw <la palabra prohibida> -- apps services contratos`
     sin resultados."""
     r = subprocess.run(["git", "grep", "-niw", "identific" + "ado", "--", "apps", "services",
                         "contratos"], cwd=sistema.raiz, capture_output=True, text=True,
