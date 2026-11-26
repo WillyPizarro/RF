@@ -85,10 +85,11 @@ abstract final class T {
   static const comoDar = 'Para darlo: Ajustes › Aplicaciones › Movil Buscador › Permisos › Cámara.';
   static const ajustes = 'Abrir ajustes';
   static const avisoTitulo = 'Antes de leer la placa';
+  // CONTRATO-HU-04 v8 (CONTRATO-HU-05 v1.2 §6): "datos técnicos del teléfono y de uso".
   static const avisoTexto =
       'Para leer la placa, la app usa ML Kit, una herramienta de Google que funciona en este teléfono. '
-      'Según Google, ML Kit no le envía la foto ni la placa leída, pero sí le envía datos técnicos de uso '
-      'y un código de esta instalación.';
+      'Según Google, ML Kit no le envía la foto ni la placa leída, pero sí le envía datos técnicos del '
+      'teléfono y de uso, y un código de esta instalación.';
   static const entendido = 'Entendido';
   // Indicadores de espera (§1.2)
   static const ingresando = 'Ingresando';
