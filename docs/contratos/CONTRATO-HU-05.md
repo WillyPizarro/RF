@@ -280,6 +280,7 @@ Requisito para el DEV (**DECISIÓN PROPUESTA 17**): la app se puede arrancar des
    - **Umbral bajo:** lo propone el ARCH con su justificación desde lo publicado para SFace, declarado **arbitrario**. Se revisa con la verificación de sanidad de las 2 personas (2 días, 10 a 12 fotos por día) y vuelve al humano para aprobarlo. Mientras tanto, la banda "No concluyente" existe con ese valor provisional.
    - **Sanidad, no calibración:** solo hechos (scores genuinos de cada persona contra su galería, A contra B, contra SFHQ y cuántas búsquedas darían un candidato falso). **Ni FMR ni FNMR.** Nunca se presenta como calibración.
    - **Galería de la demo:** al menos 5 personas con requisitoria simulada: las 2 con consentimiento firmado y rostros sintéticos de SFHQ (la cantidad la proponen el TESTER y el ARCH). Con los 2 reales, la demo muestra "Posible coincidencia — requiere revisión", y contra los sintéticos se cuentan los candidatos falsos por búsqueda.
+   - **Aprobado el 2026-11-26 (humano vía PM):** umbral bajo **0,28**, PROVISIONAL y arbitrario hasta la sanidad (propuesta del ARCH: el margen de 0,08 por debajo de 0,363 es elegido, no derivado). Galería de **20** (2 reales y 18 de SFHQ) y **60 o más** de SFHQ fuera de la galería para la sanidad, que se corre también sin las 2 personas reales.
    - **Mejora sin frenar la demo:** hasta 3 voluntarios adultos, si el humano aprueba la precisión del ADR-0008 §2 y firman a tiempo.
 
 ## Preguntas que se hicieron al humano (v1)
