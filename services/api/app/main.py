@@ -11,8 +11,10 @@ from app.errores import registrar_manejadores
 from app.auth import router as router_auth
 from app.captura import bucle_de_purga
 from app.consulta_bitacora import router as router_bitacora
+from app.consultas import router as router_consultas
 from app.perfil import router as router_perfil
 from app.placas import router as router_placas
+from app.revisiones import router as router_revisiones
 from app.rostro import router as router_rostro
 from app.salud import router as router_salud
 from app.traza import registrar_middleware_traza
@@ -45,6 +47,8 @@ def crear_app() -> FastAPI:
     app.include_router(router_perfil)
     app.include_router(router_placas)
     app.include_router(router_rostro)
+    app.include_router(router_revisiones)
+    app.include_router(router_consultas)
     app.include_router(router_bitacora)
     return app
 
