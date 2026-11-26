@@ -1,7 +1,7 @@
 # CONTRATO — HU-06 Revisar una posible coincidencia facial
 
 **Tipo:** Feature
-**Versión:** v1.1
+**Versión:** v1.2
 **Estado:** v1 aprobada (humano vía PM, 2026-11-25), decisiones 1 a 12 en bloque · **v1.1**: la respuesta P5 agrega `CAPTURA_VISTA` (aprobada) · las etiquetas de la bitácora (§6, CONTRATO-HU-07 v7) quedan aprobadas como PROVISIONALES (humano vía PM, 2026-11-25; las revisa el UX)
 **Origen:** `docs/hus/HU-06-revisar-coincidencia.md` (escenarios 1 a 4). El humano autorizó escribirlo el 2026-11-25 (vía PM), solo el contrato y sin código.
 **Bloque:** HU-05 + HU-06. Se construye sobre CONTRATO-HU-05 **v1.4**, en la misma rama `hu-05` (decisión 1), y se prueba en el teléfono en la misma sesión (§9).
@@ -98,7 +98,7 @@ GET /v1/consultas/{id}          (agente) → el detalle de una propia
 
 | Caso | Salida esperada | Origen |
 |---|---|---|
-| Lista | `200` `{"consultas":[{"consulta_id","consultado_en","estado","revision":{"estado","decision"} }]}`. Solo las **propias** con resultado inicial `candidato`, las más nuevas primero | VER-01 · DECISIÓN PROPUESTA 9 |
+| Lista | `200` `{"consultas":[{"consulta_id","consultado_en","estado","revision":{"estado","decision","decidida_en"} }]}` (**v1.2:** `decidida_en`, ISO 8601 UTC, en `null` mientras la revisión está pendiente o vencida; el detalle `GET /v1/consultas/{id}` tiene la misma forma). Solo las **propias** con resultado inicial `candidato`, las más nuevas primero | VER-01 · DECISIÓN PROPUESTA 9 |
 | Pendiente | `estado = pendiente_revision` y `revision.estado = pendiente`, `decision = null` | Gherkin 3 · VER-01 |
 | Revisada | `estado = revisada` y `revision.decision` con uno de los tres valores. **Sin** el motivo del revisor ni el nombre del revisor (PA #27) | Gherkin 1 · VER-02 · DECISIÓN PROPUESTA 10 |
 | Vencida | `estado = vencida` y `revision.estado = vencida` | Gherkin 4 · HU-05 §4 |
@@ -164,7 +164,7 @@ Es la **misma sesión** de CONTRATO-HU-05 §9, cuando los dos estén entregados.
 | Tipo | Valor exacto |
 |---|---|
 | Rutas | `GET /v1/revisiones` · `GET /v1/revisiones/{id}` · `GET /v1/revisiones/{id}/captura` · `GET /v1/revisiones/{id}/referencia/{orden}` · `POST /v1/revisiones/{id}/decision` · `GET /v1/consultas?tipo=rostro` · `GET /v1/consultas/{id}` |
-| Campos | `revision_id` · `consulta_id` · `creada_en` · `vence_en` · `agente.nombre` · `motivo` · `candidatos` · `orden` · `decision` · `decidida_en` · `estado` · `revision.estado` · `revision.decision` · `consultado_en` |
+| Campos | `revision_id` · `consulta_id` · `creada_en` · `vence_en` · `agente.nombre` · `motivo` · `candidatos` · `orden` · `decision` · `decidida_en` · `estado` · `revision.estado` · `revision.decision` · `consultado_en` · `revision.decidida_en` (**v1.2**) |
 | Decisiones | `confirmar` · `descartar` · `no_concluyente` |
 | Estados | revisión: `pendiente` · `decidida` · `vencida`; consulta: `pendiente_revision` · `revisada` · `vencida` |
 | Códigos | `422 MOTIVO_REQUERIDO` · `422 DECISION_REQUERIDA` · `409 REVISION_NO_PENDIENTE` · `404 REVISION_NO_ENCONTRADA` · `404 CANDIDATO_NO_ENCONTRADO` · `404 CONSULTA_NO_ENCONTRADA` · `410 CAPTURA_ELIMINADA` · `503 FUENTE_NO_DISPONIBLE` · `503 SERVICIO_NO_DISPONIBLE` · `403 SIN_PERMISO` |
@@ -225,3 +225,4 @@ Las de `AGENTS.md`, con las del motor (CONTRATO-HU-05 decisión 18). HU-06 no ag
 |---|---|---|---|---|
 | v1 | 2026-11-25 | Versión inicial: cola, imágenes, decisión, lo que ve el agente, pantallas REV y VER, y R7 en el bloque del teléfono | Autorización del humano (vía PM), 2026-11-25 | Humano (vía PM), 2026-11-25 |
 | v1.1 | 2026-11-25 | §2 y §6: `CAPTURA_VISTA` en cada apertura de la captura, *fail-closed*. Respuestas P1 a P5. §6 y decisión 13: etiquetas de los eventos del bloque en la bitácora (CONTRATO-HU-07 v7), en **propuesta** | Respuesta P5 del humano; hueco de las etiquetas que se vio al agregar el evento | Humano (vía PM), 2026-11-25; etiquetas provisionales |
+| v1.2 | 2026-11-26 | §4: `revision.decidida_en` en la lista y en el detalle del agente, para la hora de la decisión que muestra VER-02 | VER-02 pedía la hora y §4 no nombraba el campo (rojos de VER-02 de la M-3) | Humano (vía PM), 2026-11-26 |

@@ -1,8 +1,8 @@
 # CONTRATO — HU-05 Verificar un rostro y recibir posibles coincidencias (escenarios 1 a 7, motor separado)
 
 **Tipo:** Feature
-**Versión:** v1.4
-**Estado v1.4:** aprobada (humano vía PM, 2026-11-25), con el H9 ajustado por el ARCH
+**Versión:** v1.5
+**Estado v1.4:** aprobada (humano vía PM, 2026-11-25), con el H9 ajustado por el ARCH · **v1.5:** aprobada (humano vía PM, 2026-11-26): el motor va al VPS y los umbrales de demo quedan como "no calibrados"
 **Estado:** Aprobado (2026-11-25, humano vía PM). Las 18 decisiones se aprobaron en bloque y las respuestas a las preguntas están en "Respuestas del humano"
 **Origen:** `docs/hus/HU-05-verificar-rostro.md` (escenarios 1 a 7). Encargo del PM del 2026-11-25, autorizado por el humano: solo el contrato, sin código, en paralelo a la sesión 1 de DESPLIEGUE-01.
 **Alcance:** los escenarios 1 a 7. Los escenarios 8 a 10 (foto con varias personas) quedan **fuera** del MVP por decisión del humano del 2026-11-24 (`PRD.md`, "Alcance del MVP con el stack del MININTER"). HU-06 (revisión) tiene su propio contrato, pero se prueba en el teléfono **en el mismo bloque** que esta HU (§9).
@@ -96,6 +96,7 @@ Content-Type: multipart/form-data
 | Arranque | Mientras carga los modelos y calcula los embeddings de la galería, `GET /salud` responde `"estado":"cargando"` y la API devuelve `503 MOTOR_NO_DISPONIBLE` (§2) | ADR-0019 Consecuencias |
 | Caché de la galería | Si cambia `version` en `GET /galeria`, el motor recalcula los embeddings antes de la comparación siguiente. Nunca compara contra embeddings de otra versión de la galería ni de otro modelo | ADR-0004 §2 · ADR-0006 · TDD `embedding_galeria` |
 | Umbrales configurables | `MOTOR_UMBRAL_ALTO`, `MOTOR_UMBRAL_BAJO` y `MOTOR_UMBRAL_VERSION` en `infra/.env.example`, marcados **PROVISIONALES, sin calibrar**. Cambiarlos no requiere tocar código, y `version_umbral` llega a la bitácora | ADR-0004 §4 · ADR-0011 · DECISIÓN PROPUESTA 8 |
+| En el VPS (**v1.5**) | `motor` está también en `infra/docker-compose.vps.yml`, **sin puertos**, sin perfil (es un servicio más, no una herramienta) y sin las pruebas montadas. La lista de servicios del VPS de CONTRATO-DESPLIEGUE-01 §1 suma `motor` (ADR-0019, que lo agrega al despliegue). La memoria del VPS con el motor se mide en la fase B2 | Rojos (e) y (f) de la M-2, "el contrato no lo decía" · decisión del humano (2026-11-26, opción A) · **v1.5** |
 | Reemplazable | Con `MOTOR_URL` apuntando a un doble que cumple `contratos/motor/motor.yaml`, la API responde las mismas formas de §1 y §2, sin cambios en la app ni en el código | ADR-0019 §3 · HU-08 esc. 2 (mismo patrón) |
 
 ### 4. Retención de la captura (ADR-0008)
@@ -272,7 +273,14 @@ Requisito para el DEV (**DECISIÓN PROPUESTA 17**): la app se puede arrancar des
 5. **P5, P6, P7 y P10.** Sí: las decisiones 13, 10, 14 y 9 quedan como están.
 6. **P8.** Si la prueba de OpenCV 5.1 de §3 falla en el contenedor, se baja a `opencv-python-headless==4.14.0.94` con `face_detection_yunet_2023mar.onnx` (la alternativa del ADR-0004), **sin detener HU-05**. El DEV lo avisa en su entrega, `GET /salud` del motor informa la versión real y los umbrales se calibran con esa versión.
 7. **P9.** El supervisor ve en la bitácora (HU-07) **solo el resultado, sin score**, salvo que el MININTER lo pida. El score queda guardado en la tabla `bitacora` y no lo devuelve `GET /v1/bitacora`. **Precisión (2026-11-25, humano vía PM, opción A):** la clave `score` se queda en la forma del registro, siempre en `null` (CONTRATO-HU-07 **v6**).
-8. **Umbrales de demo (2026-11-25, humano vía PM).** Umbral alto PROVISIONAL = máx(score impostor máximo de la calibración + margen, 0,363). Umbral bajo PROVISIONAL = el que da FNMR ≤ 5 % en la calibración. Plan: `docs/arch/evaluaciones/HU-05-plan-calibracion-demo.md` (5 personas, validación cruzada por día, advertencia de n = 5). La fecha de los consentimientos la confirma el humano el 26 o 27-nov.
+8. ~~**Umbrales de demo (2026-11-25, humano vía PM).**~~ **Reemplazado en la v1.5 (punto 9).** Umbral alto PROVISIONAL = máx(score impostor máximo de la calibración + margen, 0,363). Umbral bajo PROVISIONAL = el que da FNMR ≤ 5 % en la calibración. Plan: `docs/arch/evaluaciones/HU-05-plan-calibracion-demo.md` (5 personas, validación cruzada por día, advertencia de n = 5). La fecha de los consentimientos la confirma el humano el 26 o 27-nov.
+
+9. **Umbrales y galería de la demo (v1.5, humano vía PM, 2026-11-26).** Solo hay 2 integrantes cerca, así que no se puede calibrar (evaluación conjunta del TESTER y el ARCH):
+   - **Umbral alto:** 0,363, declarado **NO CALIBRADO** (referencia de OpenCV para SFace).
+   - **Umbral bajo:** lo propone el ARCH con su justificación desde lo publicado para SFace, declarado **arbitrario**. Se revisa con la verificación de sanidad de las 2 personas (2 días, 10 a 12 fotos por día) y vuelve al humano para aprobarlo. Mientras tanto, la banda "No concluyente" existe con ese valor provisional.
+   - **Sanidad, no calibración:** solo hechos (scores genuinos de cada persona contra su galería, A contra B, contra SFHQ y cuántas búsquedas darían un candidato falso). **Ni FMR ni FNMR.** Nunca se presenta como calibración.
+   - **Galería de la demo:** al menos 5 personas con requisitoria simulada: las 2 con consentimiento firmado y rostros sintéticos de SFHQ (la cantidad la proponen el TESTER y el ARCH). Con los 2 reales, la demo muestra "Posible coincidencia — requiere revisión", y contra los sintéticos se cuentan los candidatos falsos por búsqueda.
+   - **Mejora sin frenar la demo:** hasta 3 voluntarios adultos, si el humano aprueba la precisión del ADR-0008 §2 y firman a tiempo.
 
 ## Preguntas que se hicieron al humano (v1)
 
@@ -293,6 +301,7 @@ Requisito para el DEV (**DECISIÓN PROPUESTA 17**): la app se puede arrancar des
 |---|---|---|---|---|
 | v1 | 2026-11-25 | Versión inicial: escenarios 1 a 7, el motor separado (ADR-0019), la retención y el bloque de pruebas en el teléfono con HU-06 | Encargo del PM, autorizado por el humano el 2026-11-25 | Humano (vía PM), 2026-11-25 |
 | v1.1 | 2026-11-25 | Aprobación: decisiones 1 a 18 en bloque. Respuestas P1 a P10: rostros sintéticos hasta confirmar los consentimientos, calibración del TESTER y el ARCH antes del bloque, JPEG dentro de HU-05, sin ML Kit en ROS-02 hasta la confirmación del ARCH, se baja a 4.14 si 5.1 falla, el supervisor sin score | Respuestas del humano | Humano (vía PM), 2026-11-25 |
+| v1.5 | 2026-11-26 | §3: `motor` también en el compose del VPS, sin puertos ni perfil (DESPLIEGUE-01 §1 lo suma). Respuestas, punto 9: umbral alto 0,363 NO CALIBRADO, umbral bajo arbitrario que propone el ARCH, sanidad con 2 personas sin FMR ni FNMR, y galería de la demo con al menos 5 personas (2 reales y sintéticos de SFHQ) | Rojos (e) y (f) de la M-2; solo hay 2 integrantes cerca para las fotos | Humano (vía PM), 2026-11-26 |
 | v1.4 | 2026-11-25 | §5: la variante empaquetada se verifica por (1) `face-detection` directo, (2) `libface_detector_v2_jni.so` en el APK y (3) el manifest sin `vision.DEPENDENCIES` de `face`; la transitiva `play-services-mlkit-face-detection` no la vuelve *thin*. §9.2: H7 exige solo el UUID de instalación y ningún identificador del dispositivo, y H9 nuevo (instalación limpia en modo avión) | La verificación literal de v1.2 fallaba por una transitiva que trae el plugin (escala del DEV); el ARCH confirma con la guía oficial que sigue siendo empaquetada. H9 ajustado por el ARCH (modo avión con `adb reverse`) | Humano (vía PM), 2026-11-25 |
 | v1.3 | 2026-11-25 | §7 "Sin fotos": `apps/movil/android/app/src/main/res/` queda como excepción, solo para íconos generados de la app (la migración a Flutter dejó ahí `ic_launcher_*.png`; Android los exige en `res/`). Igual en CONTRATO-HU-08 v5. Rostros de prueba: **SFHQ** (CC0/MIT), descargado por el humano fuera del repositorio; no se usan sets no comerciales | Rojo latente que encontró el TESTER (`test_repositorio.py`), arbitrado como "el contrato no lo decía"; licencia del set (P1) | Humano (vía PM), 2026-11-25 |
 | v1.2 | 2026-11-25 | P3 confirmada: ML Kit Face Detection en ROS-02, en la variante empaquetada. §5: minimización (sin contornos ni seguimiento, landmarks solo si hacen falta, ningún resultado en `logcat`, bitácora ni API) y su verificación. Aviso con "datos técnicos del teléfono y de uso", también en OCR-01 (CONTRATO-HU-04 v8). §9.2: H7 ampliado y H8 (nivel 1 reducido, nivel 2 condicional) | Evaluación del ARCH (`563b00f`), 4 puntos | Humano (vía PM), 2026-11-25 |
