@@ -8,7 +8,7 @@ import '../sesion/ambito.dart';
 import '../sesion/controlador_sesion.dart';
 import 'comunes.dart';
 
-/// Bitácora del supervisor, BIT-01 y BIT-02 (CONTRATO-HU-07 v5 §5). Solo lectura: sin editar,
+/// Bitácora del supervisor, BIT-01 y BIT-02 (CONTRATO-HU-07 v5 §5; etiquetas del bloque HU-05 + HU-06, v7). Solo lectura: sin editar,
 /// borrar ni exportar. Un error al cargar se muestra como error, nunca como lista vacía (regla 7).
 
 const etiquetaTipo = {
@@ -21,6 +21,13 @@ const etiquetaTipo = {
   'CONSULTA_PLACA': 'Consulta de placa',
   'ERROR_FUENTE': 'Error de fuente',
   'CONSULTA_BITACORA': 'Consulta de bitácora',
+  // CONTRATO-HU-07 v7 (provisionales, las revisa el UX): eventos del bloque HU-05 + HU-06.
+  'CONSULTA_ROSTRO': 'Verificación de rostro',
+  'CAPTURA_RECHAZADA': 'Captura rechazada',
+  'DECISION_REVISION': 'Decisión de revisión',
+  'CAPTURA_VISTA': 'Captura vista por el revisor',
+  'CAPTURA_ELIMINADA': 'Captura eliminada',
+  'REVISION_VENCIDA': 'Revisión vencida',
 };
 
 const etiquetaResultado = {
