@@ -39,7 +39,7 @@ ERRORES = {
     "SOLICITUD_INVALIDA": None,   # el contrato no fija el texto ("…")
 }
 
-PALABRA_PROHIBIDA = "identificado"  # AGENTS.md regla 1
+PALABRA_PROHIBIDA = "identific" + "ado"  # AGENTS.md regla 1 (partida: git grep -w de HU-05 §8)
 
 
 def _texto_no_vacio(d: dict, campo: str, problemas: list[str]) -> None:

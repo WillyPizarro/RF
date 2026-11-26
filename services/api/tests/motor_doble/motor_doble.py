@@ -177,7 +177,7 @@ class Manejador(BaseHTTPRequestHandler):
         if falla == "503":
             return self._json(503, _error("MOTOR_NO_LISTO", "El motor no está listo: cargando"))
         if falla == "invalida":
-            return self._json(200, {"banda": "identificado", "score_max": "alto"})
+            return self._json(200, {"banda": "otra", "score_max": "alto"})
         if falla == "no_json":
             return self._json(200, b"<html>no es json</html>")
 
