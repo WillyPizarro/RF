@@ -1,8 +1,8 @@
 # CONTRATO — HU-05 Verificar un rostro y recibir posibles coincidencias (escenarios 1 a 7, motor separado)
 
 **Tipo:** Feature
-**Versión:** v1
-**Estado:** Pendiente de aprobación
+**Versión:** v1.1
+**Estado:** Aprobado (2026-11-25, humano vía PM). Las 18 decisiones se aprobaron en bloque y las respuestas a las preguntas están en "Respuestas del humano"
 **Origen:** `docs/hus/HU-05-verificar-rostro.md` (escenarios 1 a 7). Encargo del PM del 2026-11-25, autorizado por el humano: solo el contrato, sin código, en paralelo a la sesión 1 de DESPLIEGUE-01.
 **Alcance:** los escenarios 1 a 7. Los escenarios 8 a 10 (foto con varias personas) quedan **fuera** del MVP por decisión del humano del 2026-11-24 (`PRD.md`, "Alcance del MVP con el stack del MININTER"). HU-06 (revisión) tiene su propio contrato, pero se prueba en el teléfono **en el mismo bloque** que esta HU (§9).
 
@@ -226,24 +226,24 @@ Requisito para el DEV (**DECISIÓN PROPUESTA 17**): la app se puede arrancar des
 
 | # | Decisión | Por qué hace falta | Estado |
 |---|---|---|---|
-| 1 | `POST /v1/consultas/rostro` en multipart, con `captura` y el motivo, y una respuesta con la forma de la de placa | ADR-0007 pide la ruta, pero no la forma | Pendiente |
-| 2 | Con candidato, el agente no ve el score ni datos del candidato (PA #15 y #22, por defecto "no se muestran", ROS-05) | HU-05: "el score no se muestra"; los datos del candidato no los decide la HU | Pendiente |
-| 3 | `captura_rechazada` responde `200` con `rechazo.codigo` (`sin_rostro`, `varios_rostros`, `borrosa` o `exposicion`), se registra como `CAPTURA_RECHAZADA`, y cada código tiene su texto en la app | El TDD dice "con su motivo", pero no da los códigos | Pendiente |
-| 4 | La app envía solo el **recorte** del rostro, en JPEG de 1 MB como máximo. Más grande → `413 CAPTURA_DEMASIADO_GRANDE`; sin JPEG → `422 SOLICITUD_INVALIDA` | Minimiza el dato sensible (ADR-0015, aplicado también a una sola persona) y evita rechazar a gente que pasa al fondo | Pendiente |
-| 5 | `MOTOR_TIMEOUT_S = 8` en la API y 15 s en la app | Que el p95 de 5 s quepa con margen; ADR-0014 no fija un timeout para el motor | Pendiente |
-| 6 | Galería vacía o motor sin galería → `503 MOTOR_NO_DISPONIBLE`, nunca `sin_coincidencia` | Regla 7: sin lista no hay "lista consultada" | Pendiente |
-| 7 | El contrato del motor tiene las 3 operaciones de §3, y `GET /salud` del motor es la prueba de OpenCV 5.1 en Linux | ADR-0019 nombra 2 operaciones, sin campos; PENDIENTES pide la prueba en el contenedor | Pendiente |
-| 8 | Los umbrales viven en las variables del motor (`MOTOR_UMBRAL_*`), y el motor devuelve `version_umbral` | El ADR-0019 dice que el motor "devuelve las bandas"; la tabla `config_umbral` de la API queda como registro de la versión | Pendiente (el ARCH confirma) |
-| 9 | El vencimiento a las 24 h (borrado, `vencida` y los dos eventos) entra en **HU-05**, no en HU-06 | Si HU-06 se atrasa, ninguna captura pasa de 24 h (ADR-0008) | Pendiente |
-| 10 | Con 2 o más rostros, el dispositivo rechaza la foto con "Hay más de una persona en la foto" | E8 queda fuera del MVP y la HU ya no dice qué hacer con varios rostros | Pendiente (texto del UX) |
-| 11 | Valores provisionales de calidad en el dispositivo: giro o inclinación ≤ 20°, ojos abiertos ≥ 0,4 y rostro ≥ 20 % del ancho, configurables con `--dart-define` | ADR-0004 nombra los controles, pero no los valores | Pendiente |
-| 12 | Aviso de telemetría propio en ROS-02: "Antes de capturar el rostro" · "Para revisar la calidad de la foto, la app usa ML Kit, una herramienta de Google que funciona en este teléfono. Según Google, ML Kit no le envía la foto del rostro ni los datos de la detección, pero sí le envía datos técnicos de uso y un código de esta instalación." · "Entendido" | PENDIENTES pide su propio aviso. El texto es un **borrador del LEAD** para el UX y el BA, y depende de la confirmación del ARCH (pregunta 3) | Pendiente |
-| 13 | PA #29, provisional: un intento sin permiso de cámara **no** se registra en la bitácora | La HU solo fija "no se registra como comparación"; el prototipo del UX no registra nada | Pendiente |
-| 14 | PA #30, provisional: el motivo se conserva en memoria al volver de ajustes, y se pide de nuevo si Android recreó la app | La HU lo deja abierto; es lo mismo que CONTRATO-HU-04 v7 | Pendiente |
-| 15 | Las fotos de rostros para las pruebas viven en `PRUEBAS_ROSTROS_DIR`, fuera del repositorio. Son de integrantes con consentimiento o rostros sintéticos con una licencia que lo permita, y el TESTER anota de dónde salen | Regla 8; las pruebas de §1 y §9 necesitan rostros reales o sintéticos | Pendiente |
-| 16 | El p95 de 5 s se mide en el VPS, fuera del veredicto, como en HU-03 | En la PC de desarrollo no es representativo | Pendiente |
-| 17 | La app acepta una cámara de prueba en `integration_test`, detrás de la interfaz de ADR-0017 | Sin ella, ninguna variante de calidad se puede automatizar en el teléfono (§9.1) | Pendiente |
-| 18 | `services/motor/`, `contratos/motor/` y `services/motor/tests/` en el mapa de rutas | El servicio es nuevo (ADR-0019) y `AGENTS.md` no lo tiene | Pendiente |
+| 1 | `POST /v1/consultas/rostro` en multipart, con `captura` y el motivo, y una respuesta con la forma de la de placa | ADR-0007 pide la ruta, pero no la forma | Aprobada (humano, 2026-11-25) |
+| 2 | Con candidato, el agente no ve el score ni datos del candidato (PA #15 y #22, por defecto "no se muestran", ROS-05) | HU-05: "el score no se muestra"; los datos del candidato no los decide la HU | Aprobada (humano, 2026-11-25) |
+| 3 | `captura_rechazada` responde `200` con `rechazo.codigo` (`sin_rostro`, `varios_rostros`, `borrosa` o `exposicion`), se registra como `CAPTURA_RECHAZADA`, y cada código tiene su texto en la app | El TDD dice "con su motivo", pero no da los códigos | Aprobada (humano, 2026-11-25) |
+| 4 | La app envía solo el **recorte** del rostro, en JPEG de 1 MB como máximo. Más grande → `413 CAPTURA_DEMASIADO_GRANDE`; sin JPEG → `422 SOLICITUD_INVALIDA` | Minimiza el dato sensible (ADR-0015, aplicado también a una sola persona) y evita rechazar a gente que pasa al fondo | Aprobada (humano, 2026-11-25) |
+| 5 | `MOTOR_TIMEOUT_S = 8` en la API y 15 s en la app | Que el p95 de 5 s quepa con margen; ADR-0014 no fija un timeout para el motor | Aprobada (humano, 2026-11-25) |
+| 6 | Galería vacía o motor sin galería → `503 MOTOR_NO_DISPONIBLE`, nunca `sin_coincidencia` | Regla 7: sin lista no hay "lista consultada" | Aprobada (humano, 2026-11-25) |
+| 7 | El contrato del motor tiene las 3 operaciones de §3, y `GET /salud` del motor es la prueba de OpenCV 5.1 en Linux | ADR-0019 nombra 2 operaciones, sin campos; PENDIENTES pide la prueba en el contenedor | Aprobada (humano, 2026-11-25) |
+| 8 | Los umbrales viven en las variables del motor (`MOTOR_UMBRAL_*`), y el motor devuelve `version_umbral` | El ADR-0019 dice que el motor "devuelve las bandas"; la tabla `config_umbral` de la API queda como registro de la versión | Aprobada (humano, 2026-11-25) |
+| 9 | El vencimiento a las 24 h (borrado, `vencida` y los dos eventos) entra en **HU-05**, no en HU-06 | Si HU-06 se atrasa, ninguna captura pasa de 24 h (ADR-0008) | Aprobada (humano, 2026-11-25) |
+| 10 | Con 2 o más rostros, el dispositivo rechaza la foto con "Hay más de una persona en la foto" | E8 queda fuera del MVP y la HU ya no dice qué hacer con varios rostros | Aprobada (humano, 2026-11-25) |
+| 11 | Valores provisionales de calidad en el dispositivo: giro o inclinación ≤ 20°, ojos abiertos ≥ 0,4 y rostro ≥ 20 % del ancho, configurables con `--dart-define` | ADR-0004 nombra los controles, pero no los valores | Aprobada (humano, 2026-11-25) |
+| 12 | Aviso de telemetría propio en ROS-02: "Antes de capturar el rostro" · "Para revisar la calidad de la foto, la app usa ML Kit, una herramienta de Google que funciona en este teléfono. Según Google, ML Kit no le envía la foto del rostro ni los datos de la detección, pero sí le envía datos técnicos de uso y un código de esta instalación." · "Entendido" | PENDIENTES pide su propio aviso. El texto es un **borrador del LEAD** para el UX y el BA, y depende de la confirmación del ARCH (pregunta 3) | Aprobada (humano, 2026-11-25) |
+| 13 | PA #29, provisional: un intento sin permiso de cámara **no** se registra en la bitácora | La HU solo fija "no se registra como comparación"; el prototipo del UX no registra nada | Aprobada (humano, 2026-11-25) |
+| 14 | PA #30, provisional: el motivo se conserva en memoria al volver de ajustes, y se pide de nuevo si Android recreó la app | La HU lo deja abierto; es lo mismo que CONTRATO-HU-04 v7 | Aprobada (humano, 2026-11-25) |
+| 15 | Las fotos de rostros para las pruebas viven en `PRUEBAS_ROSTROS_DIR`, fuera del repositorio. Son de integrantes con consentimiento o rostros sintéticos con una licencia que lo permita, y el TESTER anota de dónde salen | Regla 8; las pruebas de §1 y §9 necesitan rostros reales o sintéticos | Aprobada (humano, 2026-11-25) |
+| 16 | El p95 de 5 s se mide en el VPS, fuera del veredicto, como en HU-03 | En la PC de desarrollo no es representativo | Aprobada (humano, 2026-11-25) |
+| 17 | La app acepta una cámara de prueba en `integration_test`, detrás de la interfaz de ADR-0017 | Sin ella, ninguna variante de calidad se puede automatizar en el teléfono (§9.1) | Aprobada (humano, 2026-11-25) |
+| 18 | `services/motor/`, `contratos/motor/` y `services/motor/tests/` en el mapa de rutas | El servicio es nuevo (ADR-0019) y `AGENTS.md` no lo tiene | Aprobada (humano, 2026-11-25) |
 
 ## Fuera del contrato (decide el DEV)
 
@@ -251,7 +251,17 @@ Requisito para el DEV (**DECISIÓN PROPUESTA 17**): la app se puede arrancar des
 - Cómo se dibujan el óvalo y las tarjetas, siempre que se respeten los textos y los colores de los wireframes (sin verde).
 - El orden interno entre la llamada a `/calidad` y a `/comparar`, siempre que una captura rechazada **no** se compare.
 
-## Preguntas abiertas para el humano
+## Respuestas del humano (2026-11-25, vía PM)
+
+1. **P1, fotos y calibración.** No informó el estado de los consentimientos. Se arranca con **rostros sintéticos de licencia abierta** (decisión 15) hasta que lo confirme. El TESTER y el ARCH **calibran los umbrales antes de la sesión del bloque** (§9). Mientras tanto, los umbrales siguen PROVISIONALES.
+2. **P2.** La carga JPEG en el simulador (§7) va **dentro de HU-05**.
+3. **P3.** El PM le encarga la confirmación al ARCH. **El DEV no usa ML Kit Face Detection en ROS-02 hasta esa confirmación.** Si no se confirma, se reabre §5 y la decisión 12.
+4. **P4.** El borrador del aviso (decisión 12) queda aprobado. El UX y el BA lo revisan **antes de la sesión del teléfono**; si cambian el texto, sale una versión nueva del contrato.
+5. **P5, P6, P7 y P10.** Sí: las decisiones 13, 10, 14 y 9 quedan como están.
+6. **P8.** Si la prueba de OpenCV 5.1 de §3 falla en el contenedor, se baja a `opencv-python-headless==4.14.0.94` con `face_detection_yunet_2023mar.onnx` (la alternativa del ADR-0004), **sin detener HU-05**. El DEV lo avisa en su entrega, `GET /salud` del motor informa la versión real y los umbrales se calibran con esa versión.
+7. **P9.** El supervisor ve en la bitácora (HU-07) **solo el resultado, sin score**, salvo que el MININTER lo pida. El score queda guardado en la tabla `bitacora` y no lo devuelve `GET /v1/bitacora`.
+
+## Preguntas que se hicieron al humano (v1)
 
 1. **Fotos y calibración (bloquea la demo con rostro).** ¿Están firmados los consentimientos ampliados del equipo (ADR-0008 §2)? ¿Cuántas personas y cuántas fotos por persona? ¿Quién hace la calibración de los umbrales (TESTER y ARCH), y cuándo, antes de la sesión del bloque? Sin consentimientos, la galería queda vacía y HU-05 solo se puede probar con rostros sintéticos de licencia abierta (decisión 15).
 2. **Carga JPEG en el simulador (§7).** ¿Va dentro de HU-05, como propone el contrato, o la corre el TESTER antes, como prueba suelta de HU-08?
@@ -268,4 +278,4 @@ Requisito para el DEV (**DECISIÓN PROPUESTA 17**): la app se puede arrancar des
 
 | Versión | Fecha | Cambio | Motivo | Aprobado por |
 |---|---|---|---|---|
-| v1 | 2026-11-25 | Versión inicial: escenarios 1 a 7, el motor separado (ADR-0019), la retención y el bloque de pruebas en el teléfono con HU-06 | Encargo del PM, autorizado por el humano el 2026-11-25 | Pendiente |
+| v1 | 2026-11-25 | Versión inicial: escenarios 1 a 7, el motor separado (ADR-0019), la retención y el bloque de pruebas en el teléfono con HU-06 | Encargo del PM, autorizado por el humano el 2026-11-25 | Aprobada (humano, 2026-11-25) |
