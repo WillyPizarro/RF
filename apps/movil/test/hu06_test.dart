@@ -108,6 +108,15 @@ Future<void> aLaVista(WidgetTester t, Finder f) async {
   await t.pump();
 }
 
+/// M-3 adenda: la carga y la decodificación de las imágenes de REV-02 necesitan tiempo real
+/// (en `flutter_test` el tiempo es simulado): se deja correr en `runAsync` y después se dibuja.
+Future<void> cargarImagenes(WidgetTester t, {int vueltas = 15}) async {
+  for (var i = 0; i < vueltas; i++) {
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await t.pump(const Duration(milliseconds: 50));
+  }
+}
+
 Future<void> tocarH(WidgetTester t, String texto) async {
   final f = tx(texto);
   await aLaVista(t, f);
@@ -163,6 +172,7 @@ void main() {
     await esperar(t, txc(corto(cid1)));
     await t.tap(txc(corto(cid1)).hitTestable().first, warnIfMissed: false);
     await esperar(t, txc('Revisar ${corto(cid1)}'));
+    await cargarImagenes(t);
     await asentar(t);
   }
 
@@ -273,6 +283,7 @@ void main() {
         await tocarH(t, H.pendientes);
         await esperar(t, txc(corto(cid1)));
         await t.tap(txc(corto(cid1)).hitTestable().first, warnIfMissed: false);
+        await cargarImagenes(t);
         await esperar(t, tx(H.sinImagen));
         expect(tx(T.reintentar), findsWidgets);
         expect(tx(T.volver), findsWidgets);
