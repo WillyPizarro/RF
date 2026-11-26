@@ -192,12 +192,12 @@ async def cola(_: UsuarioSesion = Depends(requiere_rol("revisor"))) -> dict:
 
 
 @router.get(
-    "/revisiones/{revision_id}",
+    "/revisiones/{id}",
     response_model=DetalleRevision,
     responses={**respuestas_error(401, 403, 503), 404: {"model": ErrorRespuesta, "description": "No existe"}},
 )
-async def detalle(revision_id: str, _: UsuarioSesion = Depends(requiere_rol("revisor"))) -> dict:
-    f = await _detalle(revision_id)
+async def detalle(id: str, _: UsuarioSesion = Depends(requiere_rol("revisor"))) -> dict:
+    f = await _detalle(id)
     return {
         "revision_id": str(f["id"]),
         "consulta_id": str(f["consulta_id"]),
@@ -219,7 +219,7 @@ _PERSONA_DEL_CANDIDATO = text(
 
 
 @router.get(
-    "/revisiones/{revision_id}/captura",
+    "/revisiones/{id}/captura",
     response_class=Response,
     responses={
         200: _IMAGEN,
@@ -229,9 +229,9 @@ _PERSONA_DEL_CANDIDATO = text(
     },
 )
 async def captura(
-    revision_id: str, request: Request, revisor: UsuarioSesion = Depends(requiere_rol("revisor"))
+    id: str, request: Request, revisor: UsuarioSesion = Depends(requiere_rol("revisor"))
 ) -> Response:
-    f = await _detalle(revision_id)
+    f = await _detalle(id)
     if _estado_visible(f) != "pendiente":
         raise _captura_eliminada()
     try:
@@ -275,7 +275,7 @@ async def _foto_referencia(persona_id: str) -> tuple[bytes, str]:
 
 
 @router.get(
-    "/revisiones/{revision_id}/referencia/{orden}",
+    "/revisiones/{id}/referencia/{orden}",
     response_class=Response,
     responses={
         200: {**_IMAGEN, "content": {**_IMAGEN["content"], "image/png": {"schema": {"type": "string"}}}},
@@ -285,9 +285,9 @@ async def _foto_referencia(persona_id: str) -> tuple[bytes, str]:
     },
 )
 async def referencia(
-    revision_id: str, orden: str, request: Request, revisor: UsuarioSesion = Depends(requiere_rol("revisor"))
+    id: str, orden: str, request: Request, revisor: UsuarioSesion = Depends(requiere_rol("revisor"))
 ) -> Response:
-    f = await _detalle(revision_id)
+    f = await _detalle(id)
     if _estado_visible(f) != "pendiente":
         raise _captura_eliminada()
     if not orden.isdigit() or int(orden) not in f["ordenes"]:
@@ -350,7 +350,7 @@ _CUERPO_DECISION = {
 
 
 @router.post(
-    "/revisiones/{revision_id}/decision",
+    "/revisiones/{id}/decision",
     response_model=RespuestaDecision,
     responses={
         **respuestas_error(401, 403, 422, 503),
@@ -360,7 +360,7 @@ _CUERPO_DECISION = {
     openapi_extra=_CUERPO_DECISION,
 )
 async def decidir(
-    revision_id: str, request: Request, revisor: UsuarioSesion = Depends(requiere_rol("revisor"))
+    id: str, request: Request, revisor: UsuarioSesion = Depends(requiere_rol("revisor"))
 ) -> dict:
     try:
         cuerpo = await request.json()
@@ -376,7 +376,7 @@ async def decidir(
     if len(motivo) < MOTIVO_MINIMO:
         raise ErrorApi(422, "MOTIVO_REQUERIDO", "Escriba el motivo de su decisión")
 
-    f = await _detalle(revision_id)
+    f = await _detalle(id)
     if str(f["agente_id"]) == revisor.id:  # ADR-0003: nunca sobre la consulta propia
         try:
             async with obtener_motor().begin() as cx:

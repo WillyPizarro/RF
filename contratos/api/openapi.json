@@ -571,13 +571,13 @@
         ]
       }
     },
-    "/v1/revisiones/{revision_id}": {
+    "/v1/revisiones/{id}": {
       "get": {
         "tags": [
           "revisiones"
         ],
         "summary": "Detalle",
-        "operationId": "detalle_v1_revisiones__revision_id__get",
+        "operationId": "detalle_v1_revisiones__id__get",
         "security": [
           {
             "HTTPBearer": []
@@ -585,12 +585,12 @@
         ],
         "parameters": [
           {
-            "name": "revision_id",
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "string",
-              "title": "Revision Id"
+              "title": "Id"
             }
           }
         ],
@@ -658,13 +658,13 @@
         }
       }
     },
-    "/v1/revisiones/{revision_id}/captura": {
+    "/v1/revisiones/{id}/captura": {
       "get": {
         "tags": [
           "revisiones"
         ],
         "summary": "Captura",
-        "operationId": "captura_v1_revisiones__revision_id__captura_get",
+        "operationId": "captura_v1_revisiones__id__captura_get",
         "security": [
           {
             "HTTPBearer": []
@@ -672,12 +672,12 @@
         ],
         "parameters": [
           {
-            "name": "revision_id",
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "string",
-              "title": "Revision Id"
+              "title": "Id"
             }
           }
         ],
@@ -756,13 +756,13 @@
         }
       }
     },
-    "/v1/revisiones/{revision_id}/referencia/{orden}": {
+    "/v1/revisiones/{id}/referencia/{orden}": {
       "get": {
         "tags": [
           "revisiones"
         ],
         "summary": "Referencia",
-        "operationId": "referencia_v1_revisiones__revision_id__referencia__orden__get",
+        "operationId": "referencia_v1_revisiones__id__referencia__orden__get",
         "security": [
           {
             "HTTPBearer": []
@@ -770,12 +770,12 @@
         ],
         "parameters": [
           {
-            "name": "revision_id",
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "string",
-              "title": "Revision Id"
+              "title": "Id"
             }
           },
           {
@@ -868,13 +868,13 @@
         }
       }
     },
-    "/v1/revisiones/{revision_id}/decision": {
+    "/v1/revisiones/{id}/decision": {
       "post": {
         "tags": [
           "revisiones"
         ],
         "summary": "Decidir",
-        "operationId": "decidir_v1_revisiones__revision_id__decision_post",
+        "operationId": "decidir_v1_revisiones__id__decision_post",
         "security": [
           {
             "HTTPBearer": []
@@ -882,12 +882,12 @@
         ],
         "parameters": [
           {
-            "name": "revision_id",
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "string",
-              "title": "Revision Id"
+              "title": "Id"
             }
           }
         ],
@@ -1073,13 +1073,13 @@
         }
       }
     },
-    "/v1/consultas/{consulta_id}": {
+    "/v1/consultas/{id}": {
       "get": {
         "tags": [
           "consultas"
         ],
         "summary": "Mi Consulta",
-        "operationId": "mi_consulta_v1_consultas__consulta_id__get",
+        "operationId": "mi_consulta_v1_consultas__id__get",
         "security": [
           {
             "HTTPBearer": []
@@ -1087,12 +1087,12 @@
         ],
         "parameters": [
           {
-            "name": "consulta_id",
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "string",
-              "title": "Consulta Id"
+              "title": "Id"
             }
           }
         ],

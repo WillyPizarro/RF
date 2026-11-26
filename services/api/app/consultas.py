@@ -103,14 +103,14 @@ async def mis_consultas(
 
 
 @router.get(
-    "/consultas/{consulta_id}",
+    "/consultas/{id}",
     response_model=ConsultaAgente,
     responses={**respuestas_error(401, 403, 503), 404: {"model": ErrorRespuesta, "description": "No existe o es ajena"}},
 )
-async def mi_consulta(consulta_id: str, agente: UsuarioSesion = Depends(requiere_rol("agente"))) -> dict:
+async def mi_consulta(id: str, agente: UsuarioSesion = Depends(requiere_rol("agente"))) -> dict:
     no_encontrada = ErrorApi(404, "CONSULTA_NO_ENCONTRADA", "La consulta no existe")
     try:
-        cid = str(uuid.UUID(consulta_id))
+        cid = str(uuid.UUID(id))
     except ValueError:
         raise no_encontrada from None
     try:
