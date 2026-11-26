@@ -1,8 +1,8 @@
 # CONTRATO — HU-06 Revisar una posible coincidencia facial
 
 **Tipo:** Feature
-**Versión:** v1
-**Estado:** Pendiente de aprobación
+**Versión:** v1.1
+**Estado:** v1 aprobada (humano vía PM, 2026-11-25), decisiones 1 a 12 en bloque · **v1.1**: la respuesta P5 agrega `CAPTURA_VISTA` (aprobada) · las etiquetas de la bitácora (§6, CONTRATO-HU-07 v7) son una **PROPUESTA** pendiente
 **Origen:** `docs/hus/HU-06-revisar-coincidencia.md` (escenarios 1 a 4). El humano autorizó escribirlo el 2026-11-25 (vía PM), solo el contrato y sin código.
 **Bloque:** HU-05 + HU-06. Se construye sobre CONTRATO-HU-05 **v1.4**, en la misma rama `hu-05` (decisión 1), y se prueba en el teléfono en la misma sesión (§9).
 **PA #2:** opción A, un revisor separado (ADR-0003, variante A de los wireframes). Un agente nunca revisa su propia consulta.
@@ -62,6 +62,7 @@ GET /v1/revisiones/{id}/referencia/{orden}    (revisor) → image/jpeg
 | Caso | Salida esperada | Origen |
 |---|---|---|
 | Captura | `200 image/jpeg`: la captura **descifrada**, con los mismos bytes que mandó el agente. Cabeceras `Cache-Control: no-store` | Gherkin 1 · ADR-0008 · DECISIÓN PROPUESTA 6 |
+| Apertura registrada (**v1.1**) | **Cada** `200` de `GET /v1/revisiones/{id}/captura` deja un evento `CAPTURA_VISTA` **antes** de responder: usuario (el revisor), rol, `ocurrido_en`, `consulta_id` y `captura_id`. Sin la imagen, sin score (`null`) y sin datos de la referencia. Si la bitácora no se puede escribir, `503 SERVICIO_NO_DISPONIBLE` y **no** se entrega la imagen (*fail-closed*). Un `403`, `404` o `410` no lo registra (el `403` deja `ACCESO_DENEGADO`, como siempre) | Respuesta P5 del humano (2026-11-25): trazabilidad del acceso a un dato biométrico sensible (Ley N.º 29733, a validar por Legal) · ADR-0005 §2 · **v1.1** |
 | Referencia | `200 image/jpeg` (o `image/png`): la primera foto de la persona del candidato `orden`, traída del simulador. `Cache-Control: no-store` | Gherkin 1 · CONTRATO-HU-08 |
 | Orden fuera de rango | `404 CANDIDATO_NO_ENCONTRADO` | DECISIÓN PROPUESTA 5 |
 | Revisión no pendiente | Si la revisión ya está `decidida` o `vencida`, `410 CAPTURA_ELIMINADA` en las dos rutas: la captura ya no existe | ADR-0008 · DECISIÓN PROPUESTA 5 |
@@ -133,6 +134,8 @@ GET /v1/consultas/{id}          (agente) → el detalle de una propia
 |---|---|---|
 | Decisión | `DECISION_REVISION` aparece en `GET /v1/bitacora` con usuario (el revisor), rol, fecha y hora, `parametros.decision`, motivo y `consulta_id`. `score` va en `null` | Gherkin 1 · CONTRATO-HU-07 v6 |
 | Borrado | `CAPTURA_ELIMINADA` con `parametros.causa = "decision"` y `captura_id` | ADR-0008 |
+| Apertura | `CAPTURA_VISTA` aparece en `GET /v1/bitacora` con usuario (el revisor), rol, fecha y hora y `consulta_id`. `score` va en `null` | P5 · **v1.1** |
+| Etiquetas (**v1.1, PROPUESTA**, CONTRATO-HU-07 **v7**) | En BIT-01 y BIT-02, los eventos del bloque se muestran con su etiqueta: `CONSULTA_ROSTRO` "Verificación de rostro" · `CAPTURA_RECHAZADA` "Captura rechazada" · `DECISION_REVISION` "Decisión de revisión" · `CAPTURA_VISTA` "Captura vista por el revisor" · `CAPTURA_ELIMINADA` "Captura eliminada" · `REVISION_VENCIDA` "Revisión vencida". También en el filtro por tipo | CONTRATO-HU-07 (etiquetas de tipo, decisión 5) · aviso de contexto de CONTRATO-HU-05 · DECISIÓN PROPUESTA 13 |
 | Sin imagen | Ningún registro tiene la imagen | ADR-0005 |
 
 ## 9. Pruebas en el teléfono: bloque HU-05 + HU-06
@@ -165,7 +168,7 @@ Es la **misma sesión** de CONTRATO-HU-05 §9, cuando los dos estén entregados.
 | Decisiones | `confirmar` · `descartar` · `no_concluyente` |
 | Estados | revisión: `pendiente` · `decidida` · `vencida`; consulta: `pendiente_revision` · `revisada` · `vencida` |
 | Códigos | `422 MOTIVO_REQUERIDO` · `422 DECISION_REQUERIDA` · `409 REVISION_NO_PENDIENTE` · `404 REVISION_NO_ENCONTRADA` · `404 CANDIDATO_NO_ENCONTRADO` · `404 CONSULTA_NO_ENCONTRADA` · `410 CAPTURA_ELIMINADA` · `503 FUENTE_NO_DISPONIBLE` · `503 SERVICIO_NO_DISPONIBLE` · `403 SIN_PERMISO` |
-| Eventos | `DECISION_REVISION` · `CAPTURA_ELIMINADA` (`causa = "decision"`) · `ACCESO_DENEGADO` · `ERROR_FUENTE` |
+| Eventos | `DECISION_REVISION` · `CAPTURA_VISTA` (**v1.1**) · `CAPTURA_ELIMINADA` (`causa = "decision"`) · `ACCESO_DENEGADO` · `ERROR_FUENTE` |
 | Textos de la app | "Pendientes de revisión" · "No hay coincidencias pendientes" · "Usuario:" · "Motivo:" · "Revisar" · "Motivo de la consulta:" · "CAPTURA" · "REFERENCIA" · "Candidato" · "Decisión *" · "Confirmar coincidencia" · "Descartar" · "No concluyente" · "Motivo de la decisión *" · "Guardar decisión" · "Escriba el motivo de su decisión." · "Elija una decisión" · "Decisión registrada" · "Volver a pendientes" · "No se pudo cargar la imagen; intente nuevamente" · "Esta revisión ya no está pendiente." · "Mis verificaciones" · "Ver en mis verificaciones" · "Pendiente de revisión" · "Revisada" · "No concluyente — verifique por otros medios" · "No tiene verificaciones con posible coincidencia" · "Resultado inicial:" · "Estado: Pendiente de revisión" · "Revisión: coincidencia confirmada por el revisor" · "Revisión: coincidencia descartada por el revisor" · "Revisión: no concluyente — verifique por otros medios" |
 
 ## Rutas de cada rol
@@ -182,24 +185,33 @@ Las de `AGENTS.md`, con las del motor (CONTRATO-HU-05 decisión 18). HU-06 no ag
 
 | # | Decisión | Por qué hace falta | Estado |
 |---|---|---|---|
-| 1 | HU-06 se construye en la **misma rama `hu-05`**, y el PR es del bloque | HU-06 usa lo que crea HU-05, y el humano agrupó las dos en el teléfono | Pendiente |
-| 2 | La forma de la cola y del detalle (§1) | La HU no fija campos | Pendiente |
-| 3 | El revisor **no ve el score** (PA #26) | P9 lo quitó para el agente y el supervisor, pero no dijo nada del revisor. Lo más prudente es lo mismo: compara caras, no números | Pendiente |
-| 4 | El revisor **no ve datos de la persona de referencia** (PA #15): solo las dos fotos | Minimización (ADR-0008). Si el área usuaria pide el nombre o la requisitoria, se abre una versión nueva del contrato | Pendiente |
-| 5 | Códigos `404`, `410` y `409` (§1 a §4) | La HU no los cubre | Pendiente |
-| 6 | Las imágenes van por rutas aparte, como `image/jpeg` con `no-store`, no en base64 dentro del JSON | Menos memoria y nada de la imagen en un JSON que se pueda registrar | Pendiente |
-| 7 | El motivo de la decisión exige al menos 10 caracteres, como "Otro" en ADR-0011; `DECISION_REQUERIDA` va antes que el motivo | Gherkin 2 pide motivo, pero no el mínimo | Pendiente |
-| 8 | Con dos decisiones a la vez, solo una gana; la otra recibe `409 REVISION_NO_PENDIENTE` y la app muestra "Esta revisión ya no está pendiente." | Si no, quedarían dos decisiones sobre una coincidencia | Pendiente |
-| 9 | `GET /v1/consultas?tipo=rostro` lista solo las consultas propias que fueron a revisión | VER-01 dice "solo las que terminaron en posible coincidencia" | Pendiente |
-| 10 | El agente **no ve el motivo ni el nombre del revisor** (PA #27). Los textos de VER-02 tras la revisión son provisionales (PA #28) | Es la opción por defecto de los wireframes | Pendiente |
-| 11 | El número corto `V-xxxx` sale de los últimos 4 caracteres de `consulta_id` | Los wireframes muestran `V-0007` pero no dicen de dónde sale | Pendiente |
-| 12 | Sin las dos imágenes no se puede decidir | Gherkin 1 pide verlas lado a lado | Pendiente |
+| 1 | HU-06 se construye en la **misma rama `hu-05`**, y el PR es del bloque | HU-06 usa lo que crea HU-05, y el humano agrupó las dos en el teléfono | Aprobada (humano, 2026-11-25) |
+| 2 | La forma de la cola y del detalle (§1) | La HU no fija campos | Aprobada (humano, 2026-11-25) |
+| 3 | El revisor **no ve el score** (PA #26) | P9 lo quitó para el agente y el supervisor, pero no dijo nada del revisor. Lo más prudente es lo mismo: compara caras, no números | Aprobada (humano, 2026-11-25) |
+| 4 | El revisor **no ve datos de la persona de referencia** (PA #15): solo las dos fotos | Minimización (ADR-0008). Si el área usuaria pide el nombre o la requisitoria, se abre una versión nueva del contrato | Aprobada (humano, 2026-11-25) |
+| 5 | Códigos `404`, `410` y `409` (§1 a §4) | La HU no los cubre | Aprobada (humano, 2026-11-25) |
+| 6 | Las imágenes van por rutas aparte, como `image/jpeg` con `no-store`, no en base64 dentro del JSON | Menos memoria y nada de la imagen en un JSON que se pueda registrar | Aprobada (humano, 2026-11-25) |
+| 7 | El motivo de la decisión exige al menos 10 caracteres, como "Otro" en ADR-0011; `DECISION_REQUERIDA` va antes que el motivo | Gherkin 2 pide motivo, pero no el mínimo | Aprobada (humano, 2026-11-25) |
+| 8 | Con dos decisiones a la vez, solo una gana; la otra recibe `409 REVISION_NO_PENDIENTE` y la app muestra "Esta revisión ya no está pendiente." | Si no, quedarían dos decisiones sobre una coincidencia | Aprobada (humano, 2026-11-25) |
+| 9 | `GET /v1/consultas?tipo=rostro` lista solo las consultas propias que fueron a revisión | VER-01 dice "solo las que terminaron en posible coincidencia" | Aprobada (humano, 2026-11-25) |
+| 10 | El agente **no ve el motivo ni el nombre del revisor** (PA #27). Los textos de VER-02 tras la revisión son provisionales (PA #28) | Es la opción por defecto de los wireframes | Aprobada (humano, 2026-11-25) |
+| 11 | El número corto `V-xxxx` sale de los últimos 4 caracteres de `consulta_id` | Los wireframes muestran `V-0007` pero no dicen de dónde sale | Aprobada (humano, 2026-11-25) |
+| 12 | Sin las dos imágenes no se puede decidir | Gherkin 1 pide verlas lado a lado | Aprobada (humano, 2026-11-25) |
+| 13 | Las etiquetas de BIT-01 y BIT-02 para los 6 eventos del bloque HU-05 + HU-06 (§6) | CONTRATO-HU-07 fija las etiquetas solo de los eventos de su iteración, y CONTRATO-HU-05 dejó el aviso sin textos | **Pendiente** (el UX revisa los textos) |
 
 ## Fuera del contrato (decide el DEV)
 
 - La estructura interna, cómo se descifra la captura (siempre con `CAPTURA_LLAVE`), cómo se garantiza que solo una decisión gane (bloqueo de la fila o condición en el `UPDATE`) y el diseño exacto de las tarjetas.
 
-## Preguntas abiertas para el humano
+## Respuestas del humano (2026-11-25, vía PM)
+
+1. **P1.** El revisor tampoco ve el score (PA #26).
+2. **P2.** El revisor ve **solo las dos fotos**, sin nombre ni código de requisitoria (PA #15). Si el MININTER pide más, sale una versión nueva.
+3. **P3.** El agente no ve el motivo ni el nombre del revisor. Los textos de VER-02 quedan provisionales (PA #27 y #28; los revisan el UX y el MININTER).
+4. **P4.** Un solo PR para el bloque HU-05 + HU-06, en la rama `hu-05`.
+5. **P5, distinto a la propuesta:** **sí** se registra cada apertura de una captura por un revisor, con el evento nuevo `CAPTURA_VISTA` (§2 y §6, **v1.1**).
+
+## Preguntas que se hicieron al humano (v1)
 
 1. **PA #26, score para el revisor (decisión 3).** ¿Se acepta que el revisor tampoco lo vea?
 2. **PA #15, datos de la referencia (decisión 4).** ¿El revisor ve solo las fotos, o también el nombre sintético o el código de la requisitoria?
@@ -211,4 +223,5 @@ Las de `AGENTS.md`, con las del motor (CONTRATO-HU-05 decisión 18). HU-06 no ag
 
 | Versión | Fecha | Cambio | Motivo | Aprobado por |
 |---|---|---|---|---|
-| v1 | 2026-11-25 | Versión inicial: cola, imágenes, decisión, lo que ve el agente, pantallas REV y VER, y R7 en el bloque del teléfono | Autorización del humano (vía PM), 2026-11-25 | Pendiente |
+| v1 | 2026-11-25 | Versión inicial: cola, imágenes, decisión, lo que ve el agente, pantallas REV y VER, y R7 en el bloque del teléfono | Autorización del humano (vía PM), 2026-11-25 | Humano (vía PM), 2026-11-25 |
+| v1.1 | 2026-11-25 | §2 y §6: `CAPTURA_VISTA` en cada apertura de la captura, *fail-closed*. Respuestas P1 a P5. §6 y decisión 13: etiquetas de los eventos del bloque en la bitácora (CONTRATO-HU-07 v7), en **propuesta** | Respuesta P5 del humano; hueco de las etiquetas que se vio al agregar el evento | `CAPTURA_VISTA`: humano (vía PM), 2026-11-25 · etiquetas: pendiente |
