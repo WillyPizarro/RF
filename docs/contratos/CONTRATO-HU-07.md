@@ -1,7 +1,7 @@
 # CONTRATO — HU-07 Registrar cada consulta en una bitácora
 
 **Tipo:** Feature
-**Versión:** v5
+**Versión:** v6
 **Estado:** Aprobado (v1 a v4: 2026-11-19, humano vía PM) · **v5 aprobada (humano vía PM, 2026-11-24)** (migración a Flutter, CONTRATO-MIGRACION-FLUTTER v1)
 **Origen:** `docs/hus/HU-07-bitacora-consultas.md` · encargo PM → LEAD (2026-11-19), Iteración 1, contrato 5 de 5
 **Rama de trabajo:** `hu-03`, la misma de HU-03 (CONTRATO-HU-03, decisión 1)
@@ -74,7 +74,7 @@ GET /v1/bitacora?usuario=<usuario>&desde=<ISO 8601>&hasta=<ISO 8601>&tipo=<TIPO_
 | Caso | Entrada | Salida esperada | Origen |
 |---|---|---|---|
 | Lista | Sin filtros | `200` `{"registros":[…],"siguiente_cursor":"<texto o null>"}`, del más reciente al más antiguo (`ocurrido_en` y luego `id`, descendentes). `limite` por defecto 50, máximo 100 | ADR-0005 §3, ADR-0007 · DECISIÓN PROPUESTA 4 |
-| Forma de un registro | — | `{"id","ocurrido_en","usuario" (nombre de usuario o null),"rol","tipo_evento","motivo","parametros","resultado","score","captura_id","consulta_id","codigo_error","es_sintetico"}` | ADR-0005 §4 · DECISIÓN PROPUESTA 4 |
+| Forma de un registro | — | `{"id","ocurrido_en","usuario" (nombre de usuario o null),"rol","tipo_evento","motivo","parametros","resultado","score","captura_id","consulta_id","codigo_error","es_sintetico"}`. **v6:** `score` está siempre presente y siempre vale `null` en `GET /v1/bitacora`, incluso en `CONSULTA_ROSTRO`. El score queda guardado en la tabla `bitacora`, pero no se muestra al supervisor | ADR-0005 §4 · DECISIÓN PROPUESTA 4 · **v6** (CONTRATO-HU-05 P9) |
 | Filtro por usuario | `usuario=agente1` | Solo los registros de ese usuario | ADR-0005 §3 |
 | Filtro por fechas | `desde` y `hasta` | Registros con `desde ≤ ocurrido_en < hasta` | ADR-0005 §3 |
 | Filtro por tipo | `tipo=CONSULTA_PLACA` | Solo ese tipo | ADR-0005 §3 |
@@ -146,3 +146,4 @@ Respondidas por el humano (vía PM) el 2026-11-19:
 | v3 | 2026-11-19 | §5: BIT-02 con título "Registro #<primeros 8 caracteres del id>" y el id completo en el campo "ID"; BIT-01 con los textos de los filtros ("Filtros", "Usuario", "Desde", "Hasta", "Tipo", "Resultado", "dd/mm/aaaa", "Aplicar filtros") y el error "Use fechas con el formato dd/mm/aaaa." | Revisión UX de HU-03/07, observaciones 1 y 3 (`docs/ux/revisiones/HU-03-07.md`) | Humano (vía PM), 2026-11-19 |
 | v4 | 2026-11-19 | §5: los filtros de BIT-01 pueden ir plegados bajo "Filtros ▾" y se despliegan con un toque | Veredicto de la vuelta 0, A6 (R6): el contrato no decía si iban a la vista o plegados | Humano (vía PM), 2026-11-19 |
 | v5 | 2026-11-24 | §5 se prueba con la interfaz de CONTRATO-MIGRACION-FLUTTER §2; revisión del UX con capturas de `flutter_test` y del S23 Ultra. Ningún comportamiento ni texto cambia | Migración de la app a Flutter (ADR-0017, decisión del humano del 2026-11-24) | Humano (vía PM), 2026-11-24 (con CONTRATO-MIGRACION-FLUTTER v1) |
+| v6 | 2026-11-25 | Forma de un registro: `score` siempre presente y siempre `null` en `GET /v1/bitacora`. El valor sigue guardado en la tabla. Se agrega una prueba que lo exige | CONTRATO-HU-05 P9 (el supervisor ve solo el resultado, sin score) chocaba con la forma fija de un registro | Humano (vía PM), 2026-11-25, opción A |

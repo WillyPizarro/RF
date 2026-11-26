@@ -270,7 +270,8 @@ Requisito para el DEV (**DECISIÓN PROPUESTA 17**): la app se puede arrancar des
 4. **P4.** El borrador del aviso (decisión 12) queda aprobado. El UX y el BA lo revisan **antes de la sesión del teléfono**; si cambian el texto, sale una versión nueva del contrato.
 5. **P5, P6, P7 y P10.** Sí: las decisiones 13, 10, 14 y 9 quedan como están.
 6. **P8.** Si la prueba de OpenCV 5.1 de §3 falla en el contenedor, se baja a `opencv-python-headless==4.14.0.94` con `face_detection_yunet_2023mar.onnx` (la alternativa del ADR-0004), **sin detener HU-05**. El DEV lo avisa en su entrega, `GET /salud` del motor informa la versión real y los umbrales se calibran con esa versión.
-7. **P9.** El supervisor ve en la bitácora (HU-07) **solo el resultado, sin score**, salvo que el MININTER lo pida. El score queda guardado en la tabla `bitacora` y no lo devuelve `GET /v1/bitacora`.
+7. **P9.** El supervisor ve en la bitácora (HU-07) **solo el resultado, sin score**, salvo que el MININTER lo pida. El score queda guardado en la tabla `bitacora` y no lo devuelve `GET /v1/bitacora`. **Precisión (2026-11-25, humano vía PM, opción A):** la clave `score` se queda en la forma del registro, siempre en `null` (CONTRATO-HU-07 **v6**).
+8. **Umbrales de demo (2026-11-25, humano vía PM).** Umbral alto PROVISIONAL = máx(score impostor máximo de la calibración + margen, 0,363). Umbral bajo PROVISIONAL = el que da FNMR ≤ 5 % en la calibración. Plan: `docs/arch/evaluaciones/HU-05-plan-calibracion-demo.md` (5 personas, validación cruzada por día, advertencia de n = 5). La fecha de los consentimientos la confirma el humano el 26 o 27-nov.
 
 ## Preguntas que se hicieron al humano (v1)
 
