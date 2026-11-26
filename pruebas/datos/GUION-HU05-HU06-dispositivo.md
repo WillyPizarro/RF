@@ -1,0 +1,129 @@
+# Guion de la sesión del teléfono — bloque HU-05 + HU-06 (rostro y revisión)
+
+**Contrato:** `docs/contratos/CONTRATO-HU-05.md` **v1.4** (§5 "Minimización", §6 y §9), con CONTRATO-HU-04 v8 (aviso de OCR-01) y CONTRATO-HU-07 v6 (`score` null en `GET /v1/bitacora`). HU-06: su contrato todavía no existe; R7 y H5 quedan **en espera** hasta que esté. **Encargo:** `docs/contratos/ENCARGO-HU-05.md`, punto 5 del TESTER. **Red:** el criterio de la M-6 de DESPLIEGUE-01 para el nivel 2 y la regla de su punto 7 (el pcap sale **solo** por `adb pull`).
+**Quién:** los `adb`, `flutter test` y los programas de la PC los corre el **DEV**. El DEV avisa al **LEAD** antes de cada paso del humano, el LEAD se lo pasa al **PM** y el DEV espera el "hecho". El **humano** opera el teléfono. El **TESTER no usa `adb`**: escribe este guion, prepara las fotos de prueba y pasa los resultados a `informes/TESTER-HU-05.md`.
+**Cuándo:** una sola sesión, con HU-05 y HU-06 entregadas y la §7 (carga JPEG) en verde. Primero lo automatizado (§9.1, sin el humano), después lo del humano (§9.2).
+
+## Reglas durante la sesión
+
+- **Registro:** copia de este guion **fuera del repositorio**, en `C:\Willy\Trabajo\MININTER\Movil_Buscador_capturas\HU05-HU06\resultados-sesion.md`. En la columna "Resultado": `OK`, `ROJO: <qué se vio>` o `NO HECHO: <por qué>`. Un `ROJO` se avisa al LEAD en el momento y no se arregla en la sesión.
+- **Rostros:** para §9.1, solo los sintéticos de **SFHQ** (decisión del humano, v1.3), preparados por el TESTER en `PRUEBAS_ROSTROS_DIR` (`C:\Willy\Trabajo\MININTER\pruebas-rostros\`), fuera del repositorio. En §9.2, solo integrantes del equipo **que firmaron el consentimiento** (ADR-0008). Ninguna foto de rostro entra al repositorio, a un chat ni al correo.
+- **Capturas de pantalla (H6):** nunca con un rostro en la imagen. ROS-02 se fotografía con la cámara apuntando a una pared, sin personas. ROS-03 a ROS-08 no muestran la foto.
+- **Capturas de red:** solo en `C:\Willy\Trabajo\MININTER\flutter-capturas\red\`. El pcap se saca del teléfono **solo con `adb pull`**, nunca con "compartir" ni por correo (M-6 p.7). Al registro y al informe van solo dominios, categorías, conteos y horas, **nunca valores** (ni el identificador de instalación, ni la huella del build, ni el UID, ni ids de job).
+- **Claves:** la de los usuarios (`CLAVE_USUARIOS_PRUEBA`) la toma el DEV de su entorno para `--dart-define`; no se escribe en ningún archivo ni en el registro.
+- **Compose:** uno solo arriba, desde `-hu05` (con NGINX y `motor`). Nunca dos carpetas a la vez.
+- **Comandos:** PowerShell 5.1 desde la raíz de `C:\Willy\Trabajo\MININTER\Movil_Buscador-hu05`; `adb` en `C:\Android\platform-tools`. `$C` = `docker compose -f infra/docker-compose.yml -f infra/docker-compose.fotos.yml --env-file infra/.env`.
+- **Carpeta de la cámara de prueba en el S23** (DEV, `bf307d8`): `$D` = `/storage/emulated/0/Android/data/pe.prototipo.movilbuscador/files/rostros-prueba`. **Pendiente del DEV:** confirmar en el S23 que `adb` puede escribir ahí (Android 16). Si no, la alternativa del DEV es `/data/local/tmp` más `run-as … cp` a `cache/`, y entonces R8 excluye esa carpeta.
+
+## 0. Preparación (PC)
+
+| Paso | Comando o acción | Esperado | Resultado |
+|---|---|---|---|
+| 0.1 | `$C ps` | `db`, `auth`, `simuladores`, `motor`, `api` y `proxy` arriba, **desde `-hu05`**; `motor` *healthy* | |
+| 0.2 | `curl.exe -k -s https://localhost:8443/v1/salud` | `200` | |
+| 0.3 | Galería de la demo (la prepara el TESTER antes de la sesión): las personas sintéticas de SFHQ en `SIM_FOTOS_ORIGEN` como `SIM-P-000N__1.jpg`. Desde `api`: `GET http://motor:8002/salud` | `estado: listo`, `personas` ≥ 1, `version_opencv` `5.1.0.95` (o la bajada de P8 avisada por el DEV) | |
+| 0.4 | APK de depuración de `hu-05` (lo arma el DEV; fuera del repositorio). Anotar su SHA-256 con `Get-FileHash` | Anotado | |
+| 0.5 | `adb devices`; `adb reverse tcp:8443 tcp:8443`; `adb reverse --list` | El S23 como `device`; `tcp:8443 tcp:8443` | |
+| 0.6 | La CA local de NGINX sigue en Usuario (quedó de DESPLIEGUE-01, huella `14:74:99:F3…98:D2`). Lo confirma el humano | Está | |
+| 0.7 | `adb shell pm grant pe.prototipo.movilbuscador android.permission.CAMERA` (después de instalar la app; `flutter test` la instala) | Sin error | |
+
+### H0 · Variante empaquetada de ML Kit Face Detection (v1.4 §5)
+
+| Paso | Comando o acción | Esperado | Resultado |
+|---|---|---|---|
+| H0.1 | (DEV) Señal 1: el árbol de dependencias de Gradle de `:app` (`.\gradlew :app:dependencies --configuration releaseRuntimeClasspath` en `apps/movil/android`) | `com.google.mlkit:face-detection` declarado directo por el plugin; `play-services-mlkit-face-detection` como transitiva **se anota sin marcar en rojo** (v1.4) | |
+| H0.2 | Señales 2 y 3: `python -I pruebas/datos/revisar_variante_face_apk.py <apk de 0.4>` | Código 0: `lib/<abi>/libface_detector_v2_jni.so` en al menos un ABI, y el manifest sin `com.google.mlkit.vision.DEPENDENCIES` con `face` | |
+
+### Fotos de la cámara de prueba (§9.1)
+
+Las prepara el **TESTER** en `PRUEBAS_ROSTROS_DIR\dispositivo\`, a partir de SFHQ, y anota en su informe el origen de cada una. Nombres fijos (los lee `apps/movil/integration_test/soporte_hu05.dart`):
+
+| Archivo | Qué es | Para |
+|---|---|---|
+| `r1_sin_rostro.jpg` | Una imagen sin rostro (generada) | R1 "No se detectó un rostro" |
+| `r1_dos_rostros.jpg` | Dos rostros de SFHQ en la misma imagen | R1 "Hay más de una persona en la foto" |
+| `r1_inclinado.jpg` | Un rostro de SFHQ rotado unos 30° (inclinación) | R1 "Mire de frente" |
+| `r1_ojos_cerrados.jpg` | Un rostro de SFHQ con los ojos cerrados (si el set lo tiene; si no, `NO HECHO`) | R1 "Abra los ojos" |
+| `r1_pequeno.jpg` | Un rostro de SFHQ chico dentro de una imagen grande (menos del 20 % del ancho) | R1 "Acérquese más" |
+| `r2_candidato.jpg` | Otra toma de una persona de la galería (la misma foto recortada, con otra escala y luz) | R2 ROS-05 |
+| `r2_no_concluyente.jpg` | Opcional: una que quede entre los dos umbrales (si el set lo permite) | R2 ROS-06 |
+| `r2_sin_coincidencia.jpg` | Un rostro de SFHQ que no está en la galería | R2 ROS-07 |
+| `r3_borrosa.jpg` | Un rostro que pasa ML Kit pero que el motor rechaza por nitidez | R3 "Imagen borrosa" |
+
+| Paso | Comando o acción | Esperado | Resultado |
+|---|---|---|---|
+| F.1 | `adb shell mkdir -p $D`; `adb push C:\Willy\Trabajo\MININTER\pruebas-rostros\dispositivo\. $D` | Sin error | |
+| F.2 | `adb shell ls $D` | Los archivos de la tabla, y nada más | |
+
+## 9.1 Automatizado con `integration_test` (DEV, sin el humano)
+
+Comando base, desde `apps/movil` (la clave sale del entorno, no se escribe):
+`flutter test integration_test/<archivo> -d <serie> --dart-define=API_URL=https://localhost:8443 --dart-define=CLAVE_PRUEBAS=$env:CLAVE_USUARIOS_PRUEBA`
+
+| Paso | Comando o acción | Esperado | Resultado |
+|---|---|---|---|
+| R.0 | Antes de R1: `adb shell run-as pe.prototipo.movilbuscador ls -R cache` y guardar la lista (**solo nombres**) en el registro | Lista anotada (para R8) | |
+| R1, R2, R3, R5 y R8 (almacén) | `hu05_rostro_test.dart` | Todos en verde. R2 sin `r2_no_concluyente.jpg` corre igual (ese caso queda `NO HECHO`) | |
+| R.L | Inmediatamente después: `adb logcat -d \| Select-String -Pattern 'boundingBox','headEuler','EulerAngle','EyeOpenProbability','smilingProbability','landmark','contour' \| Measure-Object` (v1.4 §5) | `Count` = 0: ningún resultado de la detección en `logcat` | |
+| R4 | `$C stop motor`; `hu05_r4_motor_caido_test.dart`; `$C start motor` y esperar *healthy* | Verde: ROS-08, un `ERROR_FUENTE` con `fuente = motor` y ningún resultado | |
+| R6 | `adb shell pm revoke pe.prototipo.movilbuscador android.permission.CAMERA`; `hu05_r6_sin_permiso_test.dart`; `adb shell pm grant …` | Verde: ROS-09 y ningún evento | |
+| R7 | HU-06 en el mismo teléfono | **En espera del contrato de HU-06** | |
+| R8 (disco) | `adb shell run-as pe.prototipo.movilbuscador find . -name '*.jpg' -o -name '*.jpeg'` y `ls -R cache` | Sin resultados para `.jpg`/`.jpeg`; `cache/` sin archivos nuevos respecto de R.0 | |
+
+## 9.2 Con el humano (unos 60 a 75 minutos, más H9)
+
+| Paso | Qué hace | Esperado | Resultado |
+|---|---|---|---|
+| H1 | El humano captura en vivo a un integrante **de la galería y con consentimiento firmado** | ROS-05 "Posible coincidencia — requiere revisión" | |
+| H2 | Una captura de perfil y otra a contraluz | ROS-03 con su motivo ("Mire de frente", "Más luz" o el que toque); el UX confirma que se lee bien | |
+| H3 | Desinstalar y volver a instalar (o borrar los datos), **Denegar** el permiso en el primer uso; después "Abrir ajustes", dar el permiso y volver | ROS-09; al volver, ROS-02 **con el mismo motivo** si la app siguió en memoria, o ROS-01 si Android la recreó (PA #30) | |
+| H4 | Con la app abierta en ROS-02, retirar el permiso desde Ajustes y volver | Android termina el proceso; la app vuelve con la sesión retomada y ROS-09 al intentar capturar (E7) | |
+| H5 | El revisor decide sobre el candidato de H1 y el agente ve el resultado | **En espera del contrato de HU-06** | |
+| H6 | Capturas de pantalla de ROS-01 a ROS-09 (y las de HU-06) para el UX, **sin ningún rostro en la imagen** | En `Movil_Buscador_capturas\HU05-HU06\pantallas\`, fuera del repositorio | |
+
+### H7 · Cola de telemetría (v1.2, v1.4)
+
+| Paso | Comando o acción | Esperado | Resultado |
+|---|---|---|---|
+| H7.1 | Después de H1 y H2, sin forzar el job: copiar la base `com.google.android.datatransport.events` como en la (b) de DESPLIEGUE-01 (b.2) a `flutter-capturas\red\cola-h7` | Copia con más de 0 bytes (una de 0 bytes se descarta y se repite; no cuenta como cola vacía) | |
+| H7.2 | `python -I pruebas/datos/revisar_datatransport.py flutter-capturas\red\cola-h7\<base>` | Código 0: ninguna imagen ni texto `ZZ` | |
+| H7.3 | Para el ARCH, **solo conteos y categorías**: cuántos eventos nuevos, su `transport_name`, el tamaño de cada payload y las **claves** de los metadatos | Anotado, sin valores. Ningún resultado de la detección (coordenadas, ángulos, probabilidades) | |
+| H7.4 | **v1.4:** en las claves de los metadatos aparece **solo** el UUID de instalación como identificador, y **ningún identificador del dispositivo** (ni número de serie, ni IMEI, ni Android ID, ni dirección MAC, ni id de publicidad) | Así. Si aparece uno: `ROJO` y se avisa al LEAD (reabre P3) | |
+
+### H8 · Nivel 1 de red reducido (unos 20 min) y nivel 2 condicional
+
+| Paso | Comando o acción | Esperado | Resultado |
+|---|---|---|---|
+| H8.1 | PCAPdroid 2.0.5 (lo instala el humano), volcado **pcap en el teléfono** activado. Corrida A: filtro por la app; captura de rostro de H1 (otra vez); forzar el job (`dumpsys jobscheduler`, `cmd jobscheduler run -f`, como en b.3 a b.6 de DESPLIEGUE-01) y esperar 5 min | — | |
+| H8.2 | Corrida B: filtro por `com.google.android.gms`; otra captura de rostro; mismo procedimiento | — | |
+| H8.3 | Los pcap **por `adb pull`** a `flutter-capturas\red\`; se leen con el lector propio (SNI, DNS, bytes, hora; sin cargas útiles) | Corrida A: solo `firebaselogging.googleapis.com` desde la app, y solo con el job. Corrida B: anotar los hosts; **¿Google Play services descarga algo de Face Detection?** (`*.gstatic.com`, `*.googleapis.com` con descargas grandes en la ventana del primer uso) | |
+| H8.4 | **Decisión del nivel 2 (criterio de la M-6 de DESPLIEGUE-01):** se corre solo si la corrida A muestra tráfico de la app a Google; si no, al registro va `NO HECHO: nivel 2 no corrido; nivel 1 sin tráfico de la app a Google (M-6)` | Anotado | |
+| H8.5 | Nivel 2 (si toca): como la (c) de DESPLIEGUE-01 (c.1 a c.8): mitmdump en el **8090**, **sin `-w`**, con `mitm_guardar_subidas.py`; `revisar_datatransport.py --cuerpos` | Código 0; los cuerpos, solo por categoría | |
+
+### H9 · Instalación limpia en modo avión (v1.4)
+
+| Paso | Comando o acción | Esperado | Resultado |
+|---|---|---|---|
+| H9.1 | `adb uninstall pe.prototipo.movilbuscador`; `adb install <apk de 0.4>`; `adb shell pm grant … CAMERA` | `Success` | |
+| H9.2 | `adb reverse tcp:8443 tcp:8443` activo. El humano activa el **modo avión** con el Wi-Fi y los datos apagados, **antes** de abrir la app por primera vez | Sin red. `adb reverse --list` sigue con `tcp:8443` (el modo avión no corta el `reverse`) | |
+| H9.3 | El humano abre la app, entra como `agente1`, elige el motivo y abre ROS-02 por primera vez; captura en vivo al integrante de H1 | El login y los motivos funcionan por USB; ML Kit **detecta el rostro en el primer uso, sin red**, y la consulta termina en ROS-05. Si ML Kit no detecta (ROS-03 "No se detectó un rostro" con un rostro de frente), es la variante *thin*: `ROJO` | |
+| H9.4 | Copiar la cola (como H7.1), forzar el job (`run -f`), esperar 2 min y copiarla otra vez | La cola **sigue con eventos pendientes** después del `run -f`: no hubo salida a Internet. Si se vació sin red, se avisa al LEAD (anomalía) | |
+| H9.5 | El humano desactiva el modo avión | Red de vuelta | |
+
+## (e) Limpieza (siempre, aunque algo salga `ROJO`)
+
+| Paso | Comando o acción | Esperado | Resultado |
+|---|---|---|---|
+| e.1 | `adb shell rm -rf $D` y `adb shell ls $D` | La carpeta ya no existe | |
+| e.2 | Si se corrió el nivel 2: quitar el proxy (`settings put global http_proxy :0`, `settings delete global http_proxy`, `adb reverse --remove tcp:8090`); el humano quita la CA de mitmproxy | `settings get global http_proxy` → `null`; en Usuario solo la CA de NGINX | |
+| e.3 | El humano desinstala PCAPdroid; `adb shell find /sdcard -name '*pcap*'` | Desinstalado; 0 archivos | |
+| e.4 | Borrar `flutter-capturas\red\` (colas, pcap, cuerpos, `mitm-conf`) | `Test-Path` → `False` | |
+| e.5 | En el teléfono: ninguna foto nueva en DCIM ni Pictures (`adb shell find /sdcard/DCIM /sdcard/Pictures -newer <marca de R.0>`) | Sin archivos nuevos | |
+| e.6 | `adb reverse --remove-all`; `adb reverse --list` | Vacío | |
+| e.7 | La galería de la demo y `PRUEBAS_ROSTROS_DIR` **se quedan** hasta el cierre del proyecto (acta). Las fotos de los integrantes, si se tomaron para la calibración, siguen las reglas de su instructivo | Anotado para el acta | |
+
+## Pendientes conocidos
+
+- **R7 y H5:** esperan el contrato de HU-06.
+- **§5 "el cuerpo que recibe la API sin campos aparte del recorte y el motivo":** no es observable desde el teléfono sin guardar los flujos de mitmproxy (que llevan el login). Se propone verificarlo del lado de la API (el multipart que recibe), a decidir con el LEAD.
+- **La carpeta `$D`:** la confirma el DEV en el S23.
