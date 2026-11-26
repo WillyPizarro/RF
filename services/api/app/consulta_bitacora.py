@@ -8,7 +8,8 @@
   (sin registro no hay resultado). El evento se escribe despues de leer, asi no aparece en su
   propia respuesta.
 - No hay rutas para modificar ni borrar: PUT, PATCH, DELETE o POST sobre /v1/bitacora* → 405.
-- El score de los eventos de rostro NO se devuelve (CONTRATO-HU-05 v1.2, P9): queda solo en la tabla.
+- `score` va siempre en null, tambien en CONSULTA_ROSTRO (CONTRATO-HU-07 v6, P9 de HU-05): el
+  score queda solo en la tabla.
 """
 
 import base64
@@ -63,6 +64,8 @@ class Registro(BaseModel):
     motivo: str | None
     parametros: dict[str, Any] | None
     resultado: str | None
+    # Siempre null (CONTRATO-HU-07 v6): la clave se mantiene, el score queda solo en la tabla.
+    score: None = None
     captura_id: str | None
     consulta_id: str | None
     codigo_error: str | None
@@ -177,6 +180,7 @@ async def consultar_bitacora(
                 "motivo": f["motivo"],
                 "parametros": f["parametros"],
                 "resultado": f["resultado"],
+                "score": None,
                 "captura_id": str(f["captura_id"]) if f["captura_id"] else None,
                 "consulta_id": str(f["consulta_id"]) if f["consulta_id"] else None,
                 "codigo_error": f["codigo_error"],
