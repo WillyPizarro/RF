@@ -2,7 +2,7 @@
 
 **Tipo:** Feature
 **Versión:** v1.1
-**Estado:** v1 aprobada (humano vía PM, 2026-11-25), decisiones 1 a 12 en bloque · **v1.1**: la respuesta P5 agrega `CAPTURA_VISTA` (aprobada) · las etiquetas de la bitácora (§6, CONTRATO-HU-07 v7) son una **PROPUESTA** pendiente
+**Estado:** v1 aprobada (humano vía PM, 2026-11-25), decisiones 1 a 12 en bloque · **v1.1**: la respuesta P5 agrega `CAPTURA_VISTA` (aprobada) · las etiquetas de la bitácora (§6, CONTRATO-HU-07 v7) quedan aprobadas como PROVISIONALES (humano vía PM, 2026-11-25; las revisa el UX)
 **Origen:** `docs/hus/HU-06-revisar-coincidencia.md` (escenarios 1 a 4). El humano autorizó escribirlo el 2026-11-25 (vía PM), solo el contrato y sin código.
 **Bloque:** HU-05 + HU-06. Se construye sobre CONTRATO-HU-05 **v1.4**, en la misma rama `hu-05` (decisión 1), y se prueba en el teléfono en la misma sesión (§9).
 **PA #2:** opción A, un revisor separado (ADR-0003, variante A de los wireframes). Un agente nunca revisa su propia consulta.
@@ -135,7 +135,7 @@ GET /v1/consultas/{id}          (agente) → el detalle de una propia
 | Decisión | `DECISION_REVISION` aparece en `GET /v1/bitacora` con usuario (el revisor), rol, fecha y hora, `parametros.decision`, motivo y `consulta_id`. `score` va en `null` | Gherkin 1 · CONTRATO-HU-07 v6 |
 | Borrado | `CAPTURA_ELIMINADA` con `parametros.causa = "decision"` y `captura_id` | ADR-0008 |
 | Apertura | `CAPTURA_VISTA` aparece en `GET /v1/bitacora` con usuario (el revisor), rol, fecha y hora y `consulta_id`. `score` va en `null` | P5 · **v1.1** |
-| Etiquetas (**v1.1, PROPUESTA**, CONTRATO-HU-07 **v7**) | En BIT-01 y BIT-02, los eventos del bloque se muestran con su etiqueta: `CONSULTA_ROSTRO` "Verificación de rostro" · `CAPTURA_RECHAZADA` "Captura rechazada" · `DECISION_REVISION` "Decisión de revisión" · `CAPTURA_VISTA` "Captura vista por el revisor" · `CAPTURA_ELIMINADA` "Captura eliminada" · `REVISION_VENCIDA` "Revisión vencida". También en el filtro por tipo | CONTRATO-HU-07 (etiquetas de tipo, decisión 5) · aviso de contexto de CONTRATO-HU-05 · DECISIÓN PROPUESTA 13 |
+| Etiquetas (**v1.1**, provisionales, CONTRATO-HU-07 **v7**) | En BIT-01 y BIT-02, los eventos del bloque se muestran con su etiqueta: `CONSULTA_ROSTRO` "Verificación de rostro" · `CAPTURA_RECHAZADA` "Captura rechazada" · `DECISION_REVISION` "Decisión de revisión" · `CAPTURA_VISTA` "Captura vista por el revisor" · `CAPTURA_ELIMINADA` "Captura eliminada" · `REVISION_VENCIDA` "Revisión vencida". También en el filtro por tipo | CONTRATO-HU-07 (etiquetas de tipo, decisión 5) · aviso de contexto de CONTRATO-HU-05 · DECISIÓN PROPUESTA 13 |
 | Sin imagen | Ningún registro tiene la imagen | ADR-0005 |
 
 ## 9. Pruebas en el teléfono: bloque HU-05 + HU-06
@@ -197,7 +197,7 @@ Las de `AGENTS.md`, con las del motor (CONTRATO-HU-05 decisión 18). HU-06 no ag
 | 10 | El agente **no ve el motivo ni el nombre del revisor** (PA #27). Los textos de VER-02 tras la revisión son provisionales (PA #28) | Es la opción por defecto de los wireframes | Aprobada (humano, 2026-11-25) |
 | 11 | El número corto `V-xxxx` sale de los últimos 4 caracteres de `consulta_id` | Los wireframes muestran `V-0007` pero no dicen de dónde sale | Aprobada (humano, 2026-11-25) |
 | 12 | Sin las dos imágenes no se puede decidir | Gherkin 1 pide verlas lado a lado | Aprobada (humano, 2026-11-25) |
-| 13 | Las etiquetas de BIT-01 y BIT-02 para los 6 eventos del bloque HU-05 + HU-06 (§6) | CONTRATO-HU-07 fija las etiquetas solo de los eventos de su iteración, y CONTRATO-HU-05 dejó el aviso sin textos | **Pendiente** (el UX revisa los textos) |
+| 13 | Las etiquetas de BIT-01 y BIT-02 para los 6 eventos del bloque HU-05 + HU-06 (§6) | CONTRATO-HU-07 fija las etiquetas solo de los eventos de su iteración, y CONTRATO-HU-05 dejó el aviso sin textos | Aprobada como provisional (humano, 2026-11-25; el UX revisa) |
 
 ## Fuera del contrato (decide el DEV)
 
@@ -224,4 +224,4 @@ Las de `AGENTS.md`, con las del motor (CONTRATO-HU-05 decisión 18). HU-06 no ag
 | Versión | Fecha | Cambio | Motivo | Aprobado por |
 |---|---|---|---|---|
 | v1 | 2026-11-25 | Versión inicial: cola, imágenes, decisión, lo que ve el agente, pantallas REV y VER, y R7 en el bloque del teléfono | Autorización del humano (vía PM), 2026-11-25 | Humano (vía PM), 2026-11-25 |
-| v1.1 | 2026-11-25 | §2 y §6: `CAPTURA_VISTA` en cada apertura de la captura, *fail-closed*. Respuestas P1 a P5. §6 y decisión 13: etiquetas de los eventos del bloque en la bitácora (CONTRATO-HU-07 v7), en **propuesta** | Respuesta P5 del humano; hueco de las etiquetas que se vio al agregar el evento | `CAPTURA_VISTA`: humano (vía PM), 2026-11-25 · etiquetas: pendiente |
+| v1.1 | 2026-11-25 | §2 y §6: `CAPTURA_VISTA` en cada apertura de la captura, *fail-closed*. Respuestas P1 a P5. §6 y decisión 13: etiquetas de los eventos del bloque en la bitácora (CONTRATO-HU-07 v7), en **propuesta** | Respuesta P5 del humano; hueco de las etiquetas que se vio al agregar el evento | Humano (vía PM), 2026-11-25; etiquetas provisionales |
