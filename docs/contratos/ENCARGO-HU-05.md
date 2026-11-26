@@ -42,3 +42,19 @@
 ## Instrucciones del ciclo (M-n)
 
 _(ninguna todavía)_
+
+### M-1 (2026-11-25) — HU-06 en el mismo bloque (DEV y TESTER)
+
+Contrato: `docs/contratos/CONTRATO-HU-06.md` **v1.1**, aprobado por el humano vía PM el 2026-11-25. Va en la misma rama `hu-05`, con **un solo PR** para el bloque (P4). Las etiquetas de la bitácora (§6 y decisión 13, CONTRATO-HU-07 v7) son **PROPUESTA**: no se construyen hasta mi aviso.
+
+Arranque: el DEV ya. El TESTER, cuando termine la corrida única sobre `76d7e35` y me pase el resultado.
+
+**DEV:**
+1. API: §1 a §4 y §6. `CAPTURA_VISTA` es *fail-closed*: si la bitácora falla, no se entrega la imagen. Dos decisiones a la vez: solo una gana (`409`). La decisión, el borrado de la captura y los dos eventos van en una sola transacción. El OpenAPI se regenera.
+2. App: REV-01 a REV-04, VER-01, VER-02, "Mis verificaciones" en HOME-01 y "Ver en mis verificaciones" en ROS-05. Las imágenes solo en memoria (§5).
+3. `ENTREGA DEV` con el informe actualizado.
+
+**TESTER:**
+1. Pruebas de caja negra de §1 a §4 y §6: los roles, el `409` con solicitudes simultáneas, la bitácora caída (sin imagen y sin decisión), `CAPTURA_VISTA` en cada apertura, el borrado de la captura y el `score` en `null`.
+2. `flutter test` de REV y VER (textos y nada en disco). R7, R7b y R8 ampliado en `integration_test`. H5 y H6 en el guion del bloque.
+3. `ENTREGA TESTER` del bloque HU-05 + HU-06, con `informes/TESTER-HU-05.md` y lo de HU-06 en el mismo informe o en uno aparte.
