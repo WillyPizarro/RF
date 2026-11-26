@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:camera/camera.dart';
+import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'dart:isolate';
@@ -279,7 +280,7 @@ class CamaraRostroDispositivo implements CamaraRostro {
       final nombre = siguiente;
       if (nombre == null) throw StateError('La cámara de prueba no tiene una foto elegida');
       final temporal = File(
-        '${(await getTemporaryDirectory()).path}/rostro-prueba-${DateTime.now().microsecondsSinceEpoch}.jpg',
+        '${(await getTemporaryDirectory()).path}/rostro-prueba-${clock.now().microsecondsSinceEpoch}.jpg',
       );
       await File('$carpeta/$nombre').copy(temporal.path);
       return temporal.path;
