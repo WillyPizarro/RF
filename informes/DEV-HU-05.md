@@ -1,16 +1,21 @@
 # Informe DEV — HU-05 Verificar un rostro (escenarios 1 a 7, motor separado)
 
-**Contrato:** `docs/contratos/CONTRATO-HU-05.md` v1.2 a **v1.4** (más CONTRATO-HU-04 v8 y CONTRATO-HU-07 v6). **Encargo:** `docs/contratos/ENCARGO-HU-05.md`.
+**Contrato:** `docs/contratos/CONTRATO-HU-05.md` v1.2 a **v1.4**, `CONTRATO-HU-06.md` **v1.1** (M-1), más CONTRATO-HU-04 v8 y CONTRATO-HU-07 v6 y v7. **Encargo:** `docs/contratos/ENCARGO-HU-05.md`.
 **Rama:** `hu-05`, apilada sobre `main`, sin push. Los hashes de abajo son los de después del último rebase del LEAD y pueden volver a cambiar.
 
 | Commit | Qué |
 |---|---|
-| `5ec306e` | Paso 1: `contratos/motor/motor.yaml` (antes del código) |
-| `7a975eb` | Servicio `motor` (`services/motor/`) |
-| `9f0b684` | `infra/`: motor en el compose, variables, límite de NGINX |
-| `1807382` | API: `POST /v1/consultas/rostro`, migración `0004_rostro`, cifrado y vencimiento |
-| `abbc957` | App: ROS-01 a ROS-09, cámara de rostro y cámara de prueba |
-| `30d992a` | HU-07 v6: `score` siempre `null` en `GET /v1/bitacora` |
+| `362f929` | Paso 1: `contratos/motor/motor.yaml` (antes del código) |
+| `179674b` | Servicio `motor` (`services/motor/`) |
+| `ee0e5f3` | `infra/`: motor en el compose, variables, límite de NGINX |
+| `7ae5ae3` | API: `POST /v1/consultas/rostro`, migración `0004_rostro`, cifrado y vencimiento |
+| `a25990e` | App: ROS-01 a ROS-09, cámara de rostro y cámara de prueba |
+| `60bf7e4` | HU-07 v6: `score` siempre `null` en `GET /v1/bitacora` |
+| `90a4686` | Este informe (HU-05) |
+| `6e7c71d` | HU-06 API: revisiones, imágenes con `CAPTURA_VISTA`, decisión, vista del agente |
+| `15115f8` | HU-07 v7: etiquetas de los 6 eventos del bloque |
+| `272a5b8` | HU-06 app: REV-01 a REV-04, VER-01, VER-02 |
+| `51bba36` | M-2, rojo (a): `clock.now()` en la cámara de prueba |
 
 ## 1. Versiones reales
 
@@ -124,3 +129,65 @@ Lo escalé al LEAD y el ARCH aceptó esta verificación, que entró en la **v1.4
 - El timeout real de 8 s y la bitácora caída: los cubren las pruebas del TESTER con su doble.
 - **La app en el S23:** la cámara real, ML Kit Face Detection, el recorte, la carpeta de la cámara de prueba y la resolución real de `takePicture`.
 - `flutter test` y las pruebas del TESTER: no las corrí (son del TESTER y del veredicto).
+
+## 7. HU-06: revisión humana (M-1, CONTRATO-HU-06 v1.1)
+
+### API
+
+- **Revisor:**
+  - `GET /v1/revisiones` lista solo las `pendiente` que no vencieron, las más antiguas primero.
+  - `GET /v1/revisiones/{id}` da el detalle con `candidatos: [{orden}]`. Ninguna de las dos trae score ni datos de la persona de referencia.
+  - Una revisión cuyo `vence_en` ya pasó cuenta como vencida, aunque la purga periódica todavía no haya corrido.
+- **`GET .../captura`:**
+  - Devuelve la captura descifrada, con los mismos bytes que mandó el agente, en `image/jpeg` con `no-store`.
+  - **Cada** apertura registra `CAPTURA_VISTA` (revisor, rol, `consulta_id`, `captura_id`) en la misma transacción y **antes** de responder. Si la bitácora falla: 503 y no se entrega la imagen.
+  - Si la revisión ya no está pendiente: `410 CAPTURA_ELIMINADA`.
+- **`GET .../referencia/{orden}`:**
+  - Devuelve la primera foto de la persona, traída del simulador (`FUENTE_REQUISITORIAS_URL`).
+  - Si el simulador falla o la persona no tiene fotos: `503 FUENTE_NO_DISPONIBLE` y `ERROR_FUENTE` (`fuente = "requisitorias-personas"`).
+  - Un orden que no existe: `404 CANDIDATO_NO_ENCONTRADO`.
+- **`POST .../decision`:**
+  - Validación: `DECISION_REQUERIDA` va primero y después `MOTIVO_REQUERIDO` (al menos 10 caracteres, recortado).
+  - "Solo una gana": un `UPDATE … WHERE estado = 'pendiente' AND vence_en > now()` bloquea la fila, así que la segunda solicitud no encuentra la fila y recibe `409 REVISION_NO_PENDIENTE`.
+  - Todo va en **una transacción**: la revisión pasa a `decidida`, la consulta a `revisada`, la captura se borra físicamente y se registran `DECISION_REVISION` (`parametros.decision`, motivo) y `CAPTURA_ELIMINADA` (`causa = "decision"`). Si la bitácora falla: 503, sin guardar nada.
+  - Sobre la consulta propia (`revisor_id = agente_id`): 403 más `ACCESO_DENEGADO`.
+- **Agente:** `GET /v1/consultas?tipo=rostro` y `GET /v1/consultas/{id}`, solo las consultas propias (una ajena da 404 `CONSULTA_NO_ENCONTRADA`). Devuelven `revision: {estado, decision, decidida_en}`, **sin** score, candidatos, imagen, ni el motivo o el nombre del revisor.
+- El OpenAPI está regenerado.
+
+### App
+
+- **REV-01:** la cola, o "No hay coincidencias pendientes".
+- **REV-02:**
+  - Muestra "Motivo de la consulta:", la CAPTURA y la REFERENCIA del mismo tamaño y, con más de un candidato, "Candidato ‹ n de N ›".
+  - Las tres decisiones van sin preselección y hay un campo de motivo.
+  - No se puede guardar sin las dos imágenes.
+- **REV-03:** muestra los errores en el campo y no envía nada.
+- **REV-04:** "Decisión registrada".
+- **409:** muestra "Esta revisión ya no está pendiente.".
+- **VER-01 y VER-02:** el agente ve pendiente, revisada (con el texto de la decisión y la hora) o vencida, sin el motivo del revisor.
+- **Accesos:** "Pendientes de revisión" y "Mis verificaciones" quedan habilitados. ROS-05 tiene "Ver en mis verificaciones", que abre VER-02 de esa consulta.
+- **Imágenes:** se decodifican con `ui.decodeImageFromList` a `ui.Image` y se dibujan con `RawImage`. No pasan por `ImageCache`, el disco ni el almacenamiento seguro, y se liberan (`dispose`) al salir de REV-02. La captura se pide una vez por apertura de REV-02; cambiar de candidato solo vuelve a pedir la referencia.
+- **Etiquetas de HU-07 v7:** los 6 eventos tienen su etiqueta en BIT-01, BIT-02 y el filtro por tipo.
+
+### Verificado
+
+Contra la base real, en el contenedor `api`, con el motor simulado solo para crear el candidato:
+- La cola tiene las claves del contrato, sin score.
+- La captura devuelve los mismos bytes, con `no-store`. Dos aperturas dejan dos `CAPTURA_VISTA`.
+- Referencia:
+  - con el simulador sin fotos: 503 `FUENTE_NO_DISPONIBLE` más `ERROR_FUENTE`;
+  - con un orden 9: 404 `CANDIDATO_NO_ENCONTRADO`.
+- Revisión que no existe: 404. Agente en la cola: 403.
+- `{}` da 422 `DECISION_REQUERIDA`; un motivo corto, 422 `MOTIVO_REQUERIDO`.
+- Dos decisiones **simultáneas**: una 200 y otra 409 `REVISION_NO_PENDIENTE`.
+- Después de decidir:
+  - la captura da 410 y sale de la cola;
+  - en la base: `captura_pendiente` en 0, la consulta `revisada` y la revisión `decidida / descartar`;
+  - en la bitácora: `CONSULTA_ROSTRO`, `CAPTURA_VISTA` dos veces, `ERROR_FUENTE`, `DECISION_REVISION` y `CAPTURA_ELIMINADA (decision)`.
+- Vista del agente:
+  - `GET /v1/consultas/{id}` da `revisada` y `decidida / descartar`, sin score;
+  - una consulta de otro agente da 404;
+  - el revisor en `GET /v1/consultas` da 403.
+- `flutter analyze` sin problemas.
+
+**Sin verificar:** la bitácora caída en `CAPTURA_VISTA` y en la decisión (las pruebas del TESTER), la referencia con fotos reales en el simulador (depende del set de rostros) y la app de HU-06 en el teléfono (R7, R7b y R8 en el bloque).
