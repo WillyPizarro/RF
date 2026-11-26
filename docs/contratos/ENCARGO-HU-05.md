@@ -70,3 +70,5 @@ Arranque: el DEV ya. El TESTER, cuando termine la corrida única sobre `76d7e35`
 | (e) y (f) `test_compose_vps`: el compose del VPS trae `motor`, que además no tiene perfil | DESPLIEGUE-01 §1 nombra `api`, `simuladores`, `proxy` y `certbot`. ADR-0019 dice que el motor **se agrega al ADR-0009** (despliegue), pero CONTRATO-HU-05 no dice si va al VPS | **El contrato no lo decía** → pregunta al humano. Nadie corrige hasta la respuesta | — |
 
 Las vueltas se cuentan por rojo. Ninguno supera la vuelta 1.
+
+**M-2, vuelta 1 (adenda, 2026-11-26).** (g) siguió rojo por otra causa: el OpenAPI nombra los parámetros `{revision_id}` y `{consulta_id}`, y CONTRATO-HU-06, "Nombres que no se negocian", fija `/v1/revisiones/{id}` y `/v1/consultas/{id}`. La URL real es la misma, pero el OpenAPI es parte del contrato app ↔ API (ADR-0007) y el nombre está fijado. **Se apartó el código** → DEV: renombrar a `{id}` en las 5 rutas. La prueba del TESTER se queda como está.
