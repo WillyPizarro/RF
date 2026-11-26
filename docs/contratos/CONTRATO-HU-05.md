@@ -1,7 +1,7 @@
 # CONTRATO — HU-05 Verificar un rostro y recibir posibles coincidencias (escenarios 1 a 7, motor separado)
 
 **Tipo:** Feature
-**Versión:** v1.5
+**Versión:** v1.6
 **Estado v1.4:** aprobada (humano vía PM, 2026-11-25), con el H9 ajustado por el ARCH · **v1.5:** aprobada (humano vía PM, 2026-11-26): el motor va al VPS y los umbrales de demo quedan como "no calibrados"
 **Estado:** Aprobado (2026-11-25, humano vía PM). Las 18 decisiones se aprobaron en bloque y las respuestas a las preguntas están en "Respuestas del humano"
 **Origen:** `docs/hus/HU-05-verificar-rostro.md` (escenarios 1 a 7). Encargo del PM del 2026-11-25, autorizado por el humano: solo el contrato, sin código, en paralelo a la sesión 1 de DESPLIEGUE-01.
@@ -72,6 +72,12 @@ Content-Type: multipart/form-data
 | Faltan el motivo y la captura | — | `422 MOTIVO_REQUERIDO`: primero el motivo | CONTRATO-HU-03, decisión 7 (mismo criterio) |
 | Otro rol | `revisor` o `supervisor` | `403 SIN_PERMISO` y `ACCESO_DENEGADO`. No llama al motor | CONTRATO-HU-02 |
 | Sin sesión | Sin token o con un token vencido | `401`, como en el resto de la API (CONTRATO-HU-01) | CONTRATO-HU-01 |
+
+**Trazabilidad de versiones (v1.6, ADR-0019 punto 5):**
+- **Todo** `CONSULTA_ROSTRO` (`candidato`, `no_concluyente` y `sin_coincidencia`) lleva en la bitácora el `version_modelo` y el `version_umbral` que devolvió el motor. Las columnas `version_modelo` y `version_umbral` de esa fila de `consulta` llevan los mismos valores.
+- `CAPTURA_RECHAZADA` del servidor lleva el `version_modelo` de `/calidad` y `version_umbral` en `null`.
+- `version_modelo` incluye la versión de OpenCV y los nombres de los dos archivos de modelo (ADR-0004), por ejemplo `opencv-5.1.0.95+yunet-2026may+sface-2021dec`.
+- La regla de recalibrar ante un cambio de motor, modelo, preprocesamiento, cámara o fotos de referencia es de **proceso** (ADR-0019 punto 5): no es una prueba de este contrato.
 
 ### 2. Errores del motor (Gherkin 5)
 
@@ -302,6 +308,7 @@ Requisito para el DEV (**DECISIÓN PROPUESTA 17**): la app se puede arrancar des
 |---|---|---|---|---|
 | v1 | 2026-11-25 | Versión inicial: escenarios 1 a 7, el motor separado (ADR-0019), la retención y el bloque de pruebas en el teléfono con HU-06 | Encargo del PM, autorizado por el humano el 2026-11-25 | Humano (vía PM), 2026-11-25 |
 | v1.1 | 2026-11-25 | Aprobación: decisiones 1 a 18 en bloque. Respuestas P1 a P10: rostros sintéticos hasta confirmar los consentimientos, calibración del TESTER y el ARCH antes del bloque, JPEG dentro de HU-05, sin ML Kit en ROS-02 hasta la confirmación del ARCH, se baja a 4.14 si 5.1 falla, el supervisor sin score | Respuestas del humano | Humano (vía PM), 2026-11-25 |
+| v1.6 | 2026-11-26 | §1: `version_modelo` y `version_umbral` en todo `CONSULTA_ROSTRO` y en las columnas de `consulta`; `CAPTURA_RECHAZADA` del servidor con `version_modelo` y `version_umbral` en `null`; `version_modelo` con OpenCV y los dos archivos de modelo. El TESTER lo verifica en las tres bandas y en el rechazo | ADR-0019 punto 5 (trazabilidad de la recalibración) | Humano (vía PM), 2026-11-26 |
 | v1.5 | 2026-11-26 | §3: `motor` también en el compose del VPS, sin puertos ni perfil (DESPLIEGUE-01 §1 lo suma). Respuestas, punto 9: umbral alto 0,363 NO CALIBRADO, umbral bajo arbitrario que propone el ARCH, sanidad con 2 personas sin FMR ni FNMR, y galería de la demo con al menos 5 personas (2 reales y sintéticos de SFHQ) | Rojos (e) y (f) de la M-2; solo hay 2 integrantes cerca para las fotos | Humano (vía PM), 2026-11-26 |
 | v1.4 | 2026-11-25 | §5: la variante empaquetada se verifica por (1) `face-detection` directo, (2) `libface_detector_v2_jni.so` en el APK y (3) el manifest sin `vision.DEPENDENCIES` de `face`; la transitiva `play-services-mlkit-face-detection` no la vuelve *thin*. §9.2: H7 exige solo el UUID de instalación y ningún identificador del dispositivo, y H9 nuevo (instalación limpia en modo avión) | La verificación literal de v1.2 fallaba por una transitiva que trae el plugin (escala del DEV); el ARCH confirma con la guía oficial que sigue siendo empaquetada. H9 ajustado por el ARCH (modo avión con `adb reverse`) | Humano (vía PM), 2026-11-25 |
 | v1.3 | 2026-11-25 | §7 "Sin fotos": `apps/movil/android/app/src/main/res/` queda como excepción, solo para íconos generados de la app (la migración a Flutter dejó ahí `ic_launcher_*.png`; Android los exige en `res/`). Igual en CONTRATO-HU-08 v5. Rostros de prueba: **SFHQ** (CC0/MIT), descargado por el humano fuera del repositorio; no se usan sets no comerciales | Rojo latente que encontró el TESTER (`test_repositorio.py`), arbitrado como "el contrato no lo decía"; licencia del set (P1) | Humano (vía PM), 2026-11-25 |
