@@ -117,6 +117,21 @@ Future<void> cargarImagenes(WidgetTester t, {int vueltas = 15}) async {
   }
 }
 
+/// M-3 adenda 3: las imágenes de REV-02 se buscan por lo que se ve. Un `Image` dibuja con un
+/// `RawImage`, y una imagen decodificada a mano también: se cuentan los `RawImage` con imagen.
+Finder imagenesDibujadas() => find.byWidgetPredicate((w) => w is RawImage && w.image != null,
+    description: 'imágenes dibujadas (RawImage con imagen)');
+
+/// Exige 2 imágenes del mismo tamaño, una al lado de la otra (CAPTURA y REFERENCIA, REV-02).
+void dosLadoALado(WidgetTester t) {
+  final f = imagenesDibujadas();
+  expect(f, findsNWidgets(2), reason: 'las dos imágenes lado a lado');
+  final a = t.getRect(f.at(0)), b = t.getRect(f.at(1));
+  expect(a.size, b.size, reason: 'CAPTURA y REFERENCIA no son del mismo tamaño');
+  expect((a.center.dy - b.center.dy).abs() < a.height / 2, isTrue, reason: 'no están en la misma fila');
+  expect(a.overlaps(b), isFalse, reason: 'se superponen');
+}
+
 Future<void> tocarH(WidgetTester t, String texto) async {
   final f = tx(texto);
   await aLaVista(t, f);
@@ -227,7 +242,7 @@ void main() {
         if (w is ChoiceChip) expect(w.selected, isFalse, reason: 'hay una opción preseleccionada');
       }
       expect(arbol(t).toLowerCase(), isNot(contains('score')));
-      expect(find.byType(Image), findsNWidgets(2), reason: 'las dos imágenes lado a lado');
+      dosLadoALado(t);
       sinPalabraProhibida(t);
     });
 
@@ -334,9 +349,19 @@ void main() {
       colaRevisor();
       await abrirRev02(t);
       final antes = Map.of(await e.almacen.leerTodo()); // después del login (M-3)
-      for (final el in find.byType(Image).evaluate()) {
-        final img = el.widget as Image;
-        expect(img.image, isA<MemoryImage>(), reason: 'imagen que no es de memoria: ${img.image.runtimeType}');
+      dosLadoALado(t); // si no hay imágenes, esta prueba falla (antes pasaba sin verificar nada)
+      for (final el in imagenesDibujadas().evaluate()) {
+        Image? img;
+        el.visitAncestorElements((anc) {
+          if (anc.widget is Image) {
+            img = anc.widget as Image;
+            return false;
+          }
+          return true;
+        });
+        if (img != null) {
+          expect(img!.image, isA<MemoryImage>(), reason: 'imagen que no es de memoria: ${img!.image.runtimeType}');
+        }
       }
       await atras(t);
       await asentar(t);
