@@ -58,3 +58,15 @@ Arranque: el DEV ya. El TESTER, cuando termine la corrida única sobre `76d7e35`
 1. Pruebas de caja negra de §1 a §4 y §6: los roles, el `409` con solicitudes simultáneas, la bitácora caída (sin imagen y sin decisión), `CAPTURA_VISTA` en cada apertura, el borrado de la captura y el `score` en `null`.
 2. `flutter test` de REV y VER (textos y nada en disco). R7, R7b y R8 ampliado en `integration_test`. H5 y H6 en el guion del bloque.
 3. `ENTREGA TESTER` del bloque HU-05 + HU-06, con `informes/TESTER-HU-05.md` y lo de HU-06 en el mismo informe o en uno aparte.
+
+### M-2 (2026-11-26) — Arbitraje de los 7 rojos de la corrida única del TESTER sobre `76d7e35` (vuelta 1)
+
+| Rojo | Qué dice el contrato | Desenlace | Corrige |
+|---|---|---|---|
+| (a) `repositorio_test` §2: `DateTime.now()` en `lib/bordes/dispositivo.dart:282`, en el nombre del temporal de la cámara de prueba | CONTRATO-MIGRACION-FLUTTER §2, "Hora y temporizadores": la app toma la hora con `clock.now()`, **nunca** `DateTime.now()` directo | **Se apartó el código** | DEV: `clock.now()` |
+| (b) `repositorio_test` §6 prohíbe `google_mlkit_face_detection` | CONTRATO-HU-05 v1.2 §5 lo agrega (variante empaquetada) | **Se apartó la prueba**: es anterior a HU-05 | TESTER: el paquete permitido desde HU-05 v1.2 |
+| (c) y (d) `hu01_hu02_test` y `hu03_hu07_test` esperan "Verificar rostro" deshabilitado | CONTRATO-HU-05 §6, HOME-01: se **habilita** | **Se apartó la prueba** | TESTER. Lo mismo vale para "Mis verificaciones", que se habilita con HU-06 §5 |
+| (g) `test_contrato_rutas_vigentes`: aparece `/v1/consultas/rostro` | CONTRATO-HU-05 §1 (y las rutas de HU-06 §1 a §4) | **Se apartó la prueba** | TESTER: las rutas vigentes del bloque |
+| (e) y (f) `test_compose_vps`: el compose del VPS trae `motor`, que además no tiene perfil | DESPLIEGUE-01 §1 nombra `api`, `simuladores`, `proxy` y `certbot`. ADR-0019 dice que el motor **se agrega al ADR-0009** (despliegue), pero CONTRATO-HU-05 no dice si va al VPS | **El contrato no lo decía** → pregunta al humano. Nadie corrige hasta la respuesta | — |
+
+Las vueltas se cuentan por rojo. Ninguno supera la vuelta 1.
