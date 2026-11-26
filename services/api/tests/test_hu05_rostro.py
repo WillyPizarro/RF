@@ -292,6 +292,57 @@ def test_captura_justo_en_el_limite_pasa(api, agente):
     assert problemas_resultado(r, "sin_coincidencia", "completada") == []
 
 
+def _por_el_proxy(url_base: str, token: str, captura: bytes):
+    """POST /v1/consultas/rostro por NGINX (TLS de la CA local, sin verificar)."""
+    import http.client
+    import json as _json
+    import ssl
+    from urllib.parse import urlparse
+
+    from ayudas_rostro import multipart
+    cuerpo, tipo = multipart({"motivo_codigo": "operativo"}, captura)
+    u = urlparse(url_base)
+    ctx = ssl.create_default_context()
+    ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
+    c = http.client.HTTPSConnection(u.hostname, u.port or 443, context=ctx, timeout=30)
+    try:
+        c.request("POST", "/v1/consultas/rostro", body=cuerpo,
+                  headers={"Content-Type": tipo, "Authorization": "Bearer " + token})
+        r = c.getresponse()
+        datos = r.read()
+    finally:
+        c.close()
+    try:
+        return r.status, _json.loads(datos)
+    except ValueError:
+        return r.status, datos[:300]
+
+
+@pytest.fixture
+def url_proxy(pytestconfig, proxy_disponible) -> str:
+    if not proxy_disponible:
+        pytest.skip("NO VERIFICADO: el proxy no responde")
+    return pytestconfig.getoption("--url-base")
+
+
+def test_captura_grande_por_nginx(api, agente, doble, url_proxy):
+    """§1 'Captura grande' por NGINX (aviso de contexto, ADR-0018): más de 1 MB → 413
+    CAPTURA_DEMASIADO_GRANDE con el mismo código aunque lo corte NGINX; no llama al motor."""
+    ident = nueva_id()
+    estado, d = _por_el_proxy(url_proxy, agente, jpeg_mayor_que(MAX_CAPTURA, id=ident))
+    assert estado == 413, (estado, d)
+    assert isinstance(d, dict) and d.get("codigo") == "CAPTURA_DEMASIADO_GRANDE", d
+    assert doble.llamadas(ident) == 0
+
+
+def test_captura_de_1_mb_pasa_por_nginx(api, agente, url_proxy):
+    """Aviso de contexto (ADR-0018): el límite de cuerpo de NGINX para /v1/consultas/rostro es
+    de al menos 1 MB, más lo que agrega el multipart: una captura de exactamente 1 MB llega a la
+    API y tiene resultado."""
+    estado, d = _por_el_proxy(url_proxy, agente, jpeg_de_tamano(MAX_CAPTURA, banda="sin_coincidencia"))
+    assert estado == 200 and d.get("resultado") == "sin_coincidencia", (estado, d)
+
+
 def test_faltan_motivo_y_captura(api, agente):
     """§1 'Faltan el motivo y la captura': 422 MOTIVO_REQUERIDO (primero el motivo)."""
     r = consultar(api, agente, None, motivo=None)
