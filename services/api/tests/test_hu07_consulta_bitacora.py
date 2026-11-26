@@ -64,6 +64,7 @@ def test_lista_forma_orden_y_limite_por_defecto(s, sup):
     for reg in regs:
         assert set(reg) == CAMPOS_REGISTRO_API, set(reg) ^ CAMPOS_REGISTRO_API
         assert reg["es_sintetico"] is True
+        assert reg["score"] is None, f"v6: score siempre null en la API ({reg['tipo_evento']})"
     assert _orden(regs), "no está ordenado del más reciente al más antiguo"
     assert "identificad" not in r.texto.lower()
 
