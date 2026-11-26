@@ -551,6 +551,30 @@ def test_candidato_cifrada(api, agente):
     assert base64.b64encode(j)[8:60].decode().lower() not in texto, "el JPEG está en base64"
 
 
+def test_get_bitacora_sin_score(api, agente):
+    """CONTRATO-HU-07 v6 'Forma de un registro' y HU-05 P9: en GET /v1/bitacora la clave `score`
+    está siempre presente y siempre vale null, también en CONSULTA_ROSTRO; el score sigue
+    guardado en la tabla `bitacora`."""
+    from ayudas_hu03 import CAMPOS_REGISTRO_API
+    cids = []
+    for orden in ({"banda": "candidato", "candidatos": CANDIDATOS},
+                  {"banda": "no_concluyente", "score_max": 0.33}):
+        r = consultar(api, agente, jpeg_con_orden(**orden))
+        assert r.estado == 200, r
+        cids.append(r.json()["consulta_id"])
+    sup = api.token("supervisor1")
+    r = api.pedir("GET", "/v1/bitacora?tipo=CONSULTA_ROSTRO&usuario=agente1&limite=100", token=sup)
+    assert r.estado == 200, r
+    regs = {str(x["consulta_id"]): x for x in r.json()["registros"] if str(x["consulta_id"]) in cids}
+    assert set(regs) == set(cids), "GET /v1/bitacora no devuelve los CONSULTA_ROSTRO nuevos"
+    for cid, reg in regs.items():
+        assert set(reg) == CAMPOS_REGISTRO_API, set(reg) ^ CAMPOS_REGISTRO_API
+        assert reg["score"] is None, f"la API devuelve el score ({reg['score']})"
+        (fila,) = api.sql_json(f"select score from bitacora where consulta_id::text = '{cid}' "
+                               "and tipo_evento = 'CONSULTA_ROSTRO'")
+        assert fila["score"] is not None, "el score no quedó guardado en la tabla"
+
+
 def test_ningun_evento_lleva_la_imagen(api, agente):
     """§4 'Nada de la imagen en la bitácora': ningún evento de la consulta lleva la imagen ni su
     base64 (se busca el comienzo base64 del JPEG, `/9j/`, y la marca)."""
