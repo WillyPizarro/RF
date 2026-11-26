@@ -67,10 +67,14 @@ def valida(contrato: dict, ruta: str, metodo: str, estado: int, datos) -> list[s
 
 
 def salud_estable(espera: float = 120) -> dict:
-    """GET /salud hasta que deje de estar 'cargando'."""
+    """GET /salud hasta que deje de estar 'cargando'. Justo después de recrear o reiniciar el
+    contenedor, el proceso todavía no escucha (conexión rechazada): se espera, no es un error."""
     limite = time.monotonic() + espera
     while True:
         r = al_motor("GET", "/salud")
+        if r.estado is None and time.monotonic() < limite:
+            time.sleep(1)
+            continue
         assert r.estado == 200, r
         d = r.json()
         if d["estado"] != "cargando" or time.monotonic() > limite:

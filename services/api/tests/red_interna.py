@@ -162,6 +162,9 @@ class Sistema:
         cfg = self.compose("config", "--format", "json", env=self.env_base)
         assert cfg.returncode == 0, cfg.stderr[-1000:]
         esperado = json.loads(cfg.stdout)["services"]["api"].get("environment") or {}
+        # `compose config` escapa el `$` como `$$` (p. ej. el `$` final de PLACA_FORMATO_REGEX);
+        # en el contenedor llega un solo `$`.
+        esperado = {k: (v.replace("$$", "$") if isinstance(v, str) else v) for k, v in esperado.items()}
         claves = sorted(claves)
         r = self.compose("exec", "-T", "api", "python", "-c",
                          "import json,os,sys; print(json.dumps({k: os.environ.get(k) "
