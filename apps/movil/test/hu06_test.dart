@@ -80,6 +80,47 @@ Map<String, Object?> detalle(String rid, String cid, {int candidatos = 1}) => {
       'candidatos': [for (var i = 1; i <= candidatos; i++) {'orden': i}],
     };
 
+
+// --- Mecánica de búsqueda (M-3 del encargo: la prueba se apartó en su primera corrida) ---------
+// REV y VER arman textos con RichText y en varias piezas, y la vista de flutter_test es de 800×600:
+// se busca también en RichText, se compara el texto a la vista con los espacios normalizados y,
+// antes de tocar, se desplaza hasta el elemento.
+
+Finder tx(String s) => find.text(s, findRichText: true);
+Finder txc(String s) => find.textContaining(s, findRichText: true);
+
+/// Todo el texto a la vista en una línea (las piezas de una fila quedan separadas por un espacio).
+String plano(WidgetTester t) => arbol(t).replaceAll(RegExp(r'\s+'), ' ');
+
+Future<void> aLaVista(WidgetTester t, Finder f) async {
+  if (f.hitTestable().evaluate().isNotEmpty) return;
+  final desplazables = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down);
+  if (desplazables.evaluate().isNotEmpty) {
+    try {
+      await t.scrollUntilVisible(f, 150, scrollable: desplazables.last, maxScrolls: 40);
+    } on StateError {
+      // no está en ese desplazable: se intenta con ensureVisible
+    }
+  }
+  if (f.hitTestable().evaluate().isEmpty && f.evaluate().isNotEmpty) {
+    await t.ensureVisible(f.last);
+  }
+  await t.pump();
+}
+
+Future<void> tocarH(WidgetTester t, String texto) async {
+  final f = tx(texto);
+  await aLaVista(t, f);
+  expect(f.hitTestable(), findsWidgets, reason: 'texto tocable "$texto"');
+  await t.tap(f.hitTestable().last, warnIfMissed: false);
+  await t.pump();
+}
+
+Future<void> escribirH(WidgetTester t, String etiqueta, String texto) async {
+  await aLaVista(t, campo(etiqueta));
+  await escribir(t, etiqueta, texto);
+}
+
 void main() {
   late Entorno e;
 
@@ -89,7 +130,7 @@ void main() {
     prepararPlataforma(t);
     await montar(t, e);
     await ingresar(t, personas[rol]!.usuario, 'clave');
-    await esperarTexto(t, rol == 'agente' ? T.rolAgente : T.rolRevisor);
+    await esperar(t, tx(rol == 'agente' ? T.rolAgente : T.rolRevisor));
   }
 
   void sinPalabraProhibida(WidgetTester t) =>
@@ -118,10 +159,10 @@ void main() {
 
   Future<void> abrirRev02(WidgetTester t) async {
     await entrar(t, 'revisor');
-    await tocar(t, H.pendientes);
-    await esperar(t, find.textContaining(corto(cid1)));
-    await t.tap(find.textContaining(corto(cid1)).hitTestable().first, warnIfMissed: false);
-    await esperar(t, find.textContaining('Revisar ${corto(cid1)}'));
+    await tocarH(t, H.pendientes);
+    await esperar(t, txc(corto(cid1)));
+    await t.tap(txc(corto(cid1)).hitTestable().first, warnIfMissed: false);
+    await esperar(t, txc('Revisar ${corto(cid1)}'));
     await asentar(t);
   }
 
@@ -133,18 +174,18 @@ void main() {
     testWidgets('inicio del revisor: "Pendientes de revisión" habilitada y abre REV-01, sin badges', (t) async {
       colaRevisor();
       await entrar(t, 'revisor');
-      habilitado(t, H.pendientes);
+      esperaHabilitado(t, tx(H.pendientes), true);
       expect(find.byType(Badge), findsNothing);
-      await tocar(t, H.pendientes);
-      await esperar(t, find.textContaining(corto(cid1)));
+      await tocarH(t, H.pendientes);
+      await esperar(t, txc(corto(cid1)));
     });
 
     testWidgets('REV-01: tarjetas con ⏳, V-xxxx, dd/mm hh:mm, Usuario y Motivo, las más antiguas primero; sin score', (t) async {
       colaRevisor();
       await entrar(t, 'revisor');
-      await tocar(t, H.pendientes);
-      await esperar(t, find.textContaining(corto(cid2)));
-      final todo = arbol(t);
+      await tocarH(t, H.pendientes);
+      await esperar(t, txc(corto(cid2)));
+      final todo = plano(t);
       expect(todo, contains('⏳'));
       expect(todo, contains(ddmmhhmm('2026-11-26T14:10:00Z')));
       expect(todo, contains('Usuario: ${personas['agente']!.nombre}'));
@@ -158,18 +199,18 @@ void main() {
       e.servidor.sesionValida('revisor');
       e.servidor.rutas['GET /v1/revisiones'] = (_) => const Resp(200, {'revisiones': []});
       await entrar(t, 'revisor');
-      await tocar(t, H.pendientes);
-      await esperarTexto(t, H.vacia);
+      await tocarH(t, H.pendientes);
+      await esperar(t, tx(H.vacia));
     });
 
     testWidgets('REV-02: "Revisar V-xxxx", motivo, CAPTURA y REFERENCIA, tres opciones sin preselección; sin score', (t) async {
       colaRevisor();
       await abrirRev02(t);
       for (final x in [H.motivoConsulta, H.captura, H.referencia, H.decision, H.confirmar, H.descartar, H.noConcluyente, H.guardar]) {
-        expect(find.textContaining(x), findsWidgets, reason: 'REV-02: falta "$x"');
+        expect(txc(x), findsWidgets, reason: 'REV-02: falta "$x"');
       }
       expect(campo(H.motivoDecision), findsOneWidget);
-      expect(find.textContaining('Candidato ‹'), findsNothing, reason: 'con 1 candidato no hay "Candidato ‹ n de N ›"');
+      expect(txc('Candidato ‹'), findsNothing, reason: 'con 1 candidato no hay "Candidato ‹ n de N ›"');
       for (final r in find.byWidgetPredicate((w) => w is RadioGroup || w is Radio || w is ChoiceChip || w is SegmentedButton).evaluate()) {
         final w = r.widget;
         if (w is RadioGroup) expect(w.groupValue, isNull, reason: 'hay una opción preseleccionada');
@@ -183,45 +224,45 @@ void main() {
     testWidgets('REV-02 con 3 candidatos: "Candidato ‹ 1 de 3 ›" y pide la referencia de cada orden', (t) async {
       colaRevisor(candidatos: 3);
       await abrirRev02(t);
-      expect(find.textContaining('1 de 3'), findsWidgets);
+      expect(txc('1 de 3'), findsWidgets);
       expect(e.servidor.a('GET /v1/revisiones/r-1/referencia/1'), isNotEmpty);
     });
 
     testWidgets('REV-03: guardar sin opción y sin motivo → "Elija una decisión" y "Escriba el motivo de su decisión."; no se envía nada', (t) async {
       colaRevisor();
       await abrirRev02(t);
-      await tocar(t, H.guardar);
+      await tocarH(t, H.guardar);
       await asentar(t);
-      expect(find.textContaining(H.elija), findsWidgets);
-      expect(find.textContaining(H.escribaMotivo), findsWidgets);
+      expect(txc(H.elija), findsWidgets);
+      expect(txc(H.escribaMotivo), findsWidgets);
       expect(decisiones(), isEmpty);
     });
 
     testWidgets('REV-03: con opción y sin motivo → "Escriba el motivo de su decisión."; no se envía nada', (t) async {
       colaRevisor();
       await abrirRev02(t);
-      await tocar(t, H.descartar);
-      await tocar(t, H.guardar);
+      await tocarH(t, H.descartar);
+      await tocarH(t, H.guardar);
       await asentar(t);
-      expect(find.textContaining(H.escribaMotivo), findsWidgets);
-      expect(find.textContaining(H.elija), findsNothing);
+      expect(txc(H.escribaMotivo), findsWidgets);
+      expect(txc(H.elija), findsNothing);
       expect(decisiones(), isEmpty);
     });
 
     testWidgets('REV-04: "Descartar" con motivo → POST con decision y motivo; ✓, "Decisión registrada", "V-xxxx · Descartar · hh:mm", "Volver a pendientes" refresca', (t) async {
       colaRevisor();
       await abrirRev02(t);
-      await tocar(t, H.descartar);
-      await escribir(t, H.motivoDecision, 'La referencia no coincide con la captura');
-      await tocar(t, H.guardar);
-      await esperarTexto(t, H.registrada);
+      await tocarH(t, H.descartar);
+      await escribirH(t, H.motivoDecision, 'La referencia no coincide con la captura');
+      await tocarH(t, H.guardar);
+      await esperar(t, tx(H.registrada));
       final d = decisiones().single.cuerpoMapa;
       expect(d['decision'], 'descartar');
       expect(d['motivo'], 'La referencia no coincide con la captura');
-      expect(arbol(t), contains('✓'));
-      expect(arbol(t), contains('${corto(cid1)} · ${H.descartar} · ${hhmm('2026-11-26T15:20:00Z')}'));
+      expect(plano(t), contains('✓'));
+      expect(plano(t), contains('${corto(cid1)} · ${H.descartar} · ${hhmm('2026-11-26T15:20:00Z')}'));
       final antes = e.servidor.a('GET /v1/revisiones').length;
-      await tocar(t, H.volverPendientes);
+      await tocarH(t, H.volverPendientes);
       await esperarQue(t, () => e.servidor.a('GET /v1/revisiones').length > antes, razon: 'no refrescó la cola');
     });
 
@@ -229,14 +270,14 @@ void main() {
       testWidgets('REV-02 sin imagen ($estado): "No se pudo cargar la imagen; intente nuevamente", Reintentar y Volver; no se puede decidir', (t) async {
         colaRevisor(captura: (_) => estado == -1 ? red : errorApi(estado, estado == 410 ? 'CAPTURA_ELIMINADA' : 'SERVICIO_NO_DISPONIBLE', 'x'));
         await entrar(t, 'revisor');
-        await tocar(t, H.pendientes);
-        await esperar(t, find.textContaining(corto(cid1)));
-        await t.tap(find.textContaining(corto(cid1)).hitTestable().first, warnIfMissed: false);
-        await esperarTexto(t, H.sinImagen);
-        expect(find.text(T.reintentar), findsWidgets);
-        expect(find.text(T.volver), findsWidgets);
-        final guardar = find.text(H.guardar);
-        if (guardar.evaluate().isNotEmpty) deshabilitado(t, H.guardar);
+        await tocarH(t, H.pendientes);
+        await esperar(t, txc(corto(cid1)));
+        await t.tap(txc(corto(cid1)).hitTestable().first, warnIfMissed: false);
+        await esperar(t, tx(H.sinImagen));
+        expect(tx(T.reintentar), findsWidgets);
+        expect(tx(T.volver), findsWidgets);
+        final guardar = tx(H.guardar);
+        if (guardar.evaluate().isNotEmpty) esperaHabilitado(t, tx(H.guardar), false);
         expect(decisiones(), isEmpty);
       });
     }
@@ -244,13 +285,13 @@ void main() {
     testWidgets('409: "Esta revisión ya no está pendiente." y "Volver a pendientes" refresca la cola', (t) async {
       colaRevisor(decisionR: (_) => errorApi(409, 'REVISION_NO_PENDIENTE', 'x'));
       await abrirRev02(t);
-      await tocar(t, H.confirmar);
-      await escribir(t, H.motivoDecision, 'Coinciden los rasgos principales');
-      await tocar(t, H.guardar);
-      await esperarTexto(t, H.yaNo);
-      expect(find.text(H.registrada), findsNothing);
+      await tocarH(t, H.confirmar);
+      await escribirH(t, H.motivoDecision, 'Coinciden los rasgos principales');
+      await tocarH(t, H.guardar);
+      await esperar(t, tx(H.yaNo));
+      expect(tx(H.registrada), findsNothing);
       final antes = e.servidor.a('GET /v1/revisiones').length;
-      await tocar(t, H.volverPendientes);
+      await tocarH(t, H.volverPendientes);
       await esperarQue(t, () => e.servidor.a('GET /v1/revisiones').length > antes, razon: 'no refrescó la cola');
     });
 
@@ -263,10 +304,10 @@ void main() {
               _ => const Resp(200, {'otra': 'cosa'}),
             };
         await entrar(t, 'revisor');
-        await tocar(t, H.pendientes);
-        await esperarTexto(t, T.otroError);
-        expect(find.text(T.reintentar), findsWidgets);
-        expect(find.text(H.vacia), findsNothing, reason: 'un error no es una cola vacía');
+        await tocarH(t, H.pendientes);
+        await esperar(t, tx(T.otroError));
+        expect(tx(T.reintentar), findsWidgets);
+        expect(tx(H.vacia), findsNothing, reason: 'un error no es una cola vacía');
       });
     }
 
@@ -274,14 +315,14 @@ void main() {
       e.servidor.sesionValida('revisor');
       e.servidor.rutas['GET /v1/revisiones'] = (_) => errorApi(403, 'SIN_PERMISO', 'No tiene permiso para usar esta función');
       await entrar(t, 'revisor');
-      await tocar(t, H.pendientes);
-      await esperarTexto(t, T.sinPermiso);
+      await tocarH(t, H.pendientes);
+      await esperar(t, tx(T.sinPermiso));
     });
 
     testWidgets('imágenes solo en memoria: MemoryImage, nada en la caché de imágenes al salir de REV-02, sin claves nuevas', (t) async {
       colaRevisor();
-      final antes = Map.of(await e.almacen.leerTodo());
       await abrirRev02(t);
+      final antes = Map.of(await e.almacen.leerTodo()); // después del login (M-3)
       for (final el in find.byType(Image).evaluate()) {
         final img = el.widget as Image;
         expect(img.image, isA<MemoryImage>(), reason: 'imagen que no es de memoria: ${img.image.runtimeType}');
@@ -325,18 +366,18 @@ void main() {
     testWidgets('HOME-01: "Mis verificaciones" habilitada y abre VER-01, que pide /v1/consultas?tipo=rostro', (t) async {
       verificaciones(tres);
       await entrar(t, 'agente');
-      habilitado(t, H.misVerif);
-      await tocar(t, H.misVerif);
-      await esperar(t, find.textContaining(corto(cid1)));
+      esperaHabilitado(t, tx(H.misVerif), true);
+      await tocarH(t, H.misVerif);
+      await esperar(t, txc(corto(cid1)));
       expect(e.servidor.a('GET /v1/consultas').last.consulta['tipo'], 'rostro');
     });
 
     testWidgets('VER-01: "⏳ V-xxxx · Pendiente de revisión", "● V-xxxx · Revisada" y "⌛ V-xxxx · No concluyente — …"', (t) async {
       verificaciones(tres);
       await entrar(t, 'agente');
-      await tocar(t, H.misVerif);
-      await esperar(t, find.textContaining(corto(cid3)));
-      final todo = arbol(t);
+      await tocarH(t, H.misVerif);
+      await esperar(t, txc(corto(cid3)));
+      final todo = plano(t);
       expect(todo, contains('⏳ ${corto(cid1)} · ${H.pendRev}'));
       expect(todo, contains('● ${corto(cid2)} · ${H.revisada}'));
       expect(todo, contains('⌛ ${corto(cid3)} · ${H.vencidaFila}'));
@@ -347,23 +388,23 @@ void main() {
     testWidgets('VER-01 vacía: "No tiene verificaciones con posible coincidencia"', (t) async {
       verificaciones([]);
       await entrar(t, 'agente');
-      await tocar(t, H.misVerif);
-      await esperarTexto(t, H.verVacia);
+      await tocarH(t, H.misVerif);
+      await esperar(t, tx(H.verVacia));
     });
 
     Future<void> abrirVer02(WidgetTester t, String cid) async {
       await entrar(t, 'agente');
-      await tocar(t, H.misVerif);
-      await esperar(t, find.textContaining(corto(cid)));
-      await t.tap(find.textContaining(corto(cid)).hitTestable().first, warnIfMissed: false);
-      await esperar(t, find.textContaining(H.resultadoInicial));
+      await tocarH(t, H.misVerif);
+      await esperar(t, txc(corto(cid)));
+      await t.tap(txc(corto(cid)).hitTestable().first, warnIfMissed: false);
+      await esperar(t, txc(H.resultadoInicial));
       await asentar(t);
     }
 
     testWidgets('VER-02 pendiente: "V-xxxx · dd/mm hh:mm", resultado inicial y "Estado: Pendiente de revisión"', (t) async {
       verificaciones(tres);
       await abrirVer02(t, cid1);
-      final todo = arbol(t);
+      final todo = plano(t);
       expect(todo, contains('${corto(cid1)} · ${ddmmhhmm('2026-11-26T15:00:00Z')}'));
       expect(todo, contains('${H.resultadoInicial} ${H.posible}'));
       expect(todo, contains(H.estadoPend));
@@ -378,7 +419,7 @@ void main() {
       testWidgets('VER-02 revisada ($decision): "$texto" con la hora, sin el motivo del revisor', (t) async {
         verificaciones([fila(cid2, 'revisada', 'decidida', decision, '2026-11-26T14:00:00Z')]);
         await abrirVer02(t, cid2);
-        final todo = arbol(t);
+        final todo = plano(t);
         expect(todo, contains(texto));
         expect(todo, contains(hhmm('2026-11-26T15:20:00Z')));
         expect(todo, isNot(contains('Motivo de la decisión')));
@@ -389,7 +430,7 @@ void main() {
     testWidgets('VER-02 vencida: "No concluyente — verifique por otros medios" en lugar de la revisión', (t) async {
       verificaciones(tres);
       await abrirVer02(t, cid3);
-      final todo = arbol(t);
+      final todo = plano(t);
       expect(todo, contains(H.vencidaFila));
       expect(todo, isNot(contains('Revisión:')));
       expect(todo, isNot(contains(H.estadoPend)));
@@ -399,11 +440,11 @@ void main() {
       e.servidor.sesionValida('agente');
       e.servidor.rutas['GET /v1/consultas'] = (_) => red;
       await entrar(t, 'agente');
-      await tocar(t, H.misVerif);
-      await esperarTexto(t, T.otroError);
-      expect(find.text(T.reintentar), findsWidgets);
+      await tocarH(t, H.misVerif);
+      await esperar(t, tx(T.otroError));
+      expect(tx(T.reintentar), findsWidgets);
       for (final x in [H.pendRev, H.revisada, H.vencidaFila, H.verVacia]) {
-        expect(find.textContaining(x), findsNothing, reason: 'un error mostró "$x"');
+        expect(txc(x), findsNothing, reason: 'un error mostró "$x"');
       }
     });
   });
