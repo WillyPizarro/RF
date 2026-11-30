@@ -300,3 +300,14 @@ Todo va a `informes/TESTER-HU-05.md` como **dato**, nunca como tasa (ni FMR ni p
 3. Que en esa consola esté definida la variable de la clave, mirando **solo su largo** y nunca el valor (por ejemplo, `$env:CLAVE_USUARIOS_PRUEBA.Length`).
 
 **TESTER, solo lectura:** con lo que mande el DEV, me dices qué ve la prueba entre `ingresar` y la espera de "Verificar rostro", y si algo de `8db4d44` o de la ejecución con `--no-uninstall` (una sesión que queda viva entre corridas o una app ya abierta) cambia el arranque. Va como hipótesis, con la línea.
+
+### M-17 (2026-11-30): arbitraje de la M-16
+
+| Hallazgo | Desenlace |
+|---|---|
+| En la corrida del rojo, ningún `/v1/auth/login` llega a `proxy` ni a `api`: `adb reverse --list` estaba **vacío** (se perdió `tcp:8443`). Con el túnel repuesto, R1 sola vuelve a **VERDE** y el `proxy` registra `login 200` y `me 200` | **No se apartó nadie: es el entorno.** `8db4d44` y `c21467d` no tienen que ver |
+
+**Desde ahora, en el guion (TESTER) y en cada corrida (DEV):** el chequeo 0.10 suma `adb reverse --list`. Si falta `tcp:8443 tcp:8443`, se repone (paso 0.5) y se anota en el registro. Se mira **antes de cada corrida**, porque la desinstalación y la reinstalación pueden tirar el túnel.
+
+**DEV:** R8 (almacén) dos veces en limpio, por la M-14. Después, la corrida completa con `--no-uninstall` en este orden: R1, R2, R3, R5, R4, R6 (v1.8), R7, R7b, R8.a y R8.b, y las bandas. Los ROJOS, en el momento.
+**TESTER:** sumas `adb reverse --list` al 0.10 del guion.
