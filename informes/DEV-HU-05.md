@@ -68,7 +68,7 @@
   - ROS-03 muestra los rechazos del teléfono y del servidor, sin la foto.
   - ROS-04 a ROS-08 no muestran score ni datos del candidato, ni usan verde. Cualquier error da ROS-08.
   - ROS-09 cubre E6 y E7. Al volver de los ajustes, si la app sigue en memoria, vuelve a ROS-02 con el mismo motivo.
-- **Cámara:** igual que OCR-01. Cámara trasera, `ResolutionPreset.high`, JPEG. **La resolución real de `takePicture` en el S23 todavía no está medida:** se mide cuando el S23 esté conectado.
+- **Cámara:** igual que OCR-01. Cámara trasera, `ResolutionPreset.high`, JPEG. Resolución real en el S23: **1280 × 720** (ver "Recorte de la app").
 - **Calidad en el teléfono** (`CamaraRostroDispositivo` en `lib/bordes/dispositivo.dart`):
   - Usa ML Kit Face Detection con `enableClassification: true`, `enableLandmarks: false`, `enableContours: false`, `enableTracking: false` y modo `accurate`. **No uso landmarks:** el recorte sale de la caja del rostro, con un margen del 35 %.
   - Reglas: con 0 rostros, `sinRostro`; con más de 1, `variosRostros`. Un giro horizontal (Y) o una inclinación (Z) de más de 20° da `noDeFrente`. Si algún ojo tiene una probabilidad menor que 0,4, `ojosCerrados`. Un ancho menor que el 20 % de la foto da `rostroPequeno`.
@@ -82,8 +82,21 @@
 ### Cámara de prueba (decisión 17)
 
 - `CamaraRostroDispositivo.deCarpeta(carpeta)`. Antes de cada "Capturar": `camara.siguiente = "archivo.jpg"`. Copia el archivo a un temporal (el original no se toca), corre ML Kit y el recorte reales, y borra el temporal en el `finally`.
-- **Carpeta propuesta en el S23:** `/storage/emulated/0/Android/data/pe.prototipo.movilbuscador/files/rostros-prueba`. Es la carpeta externa propia de la app: queda fuera de `/data/data/<pkg>`, así que R8 no ve las fotos de prueba. Se carga con `adb push` desde `PRUEBAS_ROSTROS_DIR` y se borra con `adb shell rm -rf`. **Todavía no está verificada en el S23**, porque el teléfono no estaba conectado. Si Android 16 no deja escribir ahí con `adb`, la alternativa es `/data/local/tmp` más `run-as cp`.
+- **Carpeta propuesta en el S23:** `/storage/emulated/0/Android/data/pe.prototipo.movilbuscador/files/rostros-prueba`. Es la carpeta externa propia de la app: queda fuera de `/data/data/<pkg>`, así que R8 no ve las fotos de prueba. Se carga con `adb push` desde `PRUEBAS_ROSTROS_DIR` y se borra con `adb shell rm -rf`. **Verificada en el S23 (Android 16, 2026-11-30, M-7 F.1):** `adb shell mkdir -p` y `adb push` escriben sin error y la app lee el archivo con su usuario (`run-as … cat`). No hace falta la alternativa `/data/local/tmp`.
 - **Arranque desde `integration_test`:** como `lib/main.dart`, pasando `camaraRostro: CamaraRostroDispositivo.deCarpeta(ruta)`. Se corre con `flutter test integration_test/<archivo>.dart -d <serie> --dart-define=API_URL=https://localhost:8443` y `adb reverse tcp:8443 tcp:8443`. El permiso de cámara es el real (`pm grant` y `pm revoke`). Se lo pasé al TESTER por herdr.
+
+### Recorte de la app (M-8)
+
+Lo que hace el código hoy (`lib/bordes/dispositivo.dart`, `CamaraRostroDispositivo.capturarYEvaluar` y `_recortar`, commit `ade821d`), sin interpretar:
+
+- **Foto de entrada:** la de `takePicture()` de la cámara trasera, con `ResolutionPreset.high`. **Resolución real medida en el S23** (SM-S918B, Android 16, 2026-11-30, `dumpsys media.camera` con el visor de ROS-02 y de OCR-01 abierto, sin capturar): cámara 0, stream JPEG (`BLOB`, 0x21) de **1280 × 720**, con vista previa y YUV del mismo tamaño. Con el teléfono en vertical, la foto derecha (después del EXIF) queda de **720 × 1280**; esa orientación sale de la rotación del EXIF y no la medí con una foto real.
+- **Detector:** ML Kit Face Detection, variante empaquetada, modo `accurate`, con clasificación y sin landmarks, contornos ni seguimiento. Corre sobre la **foto completa** (`InputImage.fromFilePath`). Se usa la **`boundingBox`** de la única cara (con 0 o más de 1 no hay recorte). El código toma las coordenadas de la caja como las de la imagen derecha y aplica el EXIF antes de recortar (`img.bakeOrientation`).
+- **Antes del recorte:** si el ancho de la caja es menor que **0,2 × el ancho de la foto derecha**, es `rostroPequeno` y no hay recorte (`ROSTRO_ANCHO_MIN`). Con 720 de ancho, el mínimo es 144 px. Los otros rechazos (giro o inclinación de más de 20°, un ojo con probabilidad menor que 0,4) van antes.
+- **Margen:** `margen = 0,35 × max(ancho de la caja, alto de la caja)`, en píxeles. Se suma **el mismo valor a cada uno de los 4 lados**: `x0 = x − margen`, `y0 = y − margen`, `x1 = x + ancho + margen`, `y1 = y + alto + margen`.
+- **Bordes de la foto:** el rectángulo se **corta** al borde (`x0`, `y0` a 0 como mínimo con `floor`; `x1`, `y1` al ancho y al alto como máximo con `ceil`). No se rellena ni se corre la caja: cerca del borde, el recorte queda más chico y deja de estar centrado en la cara.
+- **Tamaño final:** si el lado mayor del recorte pasa de **720 px**, se reduce para que ese lado mida 720, con la misma proporción (`copyResize`, interpolación `average`). Si no pasa de 720, queda igual (nunca se agranda).
+- **JPEG:** `encodeJpg` con calidad **90**; si pasa de **1.048.576 bytes**, se baja de 10 en 10 hasta **50**. Si con 50 todavía no cabe, es un error (ROS-08), nunca un resultado. El código no hace nada explícito con el EXIF de la salida: **NO VERIFICADO** si el JPEG final lleva EXIF.
+- **Librería:** `image` 4.12.0 (`decodeJpg`, `bakeOrientation`, `copyCrop`, `copyResize`, `encodeJpg`), en otro isolate. La foto original se borra en el `finally`.
 
 ## 5. Variante empaquetada de ML Kit (CONTRATO-HU-05 v1.4 §5)
 
