@@ -6,7 +6,8 @@ personas: no es una tasa de error ni vale fuera de esta demo.
 
 Entradas (todo fuera del repositorio; las fotos ya pasaron por procesar_fotos_consentidas.py):
   --fotos A dia1 <carpeta>   recortes de prueba de A del día 1 (se repite por persona y día)
-  --prefijo A=P1_            opcional: con carpetas por día que mezclan a las 2 personas, toma solo las de A
+  --prefijo A=_P1_           opcional: con carpetas por día que mezclan a las 2 personas, toma solo los archivos
+                             de A (los que contienen ese texto, por ejemplo D1_P1_01.jpg)
   --codigo A=SIM-P-00NN      el código de galería de A en SIM_FOTOS_ORIGEN. La relación código ↔ persona la
                              custodia el humano: se pasa al correr y no se escribe en el repositorio
   --galeria                  SIM_FOTOS_ORIGEN (las 18 de SFHQ y las 2 reales)
@@ -62,7 +63,7 @@ def main() -> int:
     ap.add_argument("--fotos", nargs=3, action="append", metavar=("PERSONA", "DIA", "CARPETA"), required=True)
     ap.add_argument("--codigo", action="append", required=True, help="A=SIM-P-00NN (no se guarda)")
     ap.add_argument("--prefijo", action="append", default=[],
-                    help="A=P1_: de cada carpeta de A se toman solo los archivos que empiezan así (carpetas por día)")
+                    help="A=_P1_: de cada carpeta de A se toman solo los archivos cuyo nombre contiene ese texto (carpetas por día)")
     ap.add_argument("--galeria", type=Path, required=True)
     ap.add_argument("--sanidad-sfhq", type=Path, required=True)
     ap.add_argument("--modelos", type=Path, required=True)
@@ -98,7 +99,7 @@ def main() -> int:
     falsos_motor: list[str] = []
     sin_persona: dict[str, list[float]] = {p: [] for p in personas}
     for per, dia, carpeta in a.fotos:
-        for f in sorted(Path(carpeta).glob(prefijo.get(per, "") + "*.jpg")):
+        for f in sorted(Path(carpeta).glob("*" + prefijo.get(per, "") + "*.jpg")):
             datos = f.read_bytes()
             q = cad.embedding(cv2.imdecode(np.frombuffer(datos, np.uint8), cv2.IMREAD_COLOR))
             m = motor(datos)
