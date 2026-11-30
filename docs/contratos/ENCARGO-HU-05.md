@@ -288,3 +288,15 @@ Documento: `docs/arch/evaluaciones/HU-05-impostores-sfhq.md`, que se lee con `gi
 
 Todo va a `informes/TESTER-HU-05.md` como **dato**, nunca como tasa (ni FMR ni porcentaje del sistema), con el encabezado de "NO CALIBRADOS" del plan. No se guarda ninguna imagen en el repositorio. Me avisas con `ESTADO TESTER`, y yo se lo paso al ARCH y al humano por el PM.
 **Las fotos de las 2 personas:** el piloto, cuando el humano lo deje en `consentidas\`. Te aviso yo.
+
+### M-16 (2026-11-30): R1 y R8 no llegan al caso después del login ("0 widgets 'Verificar rostro'"). Diagnóstico (vuelta 1)
+
+**Recibido:** la corrección de R8 (`c21467d`, solo `lib/sesion/controlador_sesion.dart`). El DEV reproduce el rojo con el código anterior y lo ve resuelto con el nuevo, fuera del teléfono. El APK nuevo es `d769b9af…79d5`; el `a2b9c8e7…` queda reemplazado. **R8 en el S23 sigue pendiente**: todavía no es verde.
+**El rojo nuevo:** R1 (verde en `3f0a5b4`) y R8 fallan **antes** del caso, en `entrarComoAgente`, también con el controlador anterior. Entre el verde y el rojo cambiaron: `8db4d44` (el envoltorio `conAgente`, que no cambia cómo se ingresa), `66c0777` (las fotos), `--no-uninstall` y el orden de instalación. No hay evidencia para arbitrar, así que **nadie cambia código ni pruebas**.
+
+**DEV, solo datos y sin ninguna clave a la vista:**
+1. En una corrida de R1 sola: los logs de `api` y de `proxy` de esos minutos, **solo** las líneas de `/v1/auth/login` y `/v1/me` con su código HTTP. Si el login no llega, o llega con `401` o con `200`, se separan tres causas distintas.
+2. Cómo instalaste y en qué orden en esa corrida: APK `d769…` sí o no, `--no-uninstall` sí o no, y si había una sesión anterior en la app.
+3. Que en esa consola esté definida la variable de la clave, mirando **solo su largo** y nunca el valor (por ejemplo, `$env:CLAVE_USUARIOS_PRUEBA.Length`).
+
+**TESTER, solo lectura:** con lo que mande el DEV, me dices qué ve la prueba entre `ingresar` y la espera de "Verificar rostro", y si algo de `8db4d44` o de la ejecución con `--no-uninstall` (una sesión que queda viva entre corridas o una app ya abierta) cambia el arranque. Va como hipótesis, con la línea.
