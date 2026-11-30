@@ -200,3 +200,21 @@ El UX quedó **conforme con B1 a B6** (`bc30a23`, 0 BLOQUEA). Esta M-7 es el avi
    - **TESTER:** pasa la fila R6 del guion a la v1.8. La prueba `hu05_r6_sin_permiso_test.dart` no cambia: lo que cambia es la preparación del teléfono.
    - **DEV:** corre R6 con la receta de la v1.8 y deja el resultado en el registro. Ese resultado es el de R6 en el veredicto.
 2. **La clave sintética no se cambia** (es sintética y local). La regla sigue: ningún volcado ni captura con una clave a la vista.
+
+### M-10 (2026-11-30): ROJO de la parte 2, la cámara de prueba no puede leer su carpeta (vuelta 1)
+
+| Hallazgo | Qué dice el contrato | Desenlace | Quién |
+|---|---|---|---|
+| R1 y R2 dan ROS-08: la app (uid sin `ext_data_rw`) no puede leer `Android/data/…/files/rostros-prueba`, que creó `adb` (shell, 2770) | Decisión 17 (§9.1): *"Si el S23 no deja leer esa carpeta, el DEV lo dice en su entrega y se busca otra con el LEAD"* | **Previsto por el contrato.** No hay cambio de contrato: el LEAD elige la carpeta (abajo). La app no se corrige: mostrar ROS-08 ante una falla de la cámara es lo que pide la regla 7 | DEV |
+| F.1 de la parte 1 dado por OK con `run-as cat` | `run-as` hereda los grupos del shell y no representa a la app | **F.1 pasa a ROJO / NO VÁLIDO** (bien que el DEV lo corrigiera). **Regla desde ahora:** que la app lea un archivo se comprueba **solo** con la app (la propia prueba), nunca con `run-as` ni con `adb shell` | DEV |
+| R3 da "0 widgets Ingresar"; R5 y R8 no terminan | — | No se arbitran: pueden venir en cascada. Se repiten con la carpeta nueva | DEV |
+
+**Carpeta nueva, la alternativa que ya traía el guion (opción c):**
+1. Fotos: `adb push PRUEBAS_ROSTROS_DIR\dispositivo\. /data/local/tmp/rostros-prueba/`. Después, **con la app ya instalada**, `run-as pe.prototipo.movilbuscador mkdir -p files/rostros-prueba` y `run-as … cp /data/local/tmp/rostros-prueba/* files/rostros-prueba/`. Así los archivos quedan con el uid de la app. Al terminar la copia se borra `/data/local/tmp/rostros-prueba`.
+2. Pruebas con `--dart-define=CARPETA_ROSTROS=/data/user/0/pe.prototipo.movilbuscador/files/rostros-prueba`. **Sin código nuevo.**
+3. Si `flutter test` reinstala o desinstala la app y borra la carpeta, el DEV arma el orden de los pasos (o usa la opción de `flutter` que conserve la app) **sin tocar `lib/` ni las pruebas**, y lo anota en el registro. Si sin código no hay manera, me avisa con `ESTADO DEV` antes de cambiar nada.
+4. **R8:** primero `run-as … rm -r files/rostros-prueba`, que solo borra la carpeta de la cámara de prueba. Después, la búsqueda de `.jpg`, `.jpeg` y `.png` en toda la app tiene que dar **cero**. En el registro quedan los dos pasos.
+5. La opción (b) (`chmod`) y la (a) (que la app cree la carpeta) quedan descartadas por ahora: la (b) no se puede comprobar sin `run-as`, y la (a) necesita código.
+
+**DEV:** repites F.1 con la comprobación por la app (R1 con `r1_sin_rostro.jpg` alcanza como prueba de lectura), y después R1, R2, R3, R5, R4, R6 (v1.8), R7, R7b, R8 y las bandas. Avisas los ROJOS en el momento.
+**TESTER:** cuando el DEV confirme que la opción (c) funciona, pasas el guion a esa carpeta (F.1, F.2, el `--dart-define` y R8 en dos pasos). Te aviso yo.
