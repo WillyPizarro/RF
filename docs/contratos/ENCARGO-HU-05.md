@@ -317,3 +317,20 @@ Todo va a `informes/TESTER-HU-05.md` como **dato**, nunca como tasa (ni FMR ni p
 Se lee con `git show e0bcfac:docs/arch/evaluaciones/HU-05-impostores-sfhq.md`, sección "Revisión 2026-11-30". No cambia el contrato ni los umbrales: es una medición que se agrega.
 
 **TESTER:** el script y el informe de la sanidad (M-4, punto 5) suman **A contra cada una de las 18 caras SFHQ de la galería y B contra cada una, comparación por comparación** (no solo el máximo), con el recorte alineado al de la app. Se reportan junto al dato de SFHQ contra SFHQ (~4 % de las comparaciones sueltas en 0,363 o más, M-15), para compararlos. Va **como dato, sin conclusión**: si queda muy por debajo o parecido lo lee el ARCH, y con lo parecido vuelve al humano junto con los genuinos. Sigue corriendo **solo con mi aviso**, cuando estén las fotos de los dos días.
+
+### M-19 (2026-11-30): la corrida completa y R6, mismo desacuerdo que la M-13 (b) (vuelta 2)
+
+**VERDES en el S23** (`0ebbbe7`, `--no-uninstall`): `hu05_rostro_test` completo, 5/5 (R1; R2 con ROS-05, ROS-06 y ROS-07 reales; R3; R5; R8 almacén), R.L en 0 y R4 (motor detenido; el motor vuelve *healthy* con la misma galería y el mismo umbral).
+
+| Hallazgo | Qué dice el contrato | Desenlace | Corrige |
+|---|---|---|---|
+| R6 (v1.8) no encuentra "Ingresar": R4 (`hu05_r4_motor_caido_test.dart:15`) termina sin "Salir", y con `--no-uninstall` la app retoma la sesión | CONTRATO-MIGRACION-FLUTTER §1.2 (la sesión se retoma) | **Se apartó la prueba**: es el **mismo desacuerdo** de la M-13 (b), y esta es la **vuelta 2**. Si vuelve a pasar, se lo escalo al humano | TESTER |
+| Opción (b) del DEV: `pm clear` antes de R6 | §9.1 R8: el disco real después de R1 a R7 | **Descartada**: borra el disco que R8.b tiene que revisar | — |
+
+**TESTER, la corrección completa y esta vez en todos los archivos de `integration_test/`, no solo en uno.** Todo caso que entra (`entrarComoAgente` o `ingresar`):
+1. **Al empezar**, llama a `salirSiHaySesion`, por si un archivo anterior dejó una sesión.
+2. **Al terminar**, también si falla, sale de la sesión: el envoltorio `conAgente` o `try/finally`.
+
+Vale para R4, R6, R7 (los dos casos), R7b y lo que venga. Es mecánica: **no cambia ningún texto ni ninguna aserción del contrato** (comprobable con `git diff -w`). Corres `flutter analyze` y avisas con `ESTADO TESTER`.
+
+**DEV, después:** en la **misma instalación**, sin reinstalar y sin `pm clear`, con la app actualizada por `flutter test --no-uninstall`: R6 (v1.8), R7, R7b (avisas al TESTER antes de recrear `api`), R8.a y R8.b, y las bandas. R4 ya es verde y no se repite. Si `flutter test` reinstala la app y se pierde el disco, R8 vuelve a empezar con R1 a R7 sobre una instalación nueva.
