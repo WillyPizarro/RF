@@ -373,3 +373,15 @@ El humano dejó **6 fotos del piloto** en `C:\Willy\Trabajo\MININTER\pruebas-ros
 **DEV, después de la entrega del TESTER:** R7, R7b (con `api` en retención corta, avisando al TESTER, y de vuelta en `infra/.env` **siempre**), R8.a, R8.b y las bandas, en la misma instalación.
 
 **Piloto (TESTER, `66dced6`):** 6 de 6 pasan, sin EXIF. P1-P1 da de 0,946 a 0,974, P2-P2 de 0,954 a 0,968 y P1-P2 de 0,068 a 0,109: el recorte sirve. Hay problemas de toma: las fotos salieron en 4:3 y la app saca 16:9, el rostro ocupa del 47 al 53 % del ancho cuando el instructivo pide del 25 al 33 %, P2 queda recortada al borde y su nitidez es la mitad. La recomendación del TESTER va al humano por el PM. La caja de YuNet frente a la de ML Kit sigue NO VERIFICADA.
+
+**M-22, adenda (2026-11-30): decisiones del humano sobre el piloto.**
+1. Se aprueban los ajustes del TESTER, con un **mini piloto antes del día 1**:
+   - la cámara del S23 en 9:16 vertical;
+   - más o menos el doble de distancia (el rostro en 1/4 a 1/3 del ancho);
+   - para P2, revisar el foco o sumar luz de frente;
+   - de 2 a 3 fotos por persona en `consentidas\`, por USB. Te aviso cuando estén.
+
+   El PM actualiza el instructivo.
+2. **Fechas:** día 1 el lunes 1-dic y día 2 el miércoles 3-dic. El humano avisa si se adelantan.
+
+**TESTER:** con el mini piloto, el mismo procesado y la misma medición de la M-21, en una subcarpeta aparte (por ejemplo, `consentidas\minipiloto-procesadas\`). Lo que más importa es que el rostro quede en 1/4 a 1/3 del ancho, que el recorte no llegue al borde, la nitidez de P2 y la proporción 16:9. Me avisas con `ESTADO TESTER` y me dices si los días 1 y 2 pueden ir con ese ajuste.
