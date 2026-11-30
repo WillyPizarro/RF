@@ -444,3 +444,10 @@ El **día 1 es el lunes 1-dic**, con la cámara en 9:16, la misma luz y **la dis
 **Pendiente de borrar (con acta, cuando corresponda):** el mini piloto y los controles en `consentidas\` (después del día 2), y las fotos de los días 1 y 2 y la galería de P1/P2 al cierre del proyecto, según el instructivo.
 
 **Decisión del humano (2026-11-30):** el acta formal de borrado se arma **al cierre**, sobre la plantilla OSIGP **FR-10** (Acta de Conformidad), y la hace el PM con todos los borrados juntos. Las fuentes son esta sección y `informes/TESTER-HU-05.md`, "Registro de borrado". **Las dos se siguen llenando** con cada borrado: fecha y hora, quién, qué (nombres y cantidades), método, verificación y fuente.
+
+### M-26 (2026-11-30): medición adelantada del día 1 contra las 18 SFHQ (aprobada por el humano; **no** es la sanidad)
+
+**TESTER:** las **22 fotos válidas del día 1** (`dia1-procesadas\`: 12 de P1 y 10 de P2) contra **cada una de las 18 caras SFHQ** de la galería (`g-4b11b1f52ea7e2b7`), comparación por comparación, como pidió el ARCH (M-18, `e0bcfac`). Usas la misma cadena validada de la M-15 (en la PC; motor real solo para validar los máximos, si está arriba).
+- **P1 y P2 por separado:** el porcentaje de comparaciones sueltas en 0,363 o más y en la banda (0,28 a 0,363), el **máximo por búsqueda** (cada foto contra las 18) y cuántas búsquedas darían candidato, no concluyente o sin coincidencia. Al lado, el dato de SFHQ contra SFHQ de la M-15 (41/1080, 51/1260 y 7/153).
+- **Solo números y P1/P2.** Encabezado NO CALIBRADOS. Sin conclusión, sin FMR y sin tocar umbrales. Va al informe en su propia sección ("Día 1 contra SFHQ") y **no** reemplaza a la sanidad del día 2.
+- Me avisas con `ESTADO TESTER`.
