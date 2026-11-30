@@ -429,3 +429,6 @@ El **día 1 es el lunes 1-dic**, con la cámara en 9:16, la misma luz y **la dis
 **Ruta crítica:** el día 2 el 3-dic → la sanidad esa misma noche → el ARCH el 4-dic a la mañana. Si el día 2 se atrasa, se lo aviso al PM ese mismo día.
 
 **M-25, adenda (2026-11-30): el día 1 se adelanta a HOY, domingo 30-nov** (pedido del humano vía PM). La foto de control y el día 1 van hoy. **La foto de galería tipo ficha de P1 y P2 va el lunes 1-dic**: la carga de SIM-P-0019 y SIM-P-0020 y la galería de 20 pasan a ese día. **El día 2 va el martes 2-dic** (recomendación del LEAD: es otro día y da un día de margen; si el humano prefiere, sigue el 3-dic). Con el 2-dic: la sanidad el 2-dic a la noche, el ARCH el 3-dic y la decisión de los umbrales el 3 o el 4-dic. La sesión del bloque sigue el viernes 5-dic.
+**Confirmado por el humano vía PM (2026-11-30):**
+- **Fechas:** día 1 hoy, 30-nov; galería tipo ficha el lunes 1-dic; día 2 el martes 2-dic; sanidad el 2-dic a la noche; ARCH el 3-dic; umbrales el 4-dic; sesión del bloque el viernes 5-dic.
+- **Nombres:** `P1_C1` y `P2_C1` para el control; `D1_P1_01` a `D1_P1_12` y `D1_P2_01` a `D1_P2_12` para el día 1.
