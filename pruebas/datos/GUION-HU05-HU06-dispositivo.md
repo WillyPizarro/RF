@@ -120,6 +120,21 @@ Comando base, desde `apps/movil` (la clave sale del entorno, no se escribe):
 | H9.4 | Copiar la cola (como H7.1), forzar el job (`run -f`), esperar 2 min y copiarla otra vez | La cola **sigue con eventos pendientes** después del `run -f`: no hubo salida a Internet. Si se vació sin red, se avisa al LEAD (anomalía) | |
 | H9.5 | El humano desactiva el modo avión | Red de vuelta | |
 
+### H10 · K2: capturas en vivo de P1 y P2 (M-28, aprobado por el humano; unos 15 a 20 min)
+
+En el **S23**, con P1 y P2 **presentes** y en la galería (`SIM-P-0019` y `SIM-P-0020`, cargadas el 1-dic). Prueba el **flujo** con personas reales, no los umbrales: **un genuino en la banda no es una falla** del contrato ni un dato para el umbral. **Sin imágenes:** no se toma ninguna captura de pantalla con rostro, y las capturas se borran como siempre (ADR-0008).
+
+| Paso | Comando o acción | Esperado | Resultado |
+|---|---|---|---|
+| H10.0 | (DEV, preparado el 4-dic) Dónde está el score de cada consulta en la base y con qué consulta de **solo lectura** se ve (`SELECT` sobre la fila de `consulta`, con el `score_max` o el campo que guarde el score, y la banda, sin ninguna columna de imagen ni de captura). Anotado en el registro | Consulta anotada | |
+| H10.1 | Antes de empezar: anotar la hora del servidor (`curl.exe -k -s -D - https://localhost:8443/v1/salud`, cabecera `Date`) para acotar las consultas | Hora anotada | |
+| H10.2 | El humano, como `agente1` y con el motivo "Operativo", captura en vivo a **P1** unas **5 veces** (ROS-02 → "Capturar"), volviendo con "Nueva verificación" o "Repetir captura" | Cada captura termina en ROS-03, ROS-05, ROS-06 o ROS-07. **Ninguna en ROS-08** (si aparece, `ROJO` y se avisa al LEAD) | |
+| H10.3 | Lo mismo con **P2**, unas **5 veces** | Igual que H10.2 | |
+| H10.4 | (DEV) Con la consulta de H10.0, desde la hora de H10.1: por cada consulta de `agente1`, **solo** el número de orden, la persona (P1 o P2, según el orden en que se capturó), el `score_max` y la banda (o el rechazo de ROS-03). Ningún identificador más, ningún dato de imagen | En el registro, una fila por captura: `P1 · 0,xxxx · candidato`, `P2 · 0,xxxx · no_concluyente`, etc. | |
+| H10.5 | Las capturas que dieron candidato dejan una revisión **pendiente**, que vence sola (24 h). **No se decide nada por la API** ni desde la app para estas | Anotado cuántas quedaron pendientes | |
+
+Lo que salga de H10 va al informe del TESTER **como dato del flujo** (cuántas en cada banda por persona), **NO CALIBRADO**, sin conclusión sobre los umbrales.
+
 ## (e) Limpieza (siempre, aunque algo salga `ROJO`)
 
 | Paso | Comando o acción | Esperado | Resultado |
