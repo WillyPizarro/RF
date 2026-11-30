@@ -464,3 +464,11 @@ El **día 1 es el lunes 1-dic**, con la cámara en 9:16, la misma luz y **la dis
 3. `ESTADO TESTER`.
 
 **Para el ARCH (no lo decido yo):** la resolución de la cámara de la app (1280 × 720) y el recorte se midieron en el **S23**. El procesado de las fotos imita la app del S23 sobre fotos del S26 Ultra (4000 × 2252). La app en el S26 Ultra queda **NO VERIFICADA**. Los umbrales no se tocan.
+
+### M-28 (2026-11-30): K2 en la sesión del bloque y la propuesta de K3 en el S26 Ultra (entrega del ARCH `f83956d`)
+
+**K2, aprobado por el humano:** en la sesión del bloque del 5-dic, en el **S23**, unas **5 capturas por la app de P1 y otras 5 de P2**, que estarán presentes (15 a 20 min). Se anotan solo el `score_max` y la banda de cada una, **sin imágenes**. Las capturas se borran como siempre (ADR-0008). **Un genuino en la banda no es una falla del contrato ni un dato para el umbral**: el bloque prueba el flujo.
+- **TESTER:** suma **H10 · K2** al guion del bloque. El `score_max` no lo ve el agente ni el supervisor (HU-05 §6, HU-07 v7), así que el DEV lo lee de la base, **solo lectura**: la fila de cada `consulta` (el `score_max` o el campo que guarde el score, y la banda), sin ningún dato de imagen. P1 y P2 tienen que estar en la galería (SIM-P-0019 y SIM-P-0020, cargadas el 1-dic). Cada captura que dé candidato deja una revisión pendiente que vence sola: no se decide nada por la API.
+- **DEV:** en la preparación del 4-dic confirmas **dónde** está el score de cada consulta en la base y con qué consulta de solo lectura se ve, y lo anotas en el registro.
+
+**K3 en el S26 Ultra:** aprobado por el humano para después del 5-dic y antes de la demo al MININTER. La fecha y un punto técnico van al humano, abajo. Sin K3, los umbrales no se usan frente al MININTER.
