@@ -148,3 +148,19 @@ Contrato vigente: CONTRATO-HU-05 **v1.6** y HU-06 **v1.2**. Están **propuestas*
 > Uso de ML Kit (Google) en la app. Para leer la placa y revisar la calidad de la foto del rostro, la app usa ML Kit, una herramienta de Google que funciona en este teléfono. ML Kit no envía a Google las fotos, las placas ni los datos del rostro. Sí le envía datos técnicos del teléfono y de uso, y un código de esta instalación, a servidores fuera del Perú. Puede volver a leer esta explicación en la app con el botón "i", a la izquierda de "Capturar". Recibí esta información: Nombre · Firma · Fecha
 
 4. Commit `[DEV]` con pathspec. Avisas en tu ENTREGA DEV.
+
+### M-7 (2026-11-30): APK y sesión corta por adb (DEV); pendientes del UX en el guion (TESTER)
+
+El UX quedó **conforme con B1 a B6** (`bc30a23`, 0 BLOQUEA). Esta M-7 es el aviso de la M-5, puntos 3 y 4.
+
+**DEV:**
+1. **Primero, la guía** (`a777edd`, lo que dejaste a mi criterio): corriges los dos datos viejos de `GUIA-PROBADORES.md`.
+   - (a) La sección 7: "Verificar rostro", "Revisión" y "Mis verificaciones" ya vienen en esta versión (bloque HU-05 + HU-06).
+   - (b) La sección 8, "Qué no verificó el equipo": la sesión 1 de DESPLIEGUE-01 ya capturó el tráfico, niveles 1 y 2. Solo se vio `firebaselogging`, sin imagen ni placa (veredicto parcial `bece61c`). Va solo ese hecho, sin agregar nada más.
+   - Commit `[DEV]`. Así el APK y la guía salen del mismo commit.
+2. **Un solo APK** de depuración, más el de release si la sesión lo pide, desde ese commit. Van en `C:\Willy\Trabajo\MININTER\Movil_Buscador_apk\HU-05\`, con `SHA256SUMS`.
+3. **Sesión corta, parte 1, sin las fotos del TESTER:** del guion, 0, H0, la escritura en la carpeta de la cámara de prueba (F.1 con un archivo cualquiera que no sea un rostro, y se borra después), la resolución real de la cámara y R6. Antes de recrear `api` o `motor`, avisas al TESTER.
+4. **Parte 2:** F.1 y F.2 con `dispositivo\`, R1 a R5, R7, R7b, R8 y las bandas con el motor real y la galería del TESTER. Arranca **solo con mi aviso**, cuando el TESTER tenga listos los puntos 1 a 4 de la M-4.
+5. Un `ROJO` me lo avisas en el momento y no se arregla en la sesión. Si hay que tocar el teléfono, me avisas.
+
+**TESTER:** en el guion, H6 suma lo que el UX dejó para la S23: la precisión 5 (con TalkBack, el foco va al título al abrir y vuelve al ⓘ al cerrar), la precisión 6 (el tooltip al dejar presionado el ⓘ) y que los símbolos ✕ ◉ 📷 se vean bien. Si ya cubres alguno en `flutter_test`, lo anotas y no se repite.
