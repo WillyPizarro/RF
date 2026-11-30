@@ -225,7 +225,7 @@ Contra la base real, en el contenedor `api`, con el motor simulado solo para cre
 
 ### Sesión corta en el S23 (SM-S918B, Android 16)
 
-Registro completo fuera del repositorio: `Movil_Buscador_capturas\HU05-HU06esultados-sesion.md`.
+Registro completo fuera del repositorio: `Movil_Buscador_capturas\HU05-HU06\resultados-sesion.md`.
 
 | Paso | Resultado |
 |---|---|
