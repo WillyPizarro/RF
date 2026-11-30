@@ -1,0 +1,90 @@
+# Informe TESTER — HU-05 (y HU-06 en el mismo bloque)
+
+**Contrato:** CONTRATO-HU-05 v1.7 y CONTRATO-HU-06 v1.2 (con CONTRATO-HU-04 v9 para OCR-01). **Encargo:** `docs/contratos/ENCARGO-HU-05.md`, M-4, M-5 y M-7. **Rama:** `hu-05`, worktree `Movil_Buscador-hu05`.
+
+> Informe en construcción. Esta versión cubre la **M-4, puntos 1 a 4** (rostros de prueba y procesado). Las corridas anteriores (§7 JPEG, API, motor y HU-06) están en los mensajes de commit del TESTER y se pasan acá en la entrega del bloque.
+
+## M-4 · Rostros de prueba (2026-11-30)
+
+**Origen y licencia:** todos los rostros sintéticos salen de **SFHQ parte 1**, licencia **CC0**, verificada por el humano en la página de Kaggle el 2026-11-26. No se usó ninguna otra parte de SFHQ. Ninguna imagen está en el repositorio, en un chat ni en un correo. En este informe van **solo nombres de archivo**.
+
+**Cómo se generaron:** `pruebas/datos/preparar_rostros_sfhq.py`, con selección determinista (semilla `20261130`). Cada cara elegida tiene exactamente 1 rostro según YuNet (`face_detection_yunet_2026may.onnx`, score ≥ 0,9) y los ojos abiertos según sus landmarks (EAR ≥ 0,2), salvo la de ojos cerrados. Los archivos se reescriben como JPEG nuevos, sin EXIF. El manifiesto completo, con el set, el archivo, el origen y la licencia, está fuera del repositorio en `PRUEBAS_ROSTROS_DIR\MANIFIESTO-SFHQ.csv`. Los modelos para la PC (YuNet y SFace de `opencv_zoo`) están en `PRUEBAS_ROSTROS_DIR\modelos\`.
+
+| Set | Dónde | Cantidad |
+|---|---|---|
+| Cámara de prueba (§9.1) | `PRUEBAS_ROSTROS_DIR\dispositivo\` | 8 archivos (sin `r2_no_concluyente.jpg`, que es opcional) |
+| Galería de la demo | `SIM_FOTOS_ORIGEN` (`C:\Willy\Trabajo\MININTER\hu08-fotos-origen`, el valor de `infra/.env` de `-hu05`) | 18 personas de SFHQ, `SIM-P-0001__1.jpg` a `SIM-P-0018__1.jpg`. **`SIM-P-0019` y `SIM-P-0020` quedan reservados para las 2 personas reales.** La relación entre esos códigos y las personas la custodia el humano y no se escribe acá |
+| Sanidad | `PRUEBAS_ROSTROS_DIR\sanidad\sfhq\` | 70 caras (se piden 60 o más), solo como impostores, "contra sintéticos" |
+
+Los tres sets son **disjuntos**: 95 caras distintas de SFHQ. La única repetición es buscada: `r2_candidato.jpg` es otra toma de la persona de `SIM-P-0001`.
+
+### Cámara de prueba (`dispositivo\`)
+
+Lienzo vertical de 720 × 1280 con fondo gris, como una foto de la app.
+
+| Archivo | Origen | YuNet en la PC (rostros, ancho de la caja) |
+|---|---|---|
+| `r1_sin_rostro.jpg` | Generada (degradado y ruido) | 0 |
+| `r1_dos_rostros.jpg` | `SFHQ_pt1_00056199.jpg` + `SFHQ_pt1_00005932.jpg` | 2 (24 %, 23 %) |
+| `r1_inclinado.jpg` | `SFHQ_pt1_00044600.jpg`, rotada 30° | 1 (54 %) |
+| `r1_ojos_cerrados.jpg` | `SFHQ_pt1_00004925.jpg` (EAR < 0,12 según sus landmarks de SFHQ) | 1 (45 %) |
+| `r1_pequeno.jpg` | `SFHQ_pt1_00083799.jpg`, reducida | 1 (14 %, debajo del 20 %) |
+| `r2_candidato.jpg` | `SFHQ_pt1_00055264.jpg` (la de `SIM-P-0001`), recortada y al 85 % de brillo | 1 (51 %) |
+| `r2_sin_coincidencia.jpg` | `SFHQ_pt1_00013668.jpg`, fuera de la galería y de sanidad | 1 (45 %) |
+| `r3_borrosa.jpg` | `SFHQ_pt1_00053281.jpg`, desenfoque gaussiano de radio 9 | 1 (50 %), nitidez Laplaciana 1 |
+| `r2_no_concluyente.jpg` | No se generó: hace falta el motor real para encontrar una cara en la banda | `NO HECHO` (opcional, el guion lo permite) |
+
+**NO VERIFICADO hasta la sesión corta:** YuNet no es ML Kit. Que ML Kit dé el motivo esperado de R1 (sobre todo "Abra los ojos", elegida solo por landmarks, y "Mire de frente" a 30°), que el motor acepte la nitidez de `r2_*` y rechace `r3_borrosa.jpg` (los umbrales de nitidez son variables del motor que no están en el contrato) y que `r2_candidato.jpg` dé banda alta con el motor real.
+
+### Galería de la demo
+
+| Código | Origen |
+|---|---|
+| `SIM-P-0001__1.jpg` | `SFHQ_pt1_00055264.jpg` |
+| `SIM-P-0002__1.jpg` | `SFHQ_pt1_00084865.jpg` |
+| `SIM-P-0003__1.jpg` | `SFHQ_pt1_00048399.jpg` |
+| `SIM-P-0004__1.jpg` | `SFHQ_pt1_00043434.jpg` |
+| `SIM-P-0005__1.jpg` | `SFHQ_pt1_00068198.jpg` |
+| `SIM-P-0006__1.jpg` | `SFHQ_pt1_00019048.jpg` |
+| `SIM-P-0007__1.jpg` | `SFHQ_pt1_00041056.jpg` |
+| `SIM-P-0008__1.jpg` | `SFHQ_pt1_00038543.jpg` |
+| `SIM-P-0009__1.jpg` | `SFHQ_pt1_00053633.jpg` |
+| `SIM-P-0010__1.jpg` | `SFHQ_pt1_00063537.jpg` |
+| `SIM-P-0011__1.jpg` | `SFHQ_pt1_00073344.jpg` |
+| `SIM-P-0012__1.jpg` | `SFHQ_pt1_00008641.jpg` |
+| `SIM-P-0013__1.jpg` | `SFHQ_pt1_00046595.jpg` |
+| `SIM-P-0014__1.jpg` | `SFHQ_pt1_00041103.jpg` |
+| `SIM-P-0015__1.jpg` | `SFHQ_pt1_00014524.jpg` |
+| `SIM-P-0016__1.jpg` | `SFHQ_pt1_00039230.jpg` |
+| `SIM-P-0017__1.jpg` | `SFHQ_pt1_00008279.jpg` |
+| `SIM-P-0018__1.jpg` | `SFHQ_pt1_00073417.jpg` |
+| `SIM-P-0019`, `SIM-P-0020` | Reservados (personas reales; sin archivo hasta la foto de galería) |
+
+### Sanidad (`sanidad\sfhq\`, 70)
+
+Archivos `SFHQ_pt1_<n>.jpg` con estos `<n>`: 00076688, 00000242, 00066776, 00012892, 00040158, 00011005, 00006949, 00087730, 00008548, 00047708, 00066676, 00059927, 00009627, 00076324, 00026444, 00036528, 00067747, 00043628, 00012929, 00064587, 00023542, 00085085, 00087956, 00079885, 00051735, 00048686, 00013845, 00083869, 00089012, 00033084, 00076130, 00043425, 00043265, 00057900, 00080461, 00079860, 00002412, 00049474, 00050959, 00087469, 00027678, 00021981, 00082518, 00080805, 00020022, 00054759, 00000498, 00068760, 00024925, 00033207, 00007736, 00030682, 00044428, 00058202, 00005889, 00027815, 00017259, 00064558, 00063343, 00063531, 00075089, 00089605, 00072603, 00059320, 00063388, 00083974, 00018271, 00048722, 00030668, 00003238.
+
+### Procesado de las fotos consentidas (M-4 punto 4)
+
+`pruebas/datos/procesar_fotos_consentidas.py`. Lee y escribe solo dentro de `PRUEBAS_ROSTROS_DIR\consentidas\` (M-5), en dos carpetas separadas (por ejemplo `consentidas\crudas\dia1` → `consentidas\procesadas\dia1`). Se niega a correr dentro del repositorio o sobre una carpeta de salida que no esté vacía. Pasos:
+
+1. Rota según el EXIF.
+2. Borra el EXIF y los demás metadatos, incluida la ubicación.
+3. Reduce la foto a 1280 px de lado mayor (`--lado-app`).
+4. Recorta como la app, según `informes/DEV-HU-05.md`: la caja del rostro más un margen del 35 %, 720 px como máximo y JPEG de 1 MB o menos.
+
+Una foto sin exactamente 1 rostro no genera recorte y se informa por nombre. Con `--piloto` imprime las medidas de cada foto: tamaño, caja, recorte, bytes y nitidez.
+
+**Probado en la PC** con una foto sintética que se armó a partir de SFHQ y se borró después. Venía guardada acostada, con `Orientation = 6` y un GPS falso.
+- Salió vertical, de 960 × 1280.
+- El recorte no tiene EXIF.
+- Una foto sin rostro se rechaza.
+- Una ruta dentro del repositorio se rechaza.
+
+**Diferencias con la app (NO VERIFICADO, se miden con el piloto):**
+
+1. La caja sale de **YuNet**, no de ML Kit.
+2. El informe del DEV dice "margen del 35 %" sin decir sobre qué. El script agrega el 35 % del ancho de la caja a cada lado y el 35 % del alto arriba y abajo (`--margen`).
+3. La resolución de la app (720p, `ResolutionPreset.high`) es la supuesta hasta que el DEV la mida en el S23.
+
+Si con el piloto la diferencia no alcanza, se pasa a la opción (a) del plan del ARCH.
