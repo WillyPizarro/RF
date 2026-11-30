@@ -41,8 +41,10 @@ void main() {
       await entrarComoAgente(t);
       await tocarVisible(t, find.text(V.misVerif));
       await esperar(t, txc(v), pasos: pasosRed);
-      expect(txc(V.vencida), findsWidgets, reason: 'VER-01 sin "${V.vencida}"');
-      expect(txc(V.revisada), findsNothing);
+      // M-22: las aserciones van a la fila de su V-xxxx, no a toda la lista.
+      expect(filaDe(v), findsOneWidget, reason: 'VER-01 sin la fila de $v');
+      expect(enFila(v, V.vencida), findsWidgets, reason: 'VER-01 sin "${V.vencida}"');
+      expect(enFila(v, V.revisada), findsNothing);
       sinPalabraProhibida(t);
       await salirDeLaSesion(t);
     } finally {

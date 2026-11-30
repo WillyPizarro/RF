@@ -260,6 +260,7 @@ abstract final class V {
   static const misVerif = 'Mis verificaciones';
   static const revisada = 'Revisada';
   static const vencida = 'No concluyente — verifique por otros medios';
+  static const pendRev = 'Pendiente de revisión';
   static const resultadoInicial = 'Resultado inicial:';
   static const revDescartada = 'Revisión: coincidencia descartada por el revisor';
 }
@@ -268,6 +269,43 @@ abstract final class V {
 String corto(String consultaId) => 'V-${consultaId.substring(consultaId.length - 4)}';
 
 Finder txc(String s) => find.textContaining(s, findRichText: true);
+
+final RegExp _codigoV = RegExp(r'V-[0-9A-Za-z]{4}');
+
+/// Textos de un subárbol (solo `RichText`: cada `Text` se dibuja con uno, así no se cuenta dos veces).
+List<String> _textos(Element raiz) {
+  final out = <String>[];
+  void visitar(Element e) {
+    final w = e.widget;
+    if (w is RichText) out.add(w.text.toPlainText());
+    e.visitChildren(visitar);
+  }
+
+  visitar(raiz);
+  return out;
+}
+
+/// M-22: la fila de VER-01 de `v` ("V-xxxx"), por lo que se ve: el ancestro más chico de ese texto que tiene
+/// un estado de VER-01 y un solo "V-xxxx". Sin fila, el `Finder` no encuentra nada (y la prueba lo exige antes).
+Finder filaDe(String v) {
+  const estados = [V.pendRev, V.revisada, V.vencida];
+  final textos = txc(v).evaluate();
+  Element? fila;
+  if (textos.isNotEmpty) {
+    textos.first.visitAncestorElements((a) {
+      final ts = _textos(a);
+      if (ts.fold<int>(0, (n, x) => n + _codigoV.allMatches(x).length) > 1) return false;
+      if (ts.any((x) => estados.any(x.contains))) {
+        fila = a;
+        return false;
+      }
+      return true;
+    });
+  }
+  return find.byElementPredicate((e) => identical(e, fila), description: 'fila de $v en VER-01');
+}
+
+Finder enFila(String v, String texto) => find.descendant(of: filaDe(v), matching: txc(texto));
 
 /// Toca un texto aunque esté más abajo en una lista con desplazamiento.
 Future<void> tocarVisible(WidgetTester t, Finder f) async {

@@ -4,8 +4,8 @@
 //
 // Precondiciones (guion `pruebas/datos/GUION-HU05-HU06-dispositivo.md`): las de
 // `hu05_rostro_test.dart` (fotos en CARPETA_ROSTROS, galería cargada, permiso de cámara,
-// `adb reverse`, la CA de NGINX) y la cola de `revisor1` sin otras revisiones de `agente1` que
-// confundan la tarjeta (se busca por su "V-xxxx").
+// `adb reverse`, la CA de NGINX). No hace falta una cola vacía: REV-01 y VER-01 se miran solo en la
+// tarjeta y la fila de su "V-xxxx" (M-22).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:movil_buscador/bordes/dispositivo.dart';
@@ -74,7 +74,9 @@ void main() {
       await entrarComoAgente(t);
       await tocarVisible(t, find.text(V.misVerif));
       await esperar(t, txc(v), pasos: pasosRed);
-      expect(txc(V.revisada), findsWidgets, reason: 'VER-01 sin "Revisada"');
+      // M-22: la aserción va a la fila de su V-xxxx, no a toda la lista.
+      expect(filaDe(v), findsOneWidget, reason: 'VER-01 sin la fila de $v');
+      expect(enFila(v, V.revisada), findsWidgets, reason: 'VER-01 sin "Revisada"');
       await tocarVisible(t, txc(v));
       await esperar(t, txc(V.resultadoInicial), pasos: pasosRed);
       expect(txc(V.revDescartada), findsWidgets, reason: 'VER-02');
