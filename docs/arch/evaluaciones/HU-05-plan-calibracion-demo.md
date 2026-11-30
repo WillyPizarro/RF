@@ -50,7 +50,7 @@
 ## 4. Galería de la demo (acordada por el TESTER y el ARCH, 26-nov)
 
 - **20 personas: las 2 reales y 18 de SFHQ.** Es el tamaño que asume el ADR-0004 ("unas 20 personas") y su advertencia de N × FMR.
-- **Aparte**, otras 60 o más caras de SFHQ que **no** entran a la galería se usan solo en la sanidad, como impostores por comparación. Se reportan como "contra sintéticos" y nunca como FMR, porque los sintéticos sesgan a la baja.
+- **Aparte**, otras 60 o más caras de SFHQ que **no** entran a la galería se usan solo en la sanidad, como impostores por comparación. Se reportan como "contra sintéticos" y nunca como FMR, porque los sintéticos sesgan a la baja. **Corrección (2026-11-30):** el dato del TESTER (`66c0777`) mostró lo contrario para SFHQ contra SFHQ: 27 de 60 búsquedas en 0,363 o más. Los sintéticos de un mismo generador sesgan **al alza** ([evaluación](HU-05-impostores-sfhq.md)); siguen sin ser un FMR.
 - **Fuera de línea, para la sanidad:** se corre también con una galería **sin B**, para probar a B como persona que no está en la lista, y otra **sin A**. Es el único caso con caras reales de "alguien que no está en la lista da un candidato". La galería de la demo lleva a las dos.
 - **Licencia de SFHQ: VERIFICADA solo para la parte 1, que es CC0.** La vio el humano en la página de Kaggle el 2026-11-26 (dato del LEAD). Solo se usa la parte 1. Cualquier otra parte necesita su propia verificación antes de bajarla, con la misma regla del LEAD: solo CC0, MIT o dominio público. El ADR-0008 descartó en su momento los rostros generados por las licencias no comerciales de muchos generadores. Ninguna imagen va al repositorio.
 

@@ -6,6 +6,10 @@
 - **Tipo:** evaluación corta, sin código. **No toca los umbrales** (0,363 y 0,28 los fijó el humano, CONTRATO-HU-05 v1.5) ni ningún ADR. Las opciones las decide el humano.
 - **Antecedente:** [plan de la demo no calibrada](HU-05-plan-calibracion-demo.md), sección 3: "Alguna comparación de una persona contra otra (A contra B, o contra SFHQ) da 0,363 o más → vuelve al humano con el dato". Este documento es esa vuelta.
 
+## Decisión (humano, 2026-11-30, informada por el PM)
+
+**Aprobados los puntos abiertos 1, 2 y 3:** se adelanta la sanidad con las 2 personas antes de decidir sobre el umbral alto; el TESTER corre las tres pruebas de PC; y mientras tanto la demo no usa caras de SFHQ como "persona que no está en la lista". **El punto 4** (mensaje de la sección d en el guion de la demo) **queda pendiente, sin aprobar.** Los umbrales no cambian.
+
 ## El dato
 
 60 caras de SFHQ parte 1 que no están en la galería ni en ningún set, cada una recortada con YuNet en la PC (no con ML Kit) y puesta en un lienzo de 720 × 1280, comparadas con el **motor real** contra la galería de la demo de **18 caras de SFHQ** (`g-4b11b1f52ea7e2b7`, umbrales `demo-nocal-2026-11-26`). El score de cada búsqueda es el **máximo** contra las 18 (`services/motor/app/main.py:161-163`).
