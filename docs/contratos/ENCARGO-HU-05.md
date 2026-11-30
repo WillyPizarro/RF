@@ -359,3 +359,17 @@ El humano dejó **6 fotos del piloto** en `C:\Willy\Trabajo\MININTER\pruebas-ros
    - si la caja de YuNet queda razonable frente a la regla de la app (margen 0,35 × lado mayor).
 3. **Opcional, si el motor está arriba:** las 3 de P1 entre sí y las 3 de P2 entre sí, más P1 contra P2. Es solo para ver que el recorte sirve. Va como dato del piloto y no entra en la sanidad. El DEV puede estar recreando `api` por R7b: si el motor no responde, esperas su aviso y no tocas el compose.
 4. En el informe, la sección "Piloto" con los códigos P1/P2 y nunca nombres. **Ninguna de estas fotos ni de sus recortes va al repositorio, al chat ni a una captura.** Avisas con `ESTADO TESTER` y una recomendación: el instructivo sirve tal cual para los días 1 y 2, o qué hay que ajustar (distancia, luz, encuadre).
+
+### M-22 (2026-11-30): arbitraje de la M-20 y resultado del piloto
+
+**Corrección del LEAD:** la opción (b) de la M-20 daba por hecho que, al bajar `CAPTURA_RETENCION_S`, vencían las revisiones que ya existían. No es así: `revision.vence_en` se fija **al crear** la revisión, y eso es coherente con §4 (24 h desde la captura). **No se apartó nadie.** `api` ya está de vuelta en `infra/.env`.
+
+| Hallazgo | Qué dice el contrato | Desenlace | Corrige |
+|---|---|---|---|
+| R7b, `hu06_r7b_vencida_test.dart:45`: `expect(txc(V.revisada), findsNothing)` falla por dos "Revisada" de corridas anteriores | HU-06 y HU-05 §4: **esa** consulta vencida sale en VER-01 como "No concluyente — verifique por otros medios" y revisor1 no la ve. El contrato no dice nada de las demás filas | **Se apartó la prueba** (vuelta 1): mira la lista entera en lugar de su fila | TESTER: las aserciones de VER-01 en R7b (`V.vencida` y `V.revisada`) se acotan a **la fila de su `V-xxxx`**. La de REV-01 ya lo está. Es el mismo contrato, solo con el alcance correcto |
+| La precondición de R7 ("cola de revisor1 sin otras revisiones de agente1") | R7 busca su tarjeta por "V-xxxx" (`hu06_r7_test.dart:8`) | Si R7 está acotado a su fila, la precondición sobra | TESTER: lo confirmas leyendo R7. Si está acotado, sacas la precondición del guion; si no, lo acotas igual que R7b |
+| Limpiar la base (opción c) o descartar por la API (a) | — | **Descartadas**: borrar o inventar datos de bitácora no corresponde. Las pruebas no deben depender de una base vacía | — |
+
+**DEV, después de la entrega del TESTER:** R7, R7b (con `api` en retención corta, avisando al TESTER, y de vuelta en `infra/.env` **siempre**), R8.a, R8.b y las bandas, en la misma instalación.
+
+**Piloto (TESTER, `66dced6`):** 6 de 6 pasan, sin EXIF. P1-P1 da de 0,946 a 0,974, P2-P2 de 0,954 a 0,968 y P1-P2 de 0,068 a 0,109: el recorte sirve. Hay problemas de toma: las fotos salieron en 4:3 y la app saca 16:9, el rostro ocupa del 47 al 53 % del ancho cuando el instructivo pide del 25 al 33 %, P2 queda recortada al borde y su nitidez es la mitad. La recomendación del TESTER va al humano por el PM. La caja de YuNet frente a la de ML Kit sigue NO VERIFICADA.
