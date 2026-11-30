@@ -121,6 +121,27 @@ La demo **no** tiene que esconder este dato: es el mejor argumento de por qué e
 
 **Conclusión:** las pruebas confirman la evaluación y **no cambian la recomendación**: ninguna decisión de umbral hasta la sanidad con las 2 personas, que tiene que reportar también las comparaciones sueltas de A y B contra las 18 SFHQ.
 
+## Nota preliminar 2026-11-30: día 1 de las 2 personas contra SFHQ (M-26, TESTER `cb6c203`)
+
+**No es la sanidad** (falta el día 2, los genuinos de los dos días y A contra B) y **no decide ningún umbral**: la recomendación final va con la sanidad, el 3-dic. Fuente: `informes/TESTER-HU-05.md`, sección "Día 1 contra SFHQ" (rama `hu-05`). Las bandas salen del motor real; las comparaciones sueltas, de la PC (desviación de hasta 0,014 frente al motor).
+
+| | Comparaciones sueltas en 0,363 o más | En la banda | Máximo suelto | Búsquedas (motor): candidato / banda / sin coincidencia |
+|---|---|---|---|---|
+| P1 (12 fotos × 18 SFHQ) | **0 de 216** | 4 (1,9 %) | 0,2938 | **0** / 2 / 10 |
+| P2 (10 fotos × 18 SFHQ) | **0 de 180** | 0 | 0,2692 | **0** / 0 / 10 |
+| *SFHQ contra SFHQ (M-15)* | *3,8 a 4,6 %* | *7 a 9,5 %* | *0,5324* | *~43 % con candidato* |
+
+**Lectura preliminar del ARCH:**
+
+1. **Va en la dirección de la primera rama de la revisión anterior:** las personas reales contra SFHQ quedan **muy por debajo** de SFHQ contra SFHQ. Con la proporción de SFHQ (~4 %) se habrían esperado unas 16 comparaciones sueltas en 0,363 o más entre las 396, y hubo 0; ninguna pasa siquiera 0,30. Esto **apoya la causa 2** (SFHQ es parecida entre sí) por encima de la causa 3 (0,363 permisivo en general) **para estas dos personas**.
+2. **Por qué no alcanza todavía:**
+   - **Son 2 identidades.** Las 22 fotos y las 396 comparaciones no son independientes: la unidad real es la persona. No dice cómo le iría a un asistente cualquiera del MININTER, y nunca es un FMR.
+   - **Es un solo día.** El día 2 puede cambiar la luz, la ropa o el peinado.
+   - **Falta el otro lado:** los genuinos de A y B contra su propia galería. Sin ellos no se sabe si 0,363 deja pasar a las personas que sí están en la lista (falsos rechazos), que es la otra mitad de la decisión.
+   - Falta A contra B, la única pareja real.
+3. **P1 se acerca más que P2** (2 de 12 búsquedas en la banda, máximo 0,294). Para una persona que no está en la lista, "No concluyente — verifique por otros medios" es una salida admisible (no es un negativo por error ni un candidato falso), así que no pide nada por ahora. Se mira de nuevo con el día 2.
+4. **Si el día 2 y los genuinos acompañan,** la recomendación del 3-dic se inclinaría por **mantener 0,363 en la demo** (opción 1), con personas reales delante de la cámara y sin caras de SFHQ como "persona que no está" (como ya decidió el humano). Esto es una tendencia, **no una recomendación**.
+
 ## Puntos abiertos (deciden el humano y el PM)
 
 1. ¿Se adelanta la sanidad con las 2 personas (opción 4) antes de decidir sobre el umbral alto?
