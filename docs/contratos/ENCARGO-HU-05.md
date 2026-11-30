@@ -528,3 +528,11 @@ El S26 queda listo para el APK descargable de la demo.
 3. **La sesión del bloque del viernes 5-dic sigue en el S23**, con el APK de depuración y con H10 (K2, 5 capturas por persona).
 
 **Sigue en pie:** sin K3, los umbrales de la demo **no se usan frente al MININTER** (ARCH `f83956d`).
+
+**M-29, criterios del ARCH para reescribir K3 con el release del VPS (2026-11-30). Se aplican cuando haya VPS y fecha; hoy no se hace nada.**
+1. **Paso 1:** login **con red** al VPS y **después** modo avión. Sin red, ROS-02 detecta un rostro y OCR-01 lee una placa. La variante empaquetada se prueba con la revisión estática del **APK descargado** (con el SHA igual al publicado en el VPS: `libface_detector_v2_jni.so`, el modelo de texto y sin `vision.DEPENDENCIES`) y con H9 del bloque en el S23, sobre el mismo commit.
+2. **Paso 2, resolución real:** sale **del lado del servidor** (API o motor en el VPS, solo ancho × alto, nunca la imagen). Si hoy no se registra en ningún lado, **es un cambio de la API que va por contrato** (versión nueva con gate humano), no por `adb`. El LEAD lo revisa cuando se arme K3.
+3. **Pasos 3 y 4:** el `score_max` y la banda salen de la bitácora o la base del VPS en solo lectura. La galería sin SIM-P-0019 y sin SIM-P-0020 se arma en el motor del VPS.
+4. Se comprueba que `version_modelo` y `version_umbral` del VPS sean **los mismos que en K1 y K2**. Si no lo son, la comparación no vale.
+
+**Riesgo, ya avisado al PM:** la demo frente al MININTER con umbrales depende ahora de DESPLIEGUE-01 B2 (el VPS). Sin VPS no hay K3, y sin K3 no se muestran umbrales.
