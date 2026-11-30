@@ -161,3 +161,63 @@ Los scores salen de `POST http://motor:8002/comparar`, llamado por la red intern
   - **27 en 0,363 o más**: con estos umbrales darían un **candidato falso**.
 - Junto con el impostor que cayó en la banda (`SFHQ_pt1_00013668.jpg`, 0,2939), esto va al ARCH. Contra caras sintéticas de SFHQ, el umbral alto de referencia deja pasar muchos impostores. **El umbral no se toca: lo fijó el humano.** Las 60 no son el set de sanidad (`sanidad\sfhq\`), que se corre aparte con su script.
 
+
+## M-15 · Pruebas de PC del ARCH sobre los impostores de SFHQ (2026-11-30)
+
+> **Umbrales de demo NO CALIBRADOS: el alto es la referencia de OpenCV y el bajo es arbitrario. Sanidad con 2 personas: no es una tasa de error ni vale fuera de esta demo.** Estas tres pruebas son con caras sintéticas de SFHQ y se reportan "contra sintéticos": son **datos**, no una tasa (ni FMR ni porcentaje del sistema). Nadie tocó los umbrales.
+
+**Cómo se midió.** `pruebas/datos/impostores_sfhq.py` (las matrices en CSV y los resúmenes quedan fuera del repositorio, en `pruebas-rostros\impostores\`).
+
+- **Recorte de cada consulta:** el de `procesar_fotos_consentidas.py` (alineado al de la app; caja de YuNet, NO VERIFICADO frente a ML Kit), con la cara a 600 px sobre un lienzo de 720 × 1280, como las fotos de `dispositivo\`.
+- **Motor real:** cada consulta va a `POST http://motor:8002/comparar` por la red interna, desde el contenedor `api`. Galería `g-4b11b1f52ea7e2b7` (las 18 de SFHQ), umbral `demo-nocal-2026-11-26`. **Las bandas y el máximo por búsqueda salen del motor real.**
+- **Comparaciones sueltas (matriz y pares):** el motor solo devuelve el máximo, así que se calculan en la PC con la cadena de `contratos/motor/motor.yaml`: YuNet, `alignCrop`, SFace y coseno `FR_COSINE`, con OpenCV 5.1.0.95 y los dos modelos con el mismo SHA-256 que el motor.
+- **Validación local contra motor:** el máximo local de cada fila difiere del `score_max` del motor en **0,0055 de mediana y 0,025 como máximo** (60 y 70 consultas). En 4 de las 130 búsquedas cambia el orden de los candidatos cercanos. **La matriz local es una aproximación con esa desviación**, no el número del motor.
+
+### Prueba 1: matriz 60 × 18 (las 60 caras de búsqueda de la M-14, `busqueda-60.txt`)
+
+| Qué | Mín | p5 | Mediana | p95 | Máx | < 0,28 | En la banda | ≥ 0,363 |
+|---|---|---|---|---|---|---|---|---|
+| Comparaciones sueltas (1 080) | −0,2093 | −0,0032 | 0,1524 | 0,3481 | 0,5324 | 936 | 103 | **41** |
+| Máximo por búsqueda (60, local) | 0,1890 | 0,2230 | 0,3457 | 0,5119 | 0,5324 | 12 | 22 | 26 |
+
+Bandas del **motor real** en las 60 búsquedas: 26 candidato, 23 no concluyente, 11 sin coincidencia. En la M-14 se contaron 27 con 0,363 o más; la diferencia es una búsqueda pegada al umbral.
+
+**Caras de la galería que "atraen"** (consultas con 0,363 o más contra esa cara; búsquedas que gana con 0,363 o más):
+- `SIM-P-0008`: 11 consultas; gana 6.
+- `SIM-P-0013`: 7 consultas; gana 5.
+- `SIM-P-0018`: 4 consultas; gana 2.
+- `SIM-P-0006` y `SIM-P-0014`: ganan 3 cada una.
+- Otras 8 caras ganan 1 cada una; 5 no ganan ninguna.
+
+Las 3 que más ganan suman 13 de las 26 búsquedas con candidato. **Concentrado en parte, pero repartido entre 13 de las 18 caras.**
+
+### Prueba 2: los 153 pares de la galería de 18 entre sí (local)
+
+| Mín | p5 | Mediana | p95 | Máx | < 0,28 | En la banda | ≥ 0,363 |
+|---|---|---|---|---|---|---|---|
+| −0,0765 | 0,0173 | 0,1531 | 0,3461 | 0,4710 | 135 | 11 | **7** |
+
+Los 7 pares con 0,363 o más son `SIM-P-0008 ~ 0018` (0,4710), `0005 ~ 0013` (0,4261), `0003 ~ 0014` (0,4229), `0008 ~ 0013` (0,4061), `0014 ~ 0018` (0,3948), `0006 ~ 0015` (0,3769) y `0013 ~ 0015` (0,3720). Las caras que más atraen en la prueba 1 (`0008`, `0013`, `0018`) son también las de los pares más altos.
+
+### Prueba 3: el set de sanidad de 70 (`sanidad\sfhq\`) contra la galería
+
+| Qué | Mín | p5 | Mediana | p95 | Máx | < 0,28 | En la banda | ≥ 0,363 |
+|---|---|---|---|---|---|---|---|---|
+| Comparaciones sueltas (1 260) | −0,1055 | −0,0010 | 0,1491 | 0,3460 | 0,5085 | 1 114 | 95 | **51** |
+| Máximo por búsqueda (70, local) | 0,1793 | 0,2270 | 0,3499 | 0,4794 | 0,5085 | 12 | 26 | 32 |
+
+Bandas del **motor real** en las 70 búsquedas: **30 candidato**, 28 no concluyente, 12 sin coincidencia.
+
+**Caras que atraen** (consultas con 0,363 o más; búsquedas que gana):
+- `SIM-P-0008`: 8 consultas; gana 3.
+- `SIM-P-0001`: 7 consultas; gana 6.
+- `SIM-P-0018`: 7 consultas; gana 6.
+- `SIM-P-0006`: 5 consultas; gana 3.
+- El resto, 4 consultas o menos cada una.
+
+Las 3 que más ganan suman 15 de las 32 búsquedas con 0,363 o más (máximo local); 15 de las 18 caras ganan alguna.
+
+**Lectura de datos, sin conclusión de umbral (la saca el ARCH):**
+- Las comparaciones sueltas con 0,363 o más son pocas frente al total (41 de 1 080 y 51 de 1 260), pero el máximo de 18 las vuelve frecuentes por búsqueda (causa 1 del ARCH).
+- Hay pares **dentro** de la galería de SFHQ con 0,363 o más (7 de 153), algo que no debería pasar entre personas distintas si el umbral separara bien estas caras (causa 2).
+- Ninguna cara de la galería, ni dos ni tres, explica la mayoría de los candidatos falsos por sí sola.
