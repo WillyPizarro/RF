@@ -239,6 +239,8 @@ Se probó con un ensayo **sin personas reales**: dos caras SFHQ de la galería h
 
 ## Piloto de las fotos de las 2 personas (M-21, 2026-11-30)
 
+> **Corrección 2026-11-30 (M-27):** las fotos de esta sección se tomaron con un **Samsung Galaxy S26 Ultra**, no con el S23. El campo `Model` del EXIF de los originales que quedan lo confirma. El S23 es el teléfono de desarrollo, donde el DEV midió la resolución (1280 × 720) y el recorte de la app. El procesado imita la app del S23 sobre fotos del S26 Ultra (4000 × 2252); la app en el S26 Ultra queda **NO VERIFICADA**. Los números de esta sección no cambian.
+
 **No cuenta para la sanidad.** Solo códigos P1 y P2; ninguna foto ni recorte salió de `consentidas\`. Recortes en `consentidas\piloto-procesadas\`, fuera del repositorio.
 
 **Entrada:** 6 JPEG (`P1_1` a `P1_3`, `P2_1` a `P2_3`), de 4000 × 3000 (**4:3**), con orientación EXIF 6 y sin GPS, de 1,59 a 1,93 MB.
@@ -271,12 +273,14 @@ Se probó con un ensayo **sin personas reales**: dos caras SFHQ de la galería h
 | P1 con P2 (9) | de 0,0681 a 0,1086 |
 
 **Recomendación para los días 1 y 2 (la decide el humano vía PM):**
-- **Cámara del S23 en 16:9 (9:16 en vertical)**, igual que la app, en lugar de 4:3.
+- **Cámara del S23 en 16:9 (9:16 en vertical)**, igual que la app, en lugar de 4:3. *(Corrección 2026-11-30, M-27: la cámara de las fotos es la del **S26 Ultra**, no la del S23.)*
 - **Más distancia**: que el rostro quede entre 1/4 y 1/3 del ancho, más o menos el doble de distancia que en el piloto. Así el margen de la app no choca con el borde.
 - La luz sirve. Para P2, mirar el foco o sumar luz de frente.
 - Con esos dos ajustes, repetir un piloto corto (2 o 3 fotos) antes del día 1, si el humano puede.
 
 ## Mini piloto (adenda M-22, 2026-11-30)
+
+> **Corrección 2026-11-30 (M-27):** las fotos de esta sección se tomaron con un **Samsung Galaxy S26 Ultra**, no con el S23. El campo `Model` del EXIF de los originales que quedan lo confirma. El S23 es el teléfono de desarrollo, donde el DEV midió la resolución (1280 × 720) y el recorte de la app. El procesado imita la app del S23 sobre fotos del S26 Ultra (4000 × 2252); la app en el S26 Ultra queda **NO VERIFICADA**. Los números de esta sección no cambian.
 
 **No cuenta para la sanidad.** Solo códigos P1 y P2. Las 12 fotos (`P1_4` a `P1_9`, `P2_4` a `P2_9`) se **copiaron** a `consentidas\minipiloto-entrada\` para no mezclarlas con las del primer piloto, y los recortes quedaron en `consentidas\minipiloto-procesadas\`. Nada salió de `consentidas\`. `P2_9` llegó como `P_9.jpg`; el humano confirmó que era P2 y lo renombró, y se sumó a la misma medición.
 
@@ -318,6 +322,8 @@ Se probó con un ensayo **sin personas reales**: dos caras SFHQ de la galería h
 
 ## Día 1 · Fotos de control (M-24, 2026-11-30; el día 1 se adelantó al domingo 30-nov)
 
+> **Corrección 2026-11-30 (M-27):** las fotos de esta sección se tomaron con un **Samsung Galaxy S26 Ultra**, no con el S23. El campo `Model` del EXIF de los originales que quedan lo confirma. El S23 es el teléfono de desarrollo, donde el DEV midió la resolución (1280 × 720) y el recorte de la app. El procesado imita la app del S23 sobre fotos del S26 Ultra (4000 × 2252); la app en el S26 Ultra queda **NO VERIFICADA**. Los números de esta sección no cambian.
+
 **No cuentan para la sanidad.** Copias en `consentidas\control-dia1-entrada\` (P1_C1, P2_C1, P1_C2, P2_C2) y recortes en `control-dia1-procesadas\` (C1) y `control-dia1-procesadas-c2\`. Esta segunda carpeta tiene además **duplicados de los recortes de C1**, porque el script procesa toda la carpeta de entrada. No se borra nada hasta que haya una orden de borrado.
 
 Todas las fotos: 9:16 (4000 × 2252), sin GPS, con el recorte sin tocar el borde.
@@ -332,6 +338,8 @@ Todas las fotos: 9:16 (4000 × 2252), sin GPS, con el recorte sin tocar el borde
 **Decisión del humano (vía LEAD):** el día 1 empieza sin un tercer control. P1 da un paso real hacia la cámara y P2 usa foco y luz. Las fotos fuera de 1/4 a 1/3 se procesan y se marcan.
 
 ## Día 1 · Fotos de las 2 personas (M-24 y M-25, domingo 30-nov)
+
+> **Corrección 2026-11-30 (M-27):** las fotos de esta sección se tomaron con un **Samsung Galaxy S26 Ultra**, no con el S23. El campo `Model` del EXIF de los originales que quedan lo confirma. El S23 es el teléfono de desarrollo, donde el DEV midió la resolución (1280 × 720) y el recorte de la app. El procesado imita la app del S23 sobre fotos del S26 Ultra (4000 × 2252); la app en el S26 Ultra queda **NO VERIFICADA**. Los números de esta sección no cambian.
 
 Solo códigos P1 y P2, y números. Las fotos se renombraron por orden de hora (PM): D1_P1_01 a D1_P1_13 (13, con D1_P1_13 como EXTRA) y D1_P2_01 a D1_P2_11 (11). **El número no dice nada de las condiciones de la toma** (luz, giro, lentes) y aquí no se infiere. Copias en `consentidas\dia1-entrada\` (24) y recortes en `consentidas\dia1-procesadas\` (22). No se borró nada.
 
@@ -377,6 +385,8 @@ Ninguna foto quedó demasiado cerca: todas las marcadas lo están por la distanc
 
 ## Día 1 contra SFHQ (M-26, 2026-11-30; NO es la sanidad)
 
+> **Corrección 2026-11-30 (M-27):** las fotos de esta sección se tomaron con un **Samsung Galaxy S26 Ultra**, no con el S23. El campo `Model` del EXIF de los originales que quedan lo confirma. El S23 es el teléfono de desarrollo, donde el DEV midió la resolución (1280 × 720) y el recorte de la app. El procesado imita la app del S23 sobre fotos del S26 Ultra (4000 × 2252); la app en el S26 Ultra queda **NO VERIFICADA**. Los números de esta sección no cambian.
+
 > **Umbrales de demo NO CALIBRADOS: el alto es la referencia de OpenCV y el bajo es arbitrario. Sanidad con 2 personas: no es una tasa de error ni vale fuera de esta demo.** Esto es solo dato: sin conclusión, sin FMR y sin tocar umbrales. No reemplaza a la sanidad del día 2.
 
 **Qué se comparó:** las **22 fotos válidas del día 1** (`dia1-procesadas\`: 12 de P1 y 10 de P2, ya recortadas con la regla de la app) contra **cada una de las 18 caras SFHQ** de la galería `g-4b11b1f52ea7e2b7`, comparación por comparación.
@@ -403,3 +413,23 @@ Ninguna foto quedó demasiado cerca: todas las marcadas lo están por la distanc
 | *M-15, sanidad de 70* | *70* | *0,1793 / 0,3499 / 0,5085* | *30 / 28 / 12* |
 
 En P1, con los máximos de la PC, 3 búsquedas quedan en la banda y 9 por debajo; el motor da 2 y 10. Uno de los máximos está pegado a 0,28 y la desviación local llega a 0,009. **Lo que cuenta es lo del motor.**
+
+## M-27 · Equipo de las fotos de las 2 personas (2026-11-30)
+
+**Corrección del humano vía PM:** todas las fotos de las 2 personas (piloto, mini piloto, controles y día 1) son de un **Samsung S26 Ultra**, no del S23. El día 2 y la galería (`P1_GAL` y `P2_GAL`) también van con el S26 Ultra.
+
+**Verificación del TESTER:** se leyó **solo el campo `Model` del EXIF** (etiqueta 0x0110) de los originales que quedan en `consentidas\`, sin abrir las imágenes ni leer otros campos.
+
+| Originales | Cantidad | `Model` |
+|---|---|---|
+| Mini piloto (P1_4 a P1_9, P2_4 a P2_9) | 12 | Galaxy S26 Ultra |
+| Controles (P1_C1, P1_C2, P2_C1, P2_C2) | 4 | Galaxy S26 Ultra |
+| Día 1 (`D1_*`) | 24 | Galaxy S26 Ultra |
+| **Total** | **40** | **Galaxy S26 Ultra (40 de 40)** |
+
+Los 6 originales del primer piloto ya se habían borrado (ver "Registro de borrado"), así que no se pudieron leer.
+
+Las secciones Piloto, Mini piloto, Día 1 (controles y fotos) y M-26 llevan una nota de corrección; los números no cambian.
+
+**Para el ARCH (lo decide él):** la resolución de la app y el recorte se midieron en el S23. Todo lo del S26 Ultra queda **NO VERIFICADO** del lado de la app.
+
