@@ -105,3 +105,22 @@ Contrato vigente: CONTRATO-HU-05 **v1.6** y HU-06 **v1.2**. Están **propuestas*
 **DEV (M-5, después de la aprobación de v9/v1.7):** el botón de OCR-01 y ROS-02, **un solo APK** y la sesión corta por adb sin el humano: F.1/F.2 (escritura en la carpeta de la cámara de prueba en Android 16), la resolución real de la cámara, H0 (variante empaquetada), R1 a R8 con R7/R7b y las bandas con el motor real y la galería de 20. Mientras tanto, el DEV no se levanta.
 
 **Orden:** TESTER 1 a 4 → piloto del humano y recorte → (aprobación v9/v1.7 → M-5 DEV) → días 1 y 2 de fotos → sanidad → ARCH → el humano confirma el 0,28 → sesión del bloque con el humano (H1 a H9).
+
+### M-5 (2026-11-30) — Botón de explicación de ML Kit (HU-04 v9, HU-05 v1.7) y sesión corta por adb (DEV y TESTER)
+
+**Aprobados por el humano vía PM el 2026-11-30:** CONTRATO-HU-04 **v9** y CONTRATO-HU-05 **v1.7**, con las decisiones 6 a 8 de HU-04 y el botón **a la izquierda de "Capturar"**. Quedan sujetos a la revisión del UX. Desde ahora esta M-5 **reemplaza** la línea de la M-4 que decía "hasta mi aviso nadie toca el aviso". PA #31 (`PRD.md`, `654f8b9`), decisión A: el envío de ML Kit **se mantiene**. No hay bloqueo, así que H7, H8 y la fila "Cola de telemetría" no cambian. **Ruta de las fotos de las 2 personas** (completa el punto 4 de la M-4): `C:\Willy\Trabajo\MININTER\pruebas-rostros\consentidas\`, fuera del repositorio. Las fechas del piloto y de cada día de fotos las aviso cuando el humano las dé.
+
+**DEV:**
+1. OCR-01 (CONTRATO-HU-04 v9 §3) y ROS-02 (CONTRATO-HU-05 v1.7 §6): se quita el aviso automático y su marca de "visto". Va el botón ⓘ a la izquierda de "Capturar", con la etiqueta de accesibilidad "Datos que usa ML Kit". La tarjeta conserva el título, el texto y "Entendido". "Atrás" con la tarjeta abierta solo la cierra. Nada en memoria, en el almacenamiento, en la API ni en la bitácora. OCR-04 y ROS-09 van sin botón.
+2. **Capturas para el UX**, sin ningún rostro: OCR-01 y ROS-02 con el botón, y cada una con la tarjeta abierta (de `flutter_test` o de la app en el emulador, como prefieras). Van **fuera del repositorio**, en `C:\Willy\Trabajo\MININTER\flutter-capturas\hu05-boton\`. Me avisas con `ESTADO DEV`: el UX revisa **antes** de que compiles el APK.
+3. **Con mi aviso, después de la revisión del UX:** **un solo** APK de depuración (y el de release, si la sesión lo pide) desde el commit definitivo, en `C:\Willy\Trabajo\MININTER\Movil_Buscador_apk\HU-05\`, con `SHA256SUMS`.
+4. **Sesión corta por adb, sin el humano** (guion `pruebas/datos/GUION-HU05-HU06-dispositivo.md`): 0, H0, F.1 y F.2 (si `adb` puede escribir en la carpeta de la cámara de prueba en Android 16 o hay que usar la alternativa), la resolución real de la cámara, R1 a R8 con R7/R7b y las bandas con el motor real y la galería del TESTER. El registro va fuera del repositorio (`Movil_Buscador_capturas\HU05-HU06\resultados-sesion.md`). Un `ROJO` me lo avisas en el momento y **no** se arregla en la sesión. Antes de recrear `api` o `motor`, avisas al TESTER. Si en la sesión hace falta tocar el teléfono (USB, permiso de depuración), me avisas y yo se lo paso al PM.
+5. `ENTREGA DEV` con `informes/DEV-HU-05.md` actualizado: el commit, los SHA de los APK y lo que salió de la sesión corta.
+
+**TESTER:**
+1. Pasa las pruebas del aviso a la v9 y la v1.7: las de OCR-01 en `flutter_test`, las de ROS-02 y R5 en `integration_test`. La tabla "Qué se prueba dónde" de HU-04 v9 dice qué se cubre: ninguna tarjeta en ninguna apertura, "Capturar" activo sin abrirla, el botón la abre, "Entendido" y "atrás" la cierran sin salir, "Capturar" no responde con la tarjeta abierta, nada en el almacén ni en la API, y ni botón ni tarjeta en OCR-04 ni en ROS-09.
+2. Guion: R5 con la v1.7; H6 suma las capturas del botón y de la tarjeta abierta (sin rostro).
+3. Corres **solo** lo que tocaste. La suite completa va aparte, una sola vez y con mi orden.
+4. Sigue la M-4: avisas con `ESTADO TESTER` cuando estén los puntos 1 a 4, para que el DEV tenga las fotos de `dispositivo\` y la galería antes de la sesión corta.
+
+**Orden:** DEV 1 y 2 y TESTER 1 y 2, en paralelo → revisión del UX → mi aviso → DEV 3 y 4 (con la M-4 del TESTER lista) → ENTREGA DEV → yo le paso los resultados al TESTER para su informe.
