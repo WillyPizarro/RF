@@ -472,3 +472,39 @@ El **día 1 es el lunes 1-dic**, con la cámara en 9:16, la misma luz y **la dis
 - **DEV:** en la preparación del 4-dic confirmas **dónde** está el score de cada consulta en la base y con qué consulta de solo lectura se ve, y lo anotas en el registro.
 
 **K3 en el S26 Ultra:** aprobado por el humano para después del 5-dic y antes de la demo al MININTER. La fecha y un punto técnico van al humano, abajo. Sin K3, los umbrales no se usan frente al MININTER.
+
+### M-29 (2026-11-30): K3, la verificación en el S26 Ultra antes de la demo (decisión del humano, opción A)
+
+**Fecha:** el **lunes 8-dic**, medio día con el S26 Ultra y P1 y P2 presentes. El informe del TESTER va el **martes 9-dic**, y la demo al MININTER, después. Fuente: ARCH `f83956d`, sección (c). **Sin K3, los umbrales no se usan frente al MININTER.**
+
+**Antes del 8-dic:**
+- **DEV:** pasos numerados, en español simple, para el humano, que le llegan por el LEAD y el PM a más tardar el **sábado 6-dic**:
+  1. activar las opciones de desarrollador y la depuración USB en el S26 Ultra;
+  2. autorizar la PC;
+  3. instalar la CA de NGINX (huella `14:74:99:F3…98:D2`) como certificado de usuario;
+  4. cómo se deshace cada cosa al final.
+- **DEV:** dos APK **del mismo commit**, el definitivo del bloque después del 5-dic, en `Movil_Buscador_apk\HU-05\K3\`, con `SHA256SUMS`: el de **release** (firmado con la llave de fuera del repositorio) y el de **depuración**.
+- **TESTER:** el guion de K3 en `pruebas/datos/` (sin fotos) y la plantilla de resultados que pone K3 al lado de K1 (la sanidad) y de K2 (H10).
+
+**El 8-dic (el DEV corre los `adb` y avisa antes de cada paso del humano; nada de volcados con una clave a la vista):**
+
+| Paso | APK | Qué | Se espera / se anota |
+|---|---|---|---|
+| 1 | **Release** | Instalación limpia y modo avión **antes** del primer uso. ROS-02 detecta un rostro sin red y OCR-01 lee una placa `ZZ…` impresa. Sin API: la consulta da el error de red de siempre, nunca un negativo | Funciona sin red (variante empaquetada) |
+| — | — | Se desinstala el release (la firma es otra) y se instala el de **depuración**. `adb reverse tcp:8443 tcp:8443` y el chequeo 0.10 | — |
+| 2 | Depuración | **Resolución real** de la captura que llega a la API: solo el ancho y el alto, nunca la imagen | Si no es 1280 × 720, se anota: cambia el recorte |
+| 3 | Depuración | Unas **10 capturas por la app de P1 y otras 10 de P2**, con la luz y el encuadre del lugar de la demo si se conoce. `score_max` y banda de cada una, desde la base en solo lectura (como H10) | Cuántas caen en la banda o debajo de 0,28 |
+| 4 | Depuración | Unas **5 capturas por persona contra una galería sin ella**. El TESTER saca `SIM-P-0019` de `SIM_FOTOS_ORIGEN` (a una carpeta fuera del repositorio) y el DEV recarga el motor. Se captura a P1 y después se repone, y lo mismo con `SIM-P-0020` y P2. Al final, `motor/salud` tiene que dar 20 personas | El `score_max` de cada búsqueda: un impostor real en 0,363 o más **vuelve al humano** |
+| 5 | — | El TESTER pone K3 al lado de K1 y K2 en el informe (**NO CALIBRADOS**) | Si los genuinos bajan mucho o algún impostor llega a 0,363, **vuelve al humano antes de la demo** |
+| 6 | — | La etiqueta del umbral: sigue `demo-nocal-2026-11-26` o una versión que nombre al S26 (ADR-0019, punto 5) | **Lo decide el humano** |
+
+**Limpieza del S26 Ultra al terminar (siempre, aunque la sesión se corte), con registro:**
+1. Se borra la carpeta de pruebas, si la hubo, y se comprueba que la app no deje imágenes (como R8.b).
+2. Se desinstala el APK de depuración.
+3. **Se quita la CA de NGINX** de las credenciales de usuario.
+4. `adb reverse --remove-all` y **se desactiva la depuración USB** (y las opciones de desarrollador, si el humano quiere).
+5. Va a "Registro de borrado: teléfonos": fecha, quién y qué se quitó.
+
+El S26 queda listo para el APK descargable de la demo.
+
+**No incluido:** la corrida opcional de PCAPdroid en el S26 (ARCH (c), "Opcional"). El humano no la pidió; si la quiere, sale otra M-n.
