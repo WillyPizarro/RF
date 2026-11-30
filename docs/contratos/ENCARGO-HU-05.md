@@ -218,3 +218,16 @@ El UX quedó **conforme con B1 a B6** (`bc30a23`, 0 BLOQUEA). Esta M-7 es el avi
 
 **DEV:** repites F.1 con la comprobación por la app (R1 con `r1_sin_rostro.jpg` alcanza como prueba de lectura), y después R1, R2, R3, R5, R4, R6 (v1.8), R7, R7b, R8 y las bandas. Avisas los ROJOS en el momento.
 **TESTER:** cuando el DEV confirme que la opción (c) funciona, pasas el guion a esa carpeta (F.1, F.2, el `--dart-define` y R8 en dos pasos). Te aviso yo.
+
+### M-11 (2026-11-30): "did not complete" con la carpeta nueva. Diagnóstico antes de arbitrar (vuelta 1)
+
+**Lo que hay:** la opción (c) funciona en el teléfono. Las 8 fotos son de la app y `flutter test` no las borra. Pero `hu05_rostro_test.dart` (`61e1640`), con `CARPETA_ROSTROS` interna, termina dos veces igual: R1, R2, R3, R5, R8 y `tearDownAll` quedan "did not complete" a los ~11 s de R1, sin excepción ni aserción, y en `logcat` no hay FATAL, señal ni ANR.
+**Lectura del LEAD:** sin `CARPETA_ROSTROS`, la lectura fallaba **antes** de ML Kit. Ahora es la primera vez que ML Kit Face Detection corre de verdad dentro de `integration_test`. No hay evidencia para decir si se apartó la app o la prueba, así que **no se arbitra todavía y nadie cambia código**.
+
+**DEV, solo comandos y sin tocar código:**
+1. Justo después de una corrida: `adb shell dumpsys activity exit-info pe.prototipo.movilbuscador`, solo las primeras entradas. Anotas el motivo de salida (`reason`, `status`, `description`) y la hora.
+2. `adb logcat -b crash -d` y `adb logcat -d` filtrado por el pid de la app, **sin** filtro de etiqueta, alrededor de la hora de R1. Se guarda **fuera del repositorio**. Al registro van solo las líneas relevantes, sin claves.
+3. Una corrida de **solo el primer caso de R1** (`--plain-name` con el nombre que muestra la salida) y `--reporter expanded`. **No uses `-v`**: imprime los `--dart-define`, y con ellos la clave.
+4. `ESTADO DEV` con los tres datos. No sigues con R4, R7, R7b, R8 ni las bandas.
+
+**TESTER, solo lectura, sin cambios hasta el arbitraje:** revisas si algo de `soporte_hu05.dart` o de R1 en `hu05_rostro_test.dart` puede terminar la corrida sin excepción ni aserción a los ~11 s del primer "Capturar": un `Future` que no se espera, una salida del proceso, un `tearDown` o un límite de tiempo propio. Lo que encuentres va en un `ESTADO TESTER`, como hipótesis y con la línea.
