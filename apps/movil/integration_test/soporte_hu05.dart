@@ -110,7 +110,27 @@ Future<CamaraRostroDispositivo> arrancar(WidgetTester t) async {
     ),
   ));
   await t.pump();
+  await salirSiHaySesionAlEmpezar(t); // M-19: un archivo anterior pudo dejar la sesión guardada
   return camara;
+}
+
+/// M-19: al arrancar, si la app retomó una sesión que dejó otro archivo (CONTRATO-MIGRACION-FLUTTER §1.2),
+/// sale con "Salir" hasta ver AUTH-01. Sin "atrás": en la pantalla raíz cerraría la app. No lanza.
+Future<void> salirSiHaySesionAlEmpezar(WidgetTester t) async {
+  try {
+    for (var i = 0; i < pasosRed; i++) {
+      if (find.text(T.ingresar).evaluate().isNotEmpty) return;
+      if (find.text(T.salir).hitTestable().evaluate().isNotEmpty) break;
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    if (find.text(T.salir).hitTestable().evaluate().isEmpty) return;
+    await t.tap(find.text(T.salir).hitTestable().first, warnIfMissed: false);
+    for (var i = 0; i < pasosRed && find.text(T.ingresar).evaluate().isEmpty; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+    }
+  } catch (_) {
+    // Solo limpieza: si falla, el caso falla después con su propia aserción.
+  }
 }
 
 Future<void> entrarComoAgente(WidgetTester t, [String usuario = 'agente1']) async {

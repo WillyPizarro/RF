@@ -26,61 +26,65 @@ void main() {
   testWidgets('R7 · agente deja un candidato, revisor1 descarta con motivo, agente1 ve "Revisada" sin el motivo', (t) async {
     const motivoRevisor = 'La referencia no coincide con la captura';
     final camara = await arrancar(t);
+    try {
 
-    // 1. agente1 deja un candidato y sale.
-    await entrarComoAgente(t);
-    final cid = await dejarCandidato(t, camara);
-    final v = corto(cid);
-    await tocar(t, R.nueva);
-    await salirDeLaSesion(t);
+      // 1. agente1 deja un candidato y sale.
+      await entrarComoAgente(t);
+      final cid = await dejarCandidato(t, camara);
+      final v = corto(cid);
+      await tocar(t, R.nueva);
+      await salirDeLaSesion(t);
 
-    // 2. revisor1: REV-01 con la tarjeta, REV-02 con las dos imágenes.
-    final desde = await horaServidor();
-    await ingresar(t, 'revisor1', clavePruebas);
-    await esperar(t, find.text(T.rolRevisor), pasos: pasosRed);
-    await tocarVisible(t, find.text(V.pendientes));
-    await tocarVisible(t, txc(v));
-    await esperar(t, txc('Revisar $v'), pasos: pasosRed);
-    await esperarQue(t, () => imagenesDibujadas().evaluate().length >= 2,
-        razon: 'REV-02 sin las dos imágenes', pasos: pasosRed);
-    expect(find.text(V.captura), findsWidgets);
-    expect(find.text(V.referencia), findsWidgets);
-    expect(arbol(t).toLowerCase().contains('score'), isFalse, reason: 'el revisor no ve el score');
-    sinPalabraProhibida(t);
+      // 2. revisor1: REV-01 con la tarjeta, REV-02 con las dos imágenes.
+      final desde = await horaServidor();
+      await ingresar(t, 'revisor1', clavePruebas);
+      await esperar(t, find.text(T.rolRevisor), pasos: pasosRed);
+      await tocarVisible(t, find.text(V.pendientes));
+      await tocarVisible(t, txc(v));
+      await esperar(t, txc('Revisar $v'), pasos: pasosRed);
+      await esperarQue(t, () => imagenesDibujadas().evaluate().length >= 2,
+          razon: 'REV-02 sin las dos imágenes', pasos: pasosRed);
+      expect(find.text(V.captura), findsWidgets);
+      expect(find.text(V.referencia), findsWidgets);
+      expect(arbol(t).toLowerCase().contains('score'), isFalse, reason: 'el revisor no ve el score');
+      sinPalabraProhibida(t);
 
-    // 3. REV-03: guardar sin opción y sin motivo → "Elija una decisión" y no se envía nada.
-    await tocarVisible(t, find.text(V.guardar));
-    await asentar(t);
-    expect(txc(V.elija), findsWidgets, reason: 'REV-03');
-    expect(find.text(V.registrada), findsNothing);
-    expect(await eventosDe('revisor1', desde, ['DECISION_REVISION']), isEmpty, reason: 'REV-03 envió una decisión');
+      // 3. REV-03: guardar sin opción y sin motivo → "Elija una decisión" y no se envía nada.
+      await tocarVisible(t, find.text(V.guardar));
+      await asentar(t);
+      expect(txc(V.elija), findsWidgets, reason: 'REV-03');
+      expect(find.text(V.registrada), findsNothing);
+      expect(await eventosDe('revisor1', desde, ['DECISION_REVISION']), isEmpty, reason: 'REV-03 envió una decisión');
 
-    // 4. REV-04: "Descartar" con motivo → "Decisión registrada"; al volver, la tarjeta ya no está.
-    await tocarVisible(t, find.text(V.descartar));
-    await t.ensureVisible(campo(V.motivoDecision));
-    await escribir(t, V.motivoDecision, motivoRevisor);
-    await tocarVisible(t, find.text(V.guardar));
-    await esperar(t, find.text(V.registrada), pasos: pasosRed);
-    final dec = await eventosDe('revisor1', desde, ['DECISION_REVISION']);
-    expect(dec, hasLength(1), reason: 'DECISION_REVISION: $dec');
-    expect(dec.single['consulta_id'], cid);
-    await tocarVisible(t, find.text(V.volverPendientes));
-    await asentar(t, pasos: 40);
-    expect(txc(v), findsNothing, reason: 'la tarjeta $v sigue en REV-01 después de decidir');
-    await salirDeLaSesion(t);
+      // 4. REV-04: "Descartar" con motivo → "Decisión registrada"; al volver, la tarjeta ya no está.
+      await tocarVisible(t, find.text(V.descartar));
+      await t.ensureVisible(campo(V.motivoDecision));
+      await escribir(t, V.motivoDecision, motivoRevisor);
+      await tocarVisible(t, find.text(V.guardar));
+      await esperar(t, find.text(V.registrada), pasos: pasosRed);
+      final dec = await eventosDe('revisor1', desde, ['DECISION_REVISION']);
+      expect(dec, hasLength(1), reason: 'DECISION_REVISION: $dec');
+      expect(dec.single['consulta_id'], cid);
+      await tocarVisible(t, find.text(V.volverPendientes));
+      await asentar(t, pasos: 40);
+      expect(txc(v), findsNothing, reason: 'la tarjeta $v sigue en REV-01 después de decidir');
+      await salirDeLaSesion(t);
 
-    // 5. agente1: VER-01 "Revisada"; VER-02 "Revisión: coincidencia descartada por el revisor", sin el motivo.
-    await entrarComoAgente(t);
-    await tocarVisible(t, find.text(V.misVerif));
-    await esperar(t, txc(v), pasos: pasosRed);
-    expect(txc(V.revisada), findsWidgets, reason: 'VER-01 sin "Revisada"');
-    await tocarVisible(t, txc(v));
-    await esperar(t, txc(V.resultadoInicial), pasos: pasosRed);
-    expect(txc(V.revDescartada), findsWidgets, reason: 'VER-02');
-    expect(arbol(t).contains(motivoRevisor), isFalse, reason: 'el agente ve el motivo del revisor');
-    expect(arbol(t).contains('revisor1'), isFalse, reason: 'el agente ve el nombre del revisor');
-    sinPalabraProhibida(t);
-    await salirDeLaSesion(t);
+      // 5. agente1: VER-01 "Revisada"; VER-02 "Revisión: coincidencia descartada por el revisor", sin el motivo.
+      await entrarComoAgente(t);
+      await tocarVisible(t, find.text(V.misVerif));
+      await esperar(t, txc(v), pasos: pasosRed);
+      expect(txc(V.revisada), findsWidgets, reason: 'VER-01 sin "Revisada"');
+      await tocarVisible(t, txc(v));
+      await esperar(t, txc(V.resultadoInicial), pasos: pasosRed);
+      expect(txc(V.revDescartada), findsWidgets, reason: 'VER-02');
+      expect(arbol(t).contains(motivoRevisor), isFalse, reason: 'el agente ve el motivo del revisor');
+      expect(arbol(t).contains('revisor1'), isFalse, reason: 'el agente ve el nombre del revisor');
+      sinPalabraProhibida(t);
+      await salirDeLaSesion(t);
+    } finally {
+      await salirSiHaySesion(t); // M-19: sale aunque el caso falle
+    }
   });
 
   testWidgets('R8 ampliado (almacén) · después de R7, sin claves nuevas en el almacenamiento seguro', (t) async {

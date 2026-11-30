@@ -12,22 +12,23 @@ void main() {
 
   testWidgets('R4 · motor detenido: ROS-08, ERROR_FUENTE y nunca un resultado', (t) async {
     final camara = await arrancar(t);
-    await entrarComoAgente(t);
-    final desde = await horaServidor();
-    await irAlVisor(t);
-    await capturar(t, camara, Foto.candidato);
-    expect(await resultado(t), R.errorVerif);
-    for (final x in [R.repetir, 'Volver']) {
-      expect(find.text(x), findsWidgets, reason: 'ROS-08: falta "$x"');
-    }
-    for (final x in [R.posible, R.noConcluyente, R.sinCoincidencia]) {
-      expect(find.text(x), findsNothing, reason: 'un error mostró "$x"');
-    }
-    sinPalabraProhibida(t);
-    final ev = await eventosDesde('agente1', desde);
-    final errores = ev.where((e) => e['tipo_evento'] == 'ERROR_FUENTE').toList();
-    expect(errores, hasLength(1), reason: '$ev');
-    expect((errores.single['parametros'] as Map?)?['fuente'], 'motor');
-    expect(ev.where((e) => e['tipo_evento'] == 'CONSULTA_ROSTRO'), isEmpty);
+    await conAgente(t, () async {
+      final desde = await horaServidor();
+      await irAlVisor(t);
+      await capturar(t, camara, Foto.candidato);
+      expect(await resultado(t), R.errorVerif);
+      for (final x in [R.repetir, 'Volver']) {
+        expect(find.text(x), findsWidgets, reason: 'ROS-08: falta "$x"');
+      }
+      for (final x in [R.posible, R.noConcluyente, R.sinCoincidencia]) {
+        expect(find.text(x), findsNothing, reason: 'un error mostró "$x"');
+      }
+      sinPalabraProhibida(t);
+      final ev = await eventosDesde('agente1', desde);
+      final errores = ev.where((e) => e['tipo_evento'] == 'ERROR_FUENTE').toList();
+      expect(errores, hasLength(1), reason: '$ev');
+      expect((errores.single['parametros'] as Map?)?['fuente'], 'motor');
+      expect(ev.where((e) => e['tipo_evento'] == 'CONSULTA_ROSTRO'), isEmpty);
+    });
   });
 }
