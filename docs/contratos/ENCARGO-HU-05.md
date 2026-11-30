@@ -181,3 +181,16 @@ El UX quedó **conforme con B1 a B6** (`bc30a23`, 0 BLOQUEA). Esta M-7 es el avi
 **TESTER:** con esa sección, ajustas `procesar_fotos_consentidas.py` a lo que diga el informe del DEV, **antes del piloto**. Que la caja salga de YuNet en la PC y no de ML Kit queda como diferencia conocida (NO VERIFICADO), y el piloto la mide. Hasta entonces, el script no se usa con fotos reales.
 
 **Parte 2 de la sesión corta (M-7, punto 4): autorizada** cuando termine la parte 1. El TESTER ya tiene `dispositivo\` (8 fotos) y la galería SIM-P-0001 a 0018 (0019 y 0020 reservados). En la parte 2, el DEV además intenta conseguir con el motor real **`r2_no_concluyente`** y un **`r3_borrosa`** que el motor rechace de verdad. Lo que encuentra va al registro y al informe, y yo se lo paso al TESTER. Si no los consigue, quedan `NO HECHO`.
+
+### M-9 (2026-11-30): arbitraje del ROJO R6 y de lo demás de la parte 1 (vuelta 1)
+
+| Hallazgo | Qué dice el contrato | Desenlace | Quién |
+|---|---|---|---|
+| R6 no ve ROS-09: después de `pm revoke`, Android muestra su diálogo de permiso y la app espera | §9.1 R6 da por hecho que con `revoke` solo se llega a ROS-09. La app, que vuelve a pedir el permiso, hace lo correcto (E6 y H3) | **El contrato no lo decía bien** → CONTRATO-HU-05 **v1.8 PROPUESTA**: `revoke` más `set-permission-flags … user-fixed`, y al final se limpia. El diálogo queda en H3. **Nadie corrige** hasta la aprobación | — |
+| Corrida (1), rojo en el login, sin mensaje ni versión | — | No se arbitra: no hay evidencia. Si vuelve a pasar en la parte 2, se guarda el mensaje y el commit | DEV |
+| F.1 y la resolución | — | OK. La resolución real es **1280 × 720** JPEG, con la cámara trasera, en OCR-01 y en ROS-02. Va también en la sección "Recorte de la app" (M-8) | DEV |
+| Incidente: la clave sintética de los usuarios de prueba salió en un volcado de pantalla, dentro de la sesión del DEV | Regla 8 (ningún secreto versionado; no se versionó) | Se lo escalo al PM: cambiar la clave lo decide el humano. **Regla desde ahora:** ningún volcado ni captura de pantalla mientras haya una clave a la vista | DEV |
+
+**DEV, mientras se aprueba la v1.8:**
+1. Como **diagnóstico**, sin tocar código, pruebas una vez la receta de la v1.8 (`revoke` + `user-fixed` → R6 → limpiar) y anotas si se ve ROS-09. Ese dato va con la propuesta al humano. El veredicto de R6 sale después de la aprobación.
+2. Sigues con la M-8 y con la **parte 2**: R1 a R5, R7, R7b, R8 y las bandas. Antes de recrear `api`, por R7b, avisas al TESTER.
