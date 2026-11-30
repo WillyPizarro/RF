@@ -245,3 +245,14 @@ El UX quedó **conforme con B1 a B6** (`bc30a23`, 0 BLOQUEA). Esta M-7 es el avi
 
 **DEV:** con el teléfono desbloqueado, repites R1, R2, R3 y R5, y sigues con R4, R6 (v1.8), R7, R7b, R8 (dos pasos) y las bandas. Los ROJOS, en el momento.
 **TESTER:** pasas al guion la opción (c) de la M-10 (F.1, F.2, `--dart-define=CARPETA_ROSTROS` y R8 en dos pasos) y los puntos 1 a 3 de arriba.
+
+### M-13 (2026-11-30): arbitraje de la parte 2 (vuelta 1)
+
+| Hallazgo | Qué dice el contrato | Desenlace | Corrige |
+|---|---|---|---|
+| (a) F.3: R1 solo, en VERDE. `flutter test` desinstala la app al terminar, así que F.1 se repite antes de cada corrida | Decisión 17 | **OK.** La opción (c) queda validada con la app | — |
+| (b) R2, R3, R5 y R8 (almacén) no encuentran "Ingresar" | CONTRATO-MIGRACION-FLUTTER §1.2: con una sesión guardada, la app la **retoma** (`refresh` y después `/v1/me`) sin mostrar AUTH-01. R1 (`hu05_rostro_test.dart:29-55`) termina sin "Salir", y el caso siguiente encuentra la sesión de R1 | **Se apartó la prueba.** La app hace lo que pide el contrato | TESTER: cada caso que entra con `entrarComoAgente` termina con `salirDeLaSesion`, también si falla (`addTearDown` o algo equivalente). Es mecánica: no cambia ningún texto ni ninguna aserción tomada del contrato |
+| (c) R.L = 5: `face_detector_v2_jni.cc … Loading models_bundled/contours.tfl` | §5 (v1.2/v1.4): en `logcat` no tiene que haber **resultados de la detección** (coordenadas, ángulos ni probabilidades) | **Se apartó el guion.** La carga de un archivo de modelo no es un resultado. El patrón `contour` cuenta texto que el contrato no prohíbe | TESTER: el filtro de R.L excluye **solo** las líneas `Loading models_bundled/` y sigue contando todo lo demás. El dato (la librería carga el modelo de contornos aunque `enableContours=false`) se lo paso al ARCH para H7 |
+| (d) R8 (disco) después de `flutter test` | §9.1 R8: el disco **real** después de R1 a R7 | **Hueco del armado:** si la app se desinstala al final, buscar en el disco no prueba nada. **No vale** hacer R8.b después de una desinstalación | DEV: propone, **sin código**, cómo correr R1 a R7 sin que la app se desinstale al final (por ejemplo, el APK de `integration_test` instalado y lanzado con `adb shell am instrument`, u otra opción de `flutter`). Me la manda antes de usarla. Después, el TESTER la pasa al guion |
+
+**Resultados que valen:** el DEV puede correr R2, R3, R5 y R8 (almacén) **de a uno** (`--plain-name`, cada uno sobre una instalación limpia). Ese resultado vale para el veredicto de cada caso. La corrección (b) del TESTER igual hace falta para la corrida completa.
