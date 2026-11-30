@@ -385,3 +385,14 @@ El humano dejó **6 fotos del piloto** en `C:\Willy\Trabajo\MININTER\pruebas-ros
 2. **Fechas:** día 1 el lunes 1-dic y día 2 el miércoles 3-dic. El humano avisa si se adelantan.
 
 **TESTER:** con el mini piloto, el mismo procesado y la misma medición de la M-21, en una subcarpeta aparte (por ejemplo, `consentidas\minipiloto-procesadas\`). Lo que más importa es que el rostro quede en 1/4 a 1/3 del ancho, que el recorte no llegue al borde, la nitidez de P2 y la proporción 16:9. Me avisas con `ESTADO TESTER` y me dices si los días 1 y 2 pueden ir con ese ajuste.
+
+### M-23 (2026-11-30): R7 en VERDE; el ROJO nuevo de R7b, que se diagnostica antes de arbitrar
+
+**VERDES:** R7 y R8 ampliado (almacén), `hu06_r7_test` 2/2 (`e71f50d`).
+**R7b:** no llega a ROS-01 ("0 widgets '1 de 2'"). En el `proxy`: `/v1/motivos 401`, después `login 200`, `/v1/me 200` y nada más. El motivo del `401` se perdió con la `api` recreada. La hipótesis del DEV es una carrera entre el cierre de sesión por el `401` y el login nuevo. Si se confirma, sería un **apartamiento del código** frente a CONTRATO-MIGRACION-FLUTTER, "Segundo login". **Todavía no hay evidencia, así que no se arbitra y nadie cambia código.**
+
+**DEV:**
+1. Repites R7b **una vez** con el mismo armado. **Antes** de devolver `api` a `infra/.env` guardas, fuera del repositorio, sus logs de esa ventana. Al registro van **solo** las líneas de `/v1/` con su código y el código de error (`SESION_VENCIDA`, `TOKEN_INVALIDO` u otro), **sin tokens ni cabeceras**. También el `proxy` de la misma ventana.
+2. Anotas en qué paso de R7b sale el `401` (después de la espera, al volver revisor1 o agente1) y si en ese momento había una sesión retomada.
+3. `api` vuelve a `infra/.env` **siempre**.
+4. `ESTADO DEV` con eso. Si se reproduce y los logs muestran la carrera, me propones la corrección y no la aplicas: la decido yo. Si no se reproduce, también me avisas.
