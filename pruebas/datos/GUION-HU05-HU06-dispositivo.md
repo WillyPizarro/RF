@@ -13,7 +13,8 @@
 - **Claves:** la de los usuarios (`CLAVE_USUARIOS_PRUEBA`) la toma el DEV de su entorno para `--dart-define`; no se escribe en ningún archivo ni en el registro.
 - **Compose:** uno solo arriba, desde `-hu05` (con NGINX y `motor`). Nunca dos carpetas a la vez.
 - **Comandos:** PowerShell 5.1 desde la raíz de `C:\Willy\Trabajo\MININTER\Movil_Buscador-hu05`; `adb` en `C:\Android\platform-tools`. `$C` = `docker compose -f infra/docker-compose.yml -f infra/docker-compose.fotos.yml --env-file infra/.env`.
-- **Carpeta de la cámara de prueba en el S23** (DEV, `bf307d8`): `$D` = `/storage/emulated/0/Android/data/pe.prototipo.movilbuscador/files/rostros-prueba`. **Pendiente del DEV:** confirmar en el S23 que `adb` puede escribir ahí (Android 16). Si no, la alternativa del DEV es `/data/local/tmp` más `run-as … cp` a `cache/`, y entonces R8 excluye esa carpeta.
+- **Carpeta de la cámara de prueba en el S23 (M-10, opción c):** `$D` = `/data/user/0/pe.prototipo.movilbuscador/files/rostros-prueba`, interna de la app, con los archivos del uid de la app. Las fotos pasan por `/data/local/tmp/rostros-prueba/` y se copian con `run-as … cp` (F.1). La carpeta externa `Android/data/…/files/rostros-prueba` queda **descartada**: la app no la puede leer (M-10). **Regla de la M-10:** que la app lea un archivo se comprueba **solo con la app** (la propia prueba), nunca con `run-as` ni con `adb shell`.
+- **Pantalla (M-12):** las pruebas no corren con el teléfono bloqueado o en reposo (la actividad queda detrás del bloqueo y `flutter test` las da por "did not complete"). Ver 0.8 a 0.10 y e.8.
 
 ## 0. Preparación (PC)
 
@@ -26,6 +27,9 @@
 | 0.5 | `adb devices`; `adb reverse tcp:8443 tcp:8443`; `adb reverse --list` | El S23 como `device`; `tcp:8443 tcp:8443` | |
 | 0.6 | La CA local de NGINX sigue en Usuario (quedó de DESPLIEGUE-01, huella `14:74:99:F3…98:D2`). Lo confirma el humano | Está | |
 | 0.7 | `adb shell pm grant pe.prototipo.movilbuscador android.permission.CAMERA` (después de instalar la app; `flutter test` la instala) | Sin error | |
+| 0.8 | (M-12) El **humano** desbloquea el S23, pedido **vía PM** | Desbloqueado | |
+| 0.9 | (M-12) **Solo con el OK del humano:** `adb shell svc power stayon usb`, para que la pantalla no se apague con el USB conectado. Sin el OK, no se usa `stayon`, y el DEV pide desbloquear de nuevo (vía LEAD → PM) cada vez que haga falta | Anotado el OK (o su falta) | |
+| 0.10 | (M-12) **Antes de cada corrida de `flutter test`** (F.3, R1 a R8, R.L, R4, R6, R7, R7b): `adb shell dumpsys power \| Select-String mWakefulness` y `adb shell dumpsys window \| Select-String isKeyguardShowing` | `mWakefulness=Awake` **y** `isKeyguardShowing=false`. Si no, **no se corre**: se pide desbloquear (0.8) | |
 
 ### H0 · Variante empaquetada de ML Kit Face Detection (v1.4 §5)
 
@@ -52,13 +56,14 @@ Las prepara el **TESTER** en `PRUEBAS_ROSTROS_DIR\dispositivo\`, a partir de SFH
 
 | Paso | Comando o acción | Esperado | Resultado |
 |---|---|---|---|
-| F.1 | `adb shell mkdir -p $D`; `adb push C:\Willy\Trabajo\MININTER\pruebas-rostros\dispositivo\. $D` | Sin error | |
-| F.2 | `adb shell ls $D` | Los archivos de la tabla, y nada más | |
+| F.1 | (M-10, opción c; **con la app ya instalada**) `adb shell mkdir -p /data/local/tmp/rostros-prueba`; `adb push C:\Willy\Trabajo\MININTER\pruebas-rostros\dispositivo\. /data/local/tmp/rostros-prueba/`; `adb shell run-as pe.prototipo.movilbuscador mkdir -p files/rostros-prueba`; `adb shell run-as pe.prototipo.movilbuscador cp /data/local/tmp/rostros-prueba/* files/rostros-prueba/`; al terminar, `adb shell rm -rf /data/local/tmp/rostros-prueba` | Sin error; `/data/local/tmp/rostros-prueba` ya no existe | |
+| F.2 | `adb shell run-as pe.prototipo.movilbuscador ls -l files/rostros-prueba` | Los archivos de la tabla, y nada más, con el usuario de la app. **No prueba que la app los lea** (regla de la M-10): eso lo prueba F.3 | |
+| F.3 | Prueba de lectura **por la app**: R1 (`hu05_rostro_test.dart`, `--plain-name` del caso R1) con 0.10 en verde. Si `flutter test` reinstaló o desinstaló la app y borró la carpeta, se repite F.1 y se anota el orden de pasos que funciona (M-10 punto 3) | R1 llega a ROS-03 con `r1_sin_rostro.jpg` (no ROS-08) | |
 
 ## 9.1 Automatizado con `integration_test` (DEV, sin el humano)
 
 Comando base, desde `apps/movil` (la clave sale del entorno, no se escribe):
-`flutter test integration_test/<archivo> -d <serie> --dart-define=API_URL=https://localhost:8443 --dart-define=CLAVE_PRUEBAS=$env:CLAVE_USUARIOS_PRUEBA`
+`flutter test integration_test/<archivo> -d <serie> --dart-define=API_URL=https://localhost:8443 --dart-define=CLAVE_PRUEBAS=$env:CLAVE_USUARIOS_PRUEBA --dart-define=CARPETA_ROSTROS=/data/user/0/pe.prototipo.movilbuscador/files/rostros-prueba`. **Nunca con `-v`**: imprime los `--dart-define`, y con ellos la clave (M-11). Antes de cada corrida, 0.10.
 
 | Paso | Comando o acción | Esperado | Resultado |
 |---|---|---|---|
@@ -69,7 +74,8 @@ Comando base, desde `apps/movil` (la clave sale del entorno, no se escribe):
 | R6 (**v1.8**) | Antes: `adb shell pm revoke pe.prototipo.movilbuscador android.permission.CAMERA` **y** `adb shell pm set-permission-flags pe.prototipo.movilbuscador android.permission.CAMERA user-fixed` ("no volver a preguntar"). `hu05_r6_sin_permiso_test.dart`. Al terminar, **siempre** (aunque salga `ROJO`): `adb shell pm clear-permission-flags pe.prototipo.movilbuscador android.permission.CAMERA user-fixed` y `adb shell pm grant pe.prototipo.movilbuscador android.permission.CAMERA` | Verde: "Continuar a cámara" muestra ROS-09 **sin** el diálogo de Android, sin el botón ⓘ ni la tarjeta (v1.7), y ningún evento. El diálogo de Android ("No permitir") se ve en H3, no acá | |
 | R7 + R8 ampliado (almacén) | `hu06_r7_test.dart` (CONTRATO-HU-06 v1.2 §9). Antes: la cola de `revisor1` sin otras revisiones de `agente1` | Verde: `agente1` deja un candidato con `r2_candidato.jpg` y sale; `revisor1` ve la tarjeta "V-xxxx" en REV-01, REV-02 con las dos imágenes y sin score, "Guardar decisión" sin opción ni motivo da REV-03 sin ningún `DECISION_REVISION`, "Descartar" con motivo da REV-04 y la tarjeta desaparece; `agente1` ve "Revisada" en VER-01 y "Revisión: coincidencia descartada por el revisor" en VER-02, **sin** el motivo ni el nombre del revisor; el almacén seguro sin claves nuevas | |
 | R7b | El DEV **avisa al TESTER** y recrea `api` con `CAPTURA_RETENCION_S` corto (p. ej. 60) y `CAPTURA_PURGA_CADA_S` menor (p. ej. 10); `hu06_r7b_vencida_test.dart` con `--dart-define=ESPERA_VENCIDA_S=<retención + purga + 30>`; después devuelve `api` a su `infra/.env` y espera *healthy* | Verde: pasado el plazo, `revisor1` **no** ve la tarjeta en REV-01 y `agente1` ve "No concluyente — verifique por otros medios" en VER-01 | |
-| R8 (disco, ampliado por HU-06) | Después de R7 y R7b: `adb shell run-as pe.prototipo.movilbuscador find . -name '*.jpg' -o -name '*.jpeg' -o -name '*.png'` y `ls -R cache` | Sin resultados: ninguna foto de ROS-02 ni imagen de REV-02 (CAPTURA o REFERENCIA) en el disco de la app; `cache/` sin archivos nuevos respecto de R.0 | |
+| R8.a (disco, paso 1, M-10) | Después de R7 y R7b: `adb shell run-as pe.prototipo.movilbuscador rm -r files/rostros-prueba` (borra **solo** la carpeta de la cámara de prueba) y `adb shell run-as pe.prototipo.movilbuscador ls files` | `rostros-prueba` ya no está | |
+| R8.b (disco, paso 2, ampliado por HU-06) | `adb shell run-as pe.prototipo.movilbuscador find . -name '*.jpg' -o -name '*.jpeg' -o -name '*.png'` y `ls -R cache` | **Cero** resultados en toda la app: ninguna foto de ROS-02 ni imagen de REV-02 (CAPTURA o REFERENCIA); `cache/` sin archivos nuevos respecto de R.0. En el registro quedan los dos pasos | |
 
 ## 9.2 Con el humano (unos 60 a 75 minutos, más H9)
 
@@ -118,15 +124,15 @@ Comando base, desde `apps/movil` (la clave sale del entorno, no se escribe):
 
 | Paso | Comando o acción | Esperado | Resultado |
 |---|---|---|---|
-| e.1 | `adb shell rm -rf $D` y `adb shell ls $D` | La carpeta ya no existe | |
+| e.1 | Si R8.a no se llegó a hacer: `adb shell run-as pe.prototipo.movilbuscador rm -r files/rostros-prueba`. Siempre: `adb shell rm -rf /data/local/tmp/rostros-prueba` y `adb shell run-as pe.prototipo.movilbuscador ls files` | Ni `files/rostros-prueba` ni `/data/local/tmp/rostros-prueba` | |
 | e.2 | Si se corrió el nivel 2: quitar el proxy (`settings put global http_proxy :0`, `settings delete global http_proxy`, `adb reverse --remove tcp:8090`); el humano quita la CA de mitmproxy | `settings get global http_proxy` → `null`; en Usuario solo la CA de NGINX | |
 | e.3 | El humano desinstala PCAPdroid; `adb shell find /sdcard -name '*pcap*'` | Desinstalado; 0 archivos | |
 | e.4 | Borrar `flutter-capturas\red\` (colas, pcap, cuerpos, `mitm-conf`) | `Test-Path` → `False` | |
 | e.5 | En el teléfono: ninguna foto nueva en DCIM ni Pictures (`adb shell find /sdcard/DCIM /sdcard/Pictures -newer <marca de R.0>`) | Sin archivos nuevos | |
 | e.6 | `adb reverse --remove-all`; `adb reverse --list` | Vacío | |
 | e.7 | La galería de la demo y `PRUEBAS_ROSTROS_DIR` **se quedan** hasta el cierre del proyecto (acta). Las fotos de los integrantes, si se tomaron para la calibración, siguen las reglas de su instructivo | Anotado para el acta | |
+| e.8 | (M-12) **Siempre**, aunque la sesión se corte: `adb shell svc power stayon false` (si se usó 0.9) | La pantalla vuelve a apagarse sola | |
 
 ## Pendientes conocidos
 
 - **§5 "el cuerpo que recibe la API sin campos aparte del recorte y el motivo":** no es observable desde el teléfono sin guardar los flujos de mitmproxy (que llevan el login). Se propone verificarlo del lado de la API (el multipart que recibe), a decidir con el LEAD.
-- **La carpeta `$D`:** la confirma el DEV en el S23.
