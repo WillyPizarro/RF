@@ -64,7 +64,7 @@
 - **Pantallas:**
   - HOME-01 habilita "Verificar rostro".
   - ROS-01 muestra el motivo, con el mismo componente de PLA-01 (`OpcionMotivo`, ahora en `comunes.dart`), y "1 de 2".
-  - ROS-02 tiene el visor de la cámara trasera, el óvalo guía, "2 de 2" y el aviso propio, con una marca en memoria aparte de la de OCR-01.
+  - ROS-02 tiene el visor de la cámara trasera, el óvalo guía, "2 de 2" y, desde la v1.7, el botón ⓘ de la explicación de ML Kit (ver sección 8).
   - ROS-03 muestra los rechazos del teléfono y del servidor, sin la foto.
   - ROS-04 a ROS-08 no muestran score ni datos del candidato, ni usan verde. Cualquier error da ROS-08.
   - ROS-09 cubre E6 y E7. Al volver de los ajustes, si la app sigue en memoria, vuelve a ROS-02 con el mismo motivo.
@@ -76,7 +76,7 @@
   - Ningún resultado de la detección se registra ni sale de la función.
 - **Recorte:** se decodifica con `image`, se aplica la orientación EXIF, se recorta, se reduce a 720 px como máximo y se codifica en JPEG de 1 MB o menos. Corre en otro isolate y vive solo en memoria. La foto se borra en un `finally`, pase o no la calidad.
 - **Envío:** multipart con `motivo_codigo`, `motivo_texto` (solo con "Otro") y `captura` (`image/jpeg`), con un límite de 15 s.
-- El aviso de OCR-01 tiene el texto de CONTRATO-HU-04 v8.
+- La explicación de OCR-01 tiene el texto de CONTRATO-HU-04 v8; desde la v9 se muestra solo a pedido (sección 8).
 - `Dependencias.camaraRostro` es **opcional**, para no romper las pruebas que ya construyen `Dependencias`. Sin cámara, "Continuar a cámara" lleva a ROS-08.
 
 ### Cámara de prueba (decisión 17)
@@ -204,3 +204,42 @@ Contra la base real, en el contenedor `api`, con el motor simulado solo para cre
 - `flutter analyze` sin problemas.
 
 **Sin verificar:** la bitácora caída en `CAPTURA_VISTA` y en la decisión (las pruebas del TESTER), la referencia con fotos reales en el simulador (depende del set de rostros) y la app de HU-06 en el teléfono (R7, R7b y R8 en el bloque).
+
+## 8. M-5 a M-23 (2026-11-30): botón de ML Kit, documentos, APK y sesión corta por adb
+
+### Código (rama `hu-05`, sin push)
+
+| Commit | Qué |
+|---|---|
+| `ade821d` | HU-04 v9 y HU-05 v1.7: sin aviso automático ni marca de "visto"; botón ⓘ ("Datos que usa ML Kit") a la izquierda de "Capturar" en OCR-01 y ROS-02, con tooltip; tarjeta a pedido con el mismo título, texto y "Entendido"; "atrás" con la tarjeta abierta solo la cierra; sin botón en OCR-04 ni ROS-09. Precisiones 1 a 6 del UX (PA #31): 56 × 56, `Icons.info_outline` fijo, barra visible en las dos tarjetas, ⓘ y "Capturar" sin responder con la tarjeta abierta, foco al título y de vuelta al ⓘ. Capturas B1 a B6 (UX conforme, `bc30a23`) |
+| `a777edd`, `e0a707e` | `docs/despliegue/GUIA-PROBADORES.md` (sec. 6, 7 y 8, texto literal del PRD PA #31) y `docs/despliegue/ACTA-ENTREGA-TELEFONO.md` |
+| `3b0a987` | Sección "Recorte de la app" (arriba) |
+| `c21467d` | R8 (almacén), vuelta 1: cola del almacén y escritura de tokens atada a la generación de la sesión (una escritura tardía no reescribe una clave borrada) |
+| `0ebbbe7` | R8 (almacén), vuelta 2: `cerrarSesion` borra las claves **antes** de mostrar el login (antes mostraba el login y después borraba). Es la causa del rojo del S23 |
+
+**Riesgo anotado (M-23, NO VERIFICADO):** desde `0ebbbe7`, si la sesión se cierra por un 401 y en los milisegundos del borrado entra un login nuevo, el login del cierre podría pisar la sesión nueva. No se reprodujo (R7b repetido en verde). Corrección posible, no aplicada: no mostrar el login si después del borrado ya hay una sesión nueva.
+
+### APK
+
+`C:\Willy\Trabajo\MININTER\Movil_Buscador_apk\HU-05\movil-buscador-debug.apk` (depuración, `API_URL=https://localhost:8443`), desde `0ebbbe7`: SHA-256 `07ca9f2881de40d08764e9bcef69ca7d389bf74f80285d64594d939b3f803cb3` (`SHA256SUMS.txt` al lado). Reemplaza a `a2b9c8e7…` (`e0a707e`) y `d769b9af…` (`c21467d`). Sin APK de release (la sesión no lo pidió).
+
+### Sesión corta en el S23 (SM-S918B, Android 16)
+
+Registro completo fuera del repositorio: `Movil_Buscador_capturas\HU05-HU06esultados-sesion.md`.
+
+| Paso | Resultado |
+|---|---|
+| H0.1 / H0.2 | Verde: `face-detection` directo del plugin (transitiva anotada); `libface_detector_v2_jni.so` en 3 ABI, sin `DEPENDENCIES` con face |
+| Resolución real | 1280 × 720 JPEG, cámara trasera, en OCR-01 y ROS-02 |
+| Carpeta de la cámara de prueba | Opción (c) de la M-10: `/data/user/0/pe.prototipo.movilbuscador/files/rostros-prueba` (push a `/data/local/tmp` + `run-as cp`), `--dart-define=CARPETA_ROSTROS=…`. La carpeta externa no sirve: la crea `adb` con grupo `ext_data_rw` y la app no puede leerla |
+| R1, R2, R3, R5, R8 (almacén) | Verde (`--no-uninstall`, `0ebbbe7`). R2 con ROS-05, ROS-06 y ROS-07 del motor real (umbrales de demo NO CALIBRADOS); R3 "Imagen borrosa" del motor real |
+| R.L | 0 (filtro de la M-13) |
+| R4 | Verde |
+| R6 (v1.8) | Verde |
+| R7 + R8 ampliado (almacén) | Verde |
+| R7b | Verde (repetido en la M-23) |
+| R8.a / R8.b | Verde: cero imágenes en la app y `cache/` vacío |
+| Limpieza (e) | Hecha; `stayon` apagado |
+
+**Lecciones de armado:** comprobar antes de cada corrida `mWakefulness=Awake`, `isKeyguardShowing=false` y `adb reverse --list` (un teléfono bloqueado o el túnel perdido dan "did not complete" o un login que no llega); `run-as` hereda los grupos del shell y no sirve para probar qué lee la app; `flutter test` desinstala la app al terminar salvo con `--no-uninstall`; bajar `CAPTURA_RETENCION_S` no vence revisiones creadas antes (`vence_en` se fija al crearlas).
+
