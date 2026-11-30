@@ -396,3 +396,5 @@ El humano dejó **6 fotos del piloto** en `C:\Willy\Trabajo\MININTER\pruebas-ros
 2. Anotas en qué paso de R7b sale el `401` (después de la espera, al volver revisor1 o agente1) y si en ese momento había una sesión retomada.
 3. `api` vuelve a `infra/.env` **siempre**.
 4. `ESTADO DEV` con eso. Si se reproduce y los logs muestran la carrera, me propones la corrección y no la aplicas: la decido yo. Si no se reproduce, también me avisas.
+
+**M-23, cierre (2026-11-30):** R7b repetido en **VERDE** (1/1). No hubo ningún `401`, y los logs quedaron fuera del repositorio, en `Movil_Buscador_capturas\HU05-HU06\logs-r7b\`. El rojo anterior venía de una sesión previa que la `api` recreada no aceptó, **antes** del login de la prueba. La carrera "el cierre por `401` pisa un login nuevo" queda **NO VERIFICADA** y va así al veredicto, como riesgo anotado y **sin cambio de código** (no hay ningún rojo que la muestre). Si aparece en la sesión del humano o en la suite completa, se arbitra entonces. **DEV:** sigues con R8.a, R8.b y las bandas.
