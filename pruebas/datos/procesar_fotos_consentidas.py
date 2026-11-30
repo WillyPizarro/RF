@@ -82,8 +82,10 @@ def main() -> int:
     ap.add_argument("--piloto", action="store_true", help="imprime las medidas para comparar con la app")
     a = ap.parse_args()
     ent, sal = ruta_valida(a.entrada), ruta_valida(a.salida)
-    if ent == sal or sal in ent.parents or ent in sal.parents:
-        sys.exit("ERROR: --entrada y --salida tienen que ser carpetas separadas")
+    # La salida puede ser una subcarpeta de la entrada (solo se leen los .jpg del primer nivel), pero no la
+    # misma carpeta ni una carpeta que contenga a la entrada.
+    if ent == sal or sal in ent.parents:
+        sys.exit("ERROR: --salida no puede ser --entrada ni contenerla")
     if sal.exists() and any(sal.iterdir()):
         sys.exit(f"ERROR: {sal} no está vacía; revisarla antes de sobrescribir")
     sal.mkdir(parents=True, exist_ok=True)

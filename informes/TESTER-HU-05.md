@@ -236,3 +236,42 @@ Reporta, con el encabezado de "NO CALIBRADOS", lo de la §6 del plan del ARCH m�
 El motor real da la banda y el máximo de cada búsqueda. Las comparaciones sueltas y las galerías sin una persona salen de la PC, con la cadena validada de la M-15, y la desviación contra el motor se informa en cada corrida.
 
 Se probó con un ensayo **sin personas reales**: dos caras SFHQ de la galería hicieron de A y B. Salieron las cinco secciones y la validación contra el motor (mediana 0,0054, máximo 0,0083). Esos números no son la sanidad y no se informan.
+
+## Piloto de las fotos de las 2 personas (M-21, 2026-11-30)
+
+**No cuenta para la sanidad.** Solo códigos P1 y P2; ninguna foto ni recorte salió de `consentidas\`. Recortes en `consentidas\piloto-procesadas\`, fuera del repositorio.
+
+**Entrada:** 6 JPEG (`P1_1` a `P1_3`, `P2_1` a `P2_3`), de 4000 × 3000 (**4:3**), con orientación EXIF 6 y sin GPS, de 1,59 a 1,93 MB.
+
+**Procesado** (`procesar_fotos_consentidas.py`, con la regla de la app de `3b0a987`): **6 pasan, 0 rechazos.**
+
+| Foto | Ancho del rostro / ancho de la foto | Caja YuNet (ancho × alto) | Recorte de la foto | Salida | Bytes | EXIF |
+|---|---|---|---|---|---|---|
+| P1_1 | 47 % | 447 × 620 | (43, 55) a (925, 1110) | 602 × 720 | 91 063 | no |
+| P1_2 | 48 % | 461 × 664 | (19, 19) a (945, 1148) | 591 × 720 | 87 937 | no |
+| P1_3 | 49 % | 471 × 663 | (12, 69) a (948, 1197) | 597 × 720 | 93 594 | no |
+| P2_1 | 53 % | 505 × 687 | (**0**, 68) a (958, 1237) | 590 × 720 | 80 154 | no |
+| P2_2 | 52 % | 501 × 719 | (**0**, **0**) a (**960**, 1220) | 567 × 720 | 74 247 | no |
+| P2_3 | 50 % | 483 × 661 | (**0**, 75) a (929, 1200) | 595 × 720 | 79 982 | no |
+
+(Foto derecha llevada a 960 × 1280: lado mayor 1280, como la app, pero con la proporción 4:3 de la toma.)
+
+**Hallazgos:**
+1. **Proporción de la toma:** 4:3. La app saca **16:9** (1280 × 720, derecha 720 × 1280). El script avisa en las 6 fotos.
+2. **Rostro demasiado grande:** de **47 a 53 %** del ancho; el instructivo pide de 1/4 a 1/3 (25 a 33 %). Con el margen de la app (0,35 × lado mayor de la caja), el recorte **llega al borde** en las 3 de P2: en P2_2 ocupa casi toda la foto. Queda cortado y no centrado, como haría la app, pero el encuadre no es el de una captura real.
+3. **Caja de YuNet:** alta (alto / ancho de 1,37 a 1,44), porque incluye frente y mentón. Que la de ML Kit tenga otra forma sigue **NO VERIFICADO**. El piloto no puede medir la diferencia con la app sin un recorte de la app; eso sería la opción (a) del plan.
+4. **Nitidez** (varianza del Laplaciano en el recorte): P1 de 827 a 933, P2 de 496 a 539. Ninguna se rechaza. P2 sale con la mitad de nitidez, a revisar con la luz o el foco.
+
+**Scores del piloto**, en la PC con la cadena del motor validada en la M-15 (desviación de hasta 0,025). No es la sanidad: es solo para ver que el recorte sirve.
+
+| Pares | Scores |
+|---|---|
+| P1 con P1 (3) | 0,9458 · 0,9538 · 0,9738 |
+| P2 con P2 (3) | 0,9544 · 0,9598 · 0,9678 |
+| P1 con P2 (9) | de 0,0681 a 0,1086 |
+
+**Recomendación para los días 1 y 2 (la decide el humano vía PM):**
+- **Cámara del S23 en 16:9 (9:16 en vertical)**, igual que la app, en lugar de 4:3.
+- **Más distancia**: que el rostro quede entre 1/4 y 1/3 del ancho, más o menos el doble de distancia que en el piloto. Así el margen de la app no choca con el borde.
+- La luz sirve. Para P2, mirar el foco o sumar luz de frente.
+- Con esos dos ajustes, repetir un piloto corto (2 o 3 fotos) antes del día 1, si el humano puede.
