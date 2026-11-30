@@ -231,3 +231,17 @@ El UX quedó **conforme con B1 a B6** (`bc30a23`, 0 BLOQUEA). Esta M-7 es el avi
 4. `ESTADO DEV` con los tres datos. No sigues con R4, R7, R7b, R8 ni las bandas.
 
 **TESTER, solo lectura, sin cambios hasta el arbitraje:** revisas si algo de `soporte_hu05.dart` o de R1 en `hu05_rostro_test.dart` puede terminar la corrida sin excepción ni aserción a los ~11 s del primer "Capturar": un `Future` que no se espera, una salida del proceso, un `tearDown` o un límite de tiempo propio. Lo que encuentres va en un `ESTADO TESTER`, como hipótesis y con la línea.
+
+### M-12 (2026-11-30): arbitraje del "did not complete" (M-11)
+
+| Hallazgo | Desenlace |
+|---|---|
+| `exit-info`: solo cierres `USER REQUESTED` / `FORCE STOP` de `flutter test`. `logcat -b crash` vacío. La actividad queda detrás de la pantalla de bloqueo (`Dozing`, `isKeyguardShowing=true`), con `Activity stop timeout` a los 11 s del arranque | **No se apartó nadie: es el entorno.** El teléfono estaba bloqueado y en reposo. La app y la prueba no cambian, y la opción (c) de la M-10 sigue en pie |
+
+**Desde ahora, en el guion (TESTER) y en cada sesión (DEV):**
+1. Al empezar, el humano **desbloquea** el S23, siempre vía PM.
+2. Con el OK del humano: `adb shell svc power stayon usb` al empezar, para que la pantalla no se apague con el USB conectado, y `adb shell svc power stayon false` en la limpieza, **siempre**, aunque la sesión se corte. Si el humano no lo autoriza, el DEV le pide desbloquear de nuevo cuando haga falta.
+3. Antes de cada corrida: `adb shell dumpsys power | Select-String mWakefulness` tiene que dar `Awake`, y `isKeyguardShowing=false`. Si no, no se corre.
+
+**DEV:** con el teléfono desbloqueado, repites R1, R2, R3 y R5, y sigues con R4, R6 (v1.8), R7, R7b, R8 (dos pasos) y las bandas. Los ROJOS, en el momento.
+**TESTER:** pasas al guion la opción (c) de la M-10 (F.1, F.2, `--dart-define=CARPETA_ROSTROS` y R8 en dos pasos) y los puntos 1 a 3 de arriba.
