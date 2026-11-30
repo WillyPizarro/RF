@@ -50,20 +50,20 @@ Las prepara el **TESTER** en `PRUEBAS_ROSTROS_DIR\dispositivo\`, a partir de SFH
 | `r1_ojos_cerrados.jpg` | Un rostro de SFHQ con los ojos cerrados (si el set lo tiene; si no, `NO HECHO`) | R1 "Abra los ojos" |
 | `r1_pequeno.jpg` | Un rostro de SFHQ chico dentro de una imagen grande (menos del 20 % del ancho) | R1 "Acérquese más" |
 | `r2_candidato.jpg` | Otra toma de una persona de la galería (la misma foto recortada, con otra escala y luz) | R2 ROS-05 |
-| `r2_no_concluyente.jpg` | Opcional: una que quede entre los dos umbrales (si el set lo permite) | R2 ROS-06 |
-| `r2_sin_coincidencia.jpg` | Un rostro de SFHQ que no está en la galería | R2 ROS-07 |
+| `r2_no_concluyente.jpg` | Un impostor de SFHQ que queda entre los dos umbrales con el motor real (M-14: score 0,2939 con la galería `g-4b11b1f52ea7e2b7` y los umbrales `demo-nocal-2026-11-26`; margen chico, 0,014 sobre 0,28) | R2 ROS-06 |
+| `r2_sin_coincidencia.jpg` | Un rostro de SFHQ que no está en la galería, con score menor que 0,28 con margen (M-14: 0,1921 con la misma galería y umbrales) | R2 ROS-07 |
 | `r3_borrosa.jpg` | Un rostro que pasa ML Kit pero que el motor rechaza por nitidez | R3 "Imagen borrosa" |
 
 | Paso | Comando o acción | Esperado | Resultado |
 |---|---|---|---|
 | F.1 | (M-10, opción c; **con la app ya instalada**) `adb shell mkdir -p /data/local/tmp/rostros-prueba`; `adb push C:\Willy\Trabajo\MININTER\pruebas-rostros\dispositivo\. /data/local/tmp/rostros-prueba/`; `adb shell run-as pe.prototipo.movilbuscador mkdir -p files/rostros-prueba`; `adb shell run-as pe.prototipo.movilbuscador cp /data/local/tmp/rostros-prueba/* files/rostros-prueba/`; al terminar, `adb shell rm -rf /data/local/tmp/rostros-prueba` | Sin error; `/data/local/tmp/rostros-prueba` ya no existe | |
 | F.2 | `adb shell run-as pe.prototipo.movilbuscador ls -l files/rostros-prueba` | Los archivos de la tabla, y nada más, con el usuario de la app. **No prueba que la app los lea** (regla de la M-10): eso lo prueba F.3 | |
-| F.3 | Prueba de lectura **por la app**: R1 (`hu05_rostro_test.dart`, `--plain-name` del caso R1) con 0.10 en verde. Si `flutter test` reinstaló o desinstaló la app y borró la carpeta, se repite F.1 y se anota el orden de pasos que funciona (M-10 punto 3) | R1 llega a ROS-03 con `r1_sin_rostro.jpg` (no ROS-08) | |
+| F.3 | Prueba de lectura **por la app**: R1 (`hu05_rostro_test.dart`, `--plain-name` del caso R1) con 0.10 en verde y **`--no-uninstall`** (M-14), para que la carpeta siga para R2 a R7 | R1 llega a ROS-03 con `r1_sin_rostro.jpg` (no ROS-08) | |
 
 ## 9.1 Automatizado con `integration_test` (DEV, sin el humano)
 
 Comando base, desde `apps/movil` (la clave sale del entorno, no se escribe):
-`flutter test integration_test/<archivo> -d <serie> --dart-define=API_URL=https://localhost:8443 --dart-define=CLAVE_PRUEBAS=$env:CLAVE_USUARIOS_PRUEBA --dart-define=CARPETA_ROSTROS=/data/user/0/pe.prototipo.movilbuscador/files/rostros-prueba`. **Nunca con `-v`**: imprime los `--dart-define`, y con ellos la clave (M-11). Antes de cada corrida, 0.10.
+`flutter test integration_test/<archivo> -d <serie> --no-uninstall --dart-define=API_URL=https://localhost:8443 --dart-define=CLAVE_PRUEBAS=$env:CLAVE_USUARIOS_PRUEBA --dart-define=CARPETA_ROSTROS=/data/user/0/pe.prototipo.movilbuscador/files/rostros-prueba`. **Nunca con `-v`**: imprime los `--dart-define`, y con ellos la clave (M-11). **`--no-uninstall` (M-14, aprobado):** R1 a R7 se corren **todas** con esa opción, sobre **una sola instalación**: F.1 se hace **una vez**, antes de F.3, y después de R7b van R8.a y R8.b sobre esa misma instalación. Si en el medio la app se desinstala o se reinstala, la corrida no vale para R8 (disco) y se empieza de nuevo desde F.1. Antes de cada corrida, 0.10.
 
 | Paso | Comando o acción | Esperado | Resultado |
 |---|---|---|---|

@@ -139,3 +139,25 @@ La salida nunca lleva EXIF. Probado con fotos sintéticas (16:9 con EXIF de rota
 - No se reproducen los rechazos de ML Kit por giro, inclinación ni ojos cerrados.
 - Del lado de la app no se sabe si el JPEG final lleva EXIF (lo dice el DEV).
 
+## M-14 · Fotos de R2 con el motor real (2026-11-30)
+
+Los scores salen de `POST http://motor:8002/comparar`, llamado por la red interna desde el contenedor `api` del compose de `-hu05` (que ya estaba arriba; no guarda nada).
+- **Recorte:** el de `procesar_fotos_consentidas.py`, alineado al de la app, con la caja de **YuNet** en lugar de ML Kit (NO VERIFICADO).
+- **Motor:** galería `g-4b11b1f52ea7e2b7` (las 18 de SFHQ), umbrales `demo-nocal-2026-11-26` (0,28 y 0,363, NO CALIBRADOS) y `opencv-5.1.0.95+yunet-2026may+sface-2021dec`.
+
+**Los scores son datos, no tasas.**
+
+| Archivo | Origen | Score con el motor real | Banda |
+|---|---|---|---|
+| `r2_candidato.jpg` | `SFHQ_pt1_00055264.jpg` (`SIM-P-0001`) | 0,9655 | candidato |
+| `r2_no_concluyente.jpg` | `SFHQ_pt1_00013668.jpg`, la anterior `r2_sin_coincidencia.jpg`, renombrada (M-14) | 0,2939 | no concluyente. Margen chico: 0,014 sobre 0,28; con la caja de ML Kit podría caer en la banda de abajo |
+| `r2_sin_coincidencia.jpg` | `SFHQ_pt1_00067945.jpg`, nueva, fuera de la galería, de sanidad y de `dispositivo\` | 0,1921 (0,1847 antes de guardarla como JPEG) | sin coincidencia, unos 0,09 debajo de 0,28 |
+
+**Dato para la sanidad (plan del ARCH, sección 3; no es una tasa):**
+- **Cómo se buscó la foto nueva:** se compararon **60 caras de SFHQ** que no están en la galería ni en ningún set, cada una con su recorte en un lienzo de 720 × 1280, contra la galería de 18 caras de SFHQ.
+- **Resultados:** mínimo 0,1847, mediana 0,3513, máximo 0,5306.
+  - 13 por debajo de 0,28.
+  - 20 en la banda.
+  - **27 en 0,363 o más**: con estos umbrales darían un **candidato falso**.
+- Junto con el impostor que cayó en la banda (`SFHQ_pt1_00013668.jpg`, 0,2939), esto va al ARCH. Contra caras sintéticas de SFHQ, el umbral alto de referencia deja pasar muchos impostores. **El umbral no se toca: lo fijó el humano.** Las 60 no son el set de sanidad (`sanidad\sfhq\`), que se corre aparte con su script.
+
