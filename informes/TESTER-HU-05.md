@@ -330,3 +330,33 @@ Todas las fotos: 9:16 (4000 × 2252), sin GPS, con el recorte sin tocar el borde
 | P2_C2 | 26,9 % | 207 | OK; nitidez menos de la mitad de la de P1 |
 
 **Decisión del humano (vía LEAD):** el día 1 empieza sin un tercer control. P1 da un paso real hacia la cámara y P2 usa foco y luz. Las fotos fuera de 1/4 a 1/3 se procesan y se marcan.
+
+## Día 1 · Fotos de las 2 personas (M-24 y M-25, domingo 30-nov)
+
+Solo códigos P1 y P2, y números. Las fotos se renombraron por orden de hora (PM): D1_P1_01 a D1_P1_13 (13, con D1_P1_13 como EXTRA) y D1_P2_01 a D1_P2_11 (11). **El número no dice nada de las condiciones de la toma** (luz, giro, lentes) y aquí no se infiere. Copias en `consentidas\dia1-entrada\` (24) y recortes en `consentidas\dia1-procesadas\` (22). No se borró nada.
+
+**Entrada:** las 24 en 9:16 (4000 × 2252), con orientación EXIF 6 y sin GPS.
+
+**Procesado:**
+- **22 pasan y 2 se rechazan** por la regla de rostro pequeño de la app (la caja mide menos de 0,2 del ancho): **D1_P1_10** (17 %) y **D1_P2_11** (19,9 %). La app también las rechazaría ("Acérquese más"), así que no tienen recorte y **no entran en la sanidad**.
+- Ninguna toca el borde. Las salidas no tienen EXIF.
+
+| Grupo | Pasan | Dentro de 1/4 a 1/3 | Marcadas "acercarse" (no se descartan) | Rechazadas | Rostro / ancho | Nitidez |
+|---|---|---|---|---|---|---|
+| P1 | 12 de 13 | 6: `_01`, `_02`, `_03`, `_11`, `_12`, `_13` | 6: `_04` a `_09` (20 a 23 %) | `_10` | 20 a 27 % | 354 a 958 |
+| P2 | 10 de 11 | 5: `_01`, `_02`, `_03`, `_06`, `_08` | 5: `_04`, `_05`, `_07`, `_09`, `_10` (20 a 24 %) | `_11` | 20 a 30 % | 182 a 348 |
+
+Ninguna foto quedó demasiado cerca: todas las marcadas lo están por la distancia, más lejos de 1/4. La nitidez de P2 sigue más baja que la de P1, como en los controles.
+
+**Chequeo de identidad** (M-25 punto 3; scores de la PC con la cadena validada en la M-15).
+- **Qué se comparó:** cada foto contra las demás de su grupo, contra los recortes del mini piloto de su persona (P1_7 a P1_9 y P2_4 a P2_9) y contra el otro grupo.
+- **Las 2 rechazadas también entran**, con el rostro sacado de la foto completa, solo para este chequeo.
+
+| | P1 (13) | P2 (11) |
+|---|---|---|
+| Mínimo contra su grupo | 0,667 | 0,642 |
+| Mínimo contra su mini piloto | 0,664 | 0,551 |
+| Máximo contra el otro grupo | 0,182 | 0,174 |
+| Máximo contra el mini piloto de la otra persona | 0,092 | 0,158 |
+
+**Ninguna foto queda baja con su grupo ni alta con el otro.** Las más bajas con lo suyo son D1_P2_10 (0,551 contra el mini piloto de P2, mediana 0,677 con su grupo), D1_P1_05 y D1_P1_06 (de 0,66 a 0,68), y aun así están muy por encima del máximo cruzado (0,182). **No se reasignó nada.**
