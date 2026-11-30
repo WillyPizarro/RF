@@ -345,3 +345,17 @@ Vale para R4, R6, R7 (los dos casos), R7b y lo que venga. Es mecánica: **no cam
 4. Después, R7, R8.a, R8.b y las bandas.
 
 Descartadas: la (a), descartar las revisiones por la API, porque inventa decisiones en la bitácora; y la (c), correr R7 igual, porque no cumple la precondición del guion.
+
+### M-21 (2026-11-30): el piloto de las fotos de las 2 personas (TESTER)
+
+El humano dejó **6 fotos del piloto** en `C:\Willy\Trabajo\MININTER\pruebas-rostros\consentidas\`, por USB: `P1_1` a `P1_3` y `P2_1` a `P2_3`, en JPEG de 1,6 a 1,9 MB y sin procesar. Los nombres solo llevan el código P1/P2. **El piloto no cuenta** para el día 1 ni para la sanidad.
+
+**TESTER:**
+1. Corres `procesar_fotos_consentidas.py` sobre las 6 y dejas la salida en una subcarpeta de `consentidas\` (por ejemplo, `consentidas\piloto-procesadas\`), fuera del repositorio.
+2. **Mides el recorte**, con números y nunca con imágenes:
+   - cuántas pasan y cuántas se rechazan, y por qué (rostro chico, sin rostro, más de uno);
+   - la proporción del rostro en el ancho de la foto original (el instructivo pide entre 1/4 y 1/3);
+   - el tamaño y los bytes de la salida, y que no quede EXIF;
+   - si la caja de YuNet queda razonable frente a la regla de la app (margen 0,35 × lado mayor).
+3. **Opcional, si el motor está arriba:** las 3 de P1 entre sí y las 3 de P2 entre sí, más P1 contra P2. Es solo para ver que el recorte sirve. Va como dato del piloto y no entra en la sanidad. El DEV puede estar recreando `api` por R7b: si el motor no responde, esperas su aviso y no tocas el compose.
+4. En el informe, la sección "Piloto" con los códigos P1/P2 y nunca nombres. **Ninguna de estas fotos ni de sus recortes va al repositorio, al chat ni a una captura.** Avisas con `ESTADO TESTER` y una recomendación: el instructivo sirve tal cual para los días 1 y 2, o qué hay que ajustar (distancia, luz, encuadre).
