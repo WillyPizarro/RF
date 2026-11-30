@@ -221,3 +221,18 @@ Las 3 que más ganan suman 15 de las 32 búsquedas con 0,363 o más (máximo loc
 - Las comparaciones sueltas con 0,363 o más son pocas frente al total (41 de 1 080 y 51 de 1 260), pero el máximo de 18 las vuelve frecuentes por búsqueda (causa 1 del ARCH).
 - Hay pares **dentro** de la galería de SFHQ con 0,363 o más (7 de 153), algo que no debería pasar entre personas distintas si el umbral separara bien estas caras (causa 2).
 - Ninguna cara de la galería, ni dos ni tres, explica la mayoría de los candidatos falsos por sí sola.
+
+## M-4 punto 5 y M-18 · Sanidad con las 2 personas: script preparado, SIN CORRER (2026-11-30)
+
+`pruebas/datos/sanidad_personas.py`. Corre **solo con el aviso del LEAD**, con las fotos de los dos días ya procesadas por `procesar_fotos_consentidas.py`. Recibe las carpetas por persona y día (`--fotos A dia1 <carpeta>`) y el código de galería de cada persona (`--codigo A=SIM-P-00NN`). Ese código se pasa al correrlo y nunca se escribe en el repositorio; en el CSV de salida, las columnas reales van como "A" y "B".
+
+Reporta, con el encabezado de "NO CALIBRADOS", lo de la §6 del plan del ARCH más la M-18:
+1. Genuinos por persona y día, y juntos.
+2. A contra B.
+3. Las 70 SFHQ de sanidad contra la foto de galería de cada persona.
+4. **Cada foto de A y de B contra cada una de las 18 SFHQ de la galería, comparación por comparación**, junto al dato SFHQ contra SFHQ de la M-15, sin conclusión.
+5. Búsquedas 1:N: con el motor real, galería completa; en la PC, sin A y sin B.
+
+El motor real da la banda y el máximo de cada búsqueda. Las comparaciones sueltas y las galerías sin una persona salen de la PC, con la cadena validada de la M-15, y la desviación contra el motor se informa en cada corrida.
+
+Se probó con un ensayo **sin personas reales**: dos caras SFHQ de la galería hicieron de A y B. Salieron las cinco secciones y la validación contra el motor (mediana 0,0054, máximo 0,0083). Esos números no son la sanidad y no se informan.
