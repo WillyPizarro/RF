@@ -439,7 +439,7 @@ El **día 1 es el lunes 1-dic**, con la cámara en 9:16, la misma luz y **la dis
 
 | Fecha | Quién | Qué | Método y verificación | Fuente |
 |---|---|---|---|---|
-| 2026-11-30 | Humano | **Todas** las tomas de las 2 personas en el **S26 Ultra** (**corregido**: decía S23; el PM lo confirma con el humano): el piloto, el mini piloto, los controles C1 y C2 y el día 1, también las que no se usaron | Borradas de la Galería y **Papelera de la Galería vaciada**. La copia automática a la nube (Google Fotos y Samsung Cloud/OneDrive) está **apagada**: **ninguna** foto se subió. Verificación por `adb`: **no se hizo** (el humano no la pidió) | Confirmación del humano vía PM, 2026-11-30 |
+| 2026-11-30 | Humano | **Todas** las tomas de las 2 personas en el **S26 Ultra** (**corregido**: decía S23; confirmado por el humano vía PM, 2026-11-30): el piloto, el mini piloto, los controles C1 y C2 y el día 1, también las que no se usaron | Borradas de la Galería y **Papelera de la Galería vaciada**. La copia automática a la nube (Google Fotos y Samsung Cloud/OneDrive) está **apagada**: **ninguna** foto se subió. Verificación por `adb`: **no se hizo** (el humano no la pidió) | Confirmación del humano vía PM, 2026-11-30 |
 | 2026-11-30 15:48 | PM | Los 6 originales del primer piloto en `consentidas\` (`P1_1` a `P1_3` y `P2_1` a `P2_3`) | `rm` definitivo, sin Papelera | PM |
 | 2026-11-30 15:49:20 -05:00 | TESTER | `consentidas\piloto-procesadas\` (6 recortes) | `Remove-Item` definitivo. Listado de verificación: 0 archivos del primer piloto | `informes/TESTER-HU-05.md`, "Registro de borrado" (`6fe8876`) |
 
