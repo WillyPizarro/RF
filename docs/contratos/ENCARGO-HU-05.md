@@ -398,3 +398,13 @@ El humano dejó **6 fotos del piloto** en `C:\Willy\Trabajo\MININTER\pruebas-ros
 4. `ESTADO DEV` con eso. Si se reproduce y los logs muestran la carrera, me propones la corrección y no la aplicas: la decido yo. Si no se reproduce, también me avisas.
 
 **M-23, cierre (2026-11-30):** R7b repetido en **VERDE** (1/1). No hubo ningún `401`, y los logs quedaron fuera del repositorio, en `Movil_Buscador_capturas\HU05-HU06\logs-r7b\`. El rojo anterior venía de una sesión previa que la `api` recreada no aceptó, **antes** del login de la prueba. La carrera "el cierre por `401` pisa un login nuevo" queda **NO VERIFICADA** y va así al veredicto, como riesgo anotado y **sin cambio de código** (no hay ningún rojo que la muestre). Si aparece en la sesión del humano o en la suite completa, se arbitra entonces. **DEV:** sigues con R8.a, R8.b y las bandas.
+
+### M-24 (2026-11-30): días de fotos con foto de control (decisión del humano sobre el mini piloto, `2fccecf`)
+
+El **día 1 es el lunes 1-dic**, con la cámara en 9:16, la misma luz y **la distancia de P1_7 a P1_9 para las dos personas** (P2 se aleja de 1,5 a 2 veces). **Antes de cada día va 1 foto de control por persona**, que llega a `consentidas\` por USB y te aviso yo.
+
+**TESTER:**
+1. **Foto de control:** la mides en minutos (rostro en el ancho, recorte contra el borde, nitidez) y me respondes `CONTROL OK` o `CONTROL: alejarse` por persona. Si el rostro pasa de 1/3 del ancho, la persona se aleja antes de seguir. Las fotos de control **no** cuentan para la sanidad.
+2. **Fotos de cada día:** las procesas en subcarpetas separadas por día (por ejemplo, `consentidas\dia1-procesadas\`), con la misma medición. Se reportan aparte las que no cumplan 1/4 a 1/3: no se descartan, pero se marcan.
+3. La foto de galería de cada persona (SIM-P-0019 y SIM-P-0020) se carga en `SIM_FOTOS_ORIGEN` cuando el humano la tome. Te aviso.
+4. La sanidad (`sanidad_personas.py`, con los códigos por argumento) corre **solo con mi aviso**, después del día 2 (miércoles 3-dic).
