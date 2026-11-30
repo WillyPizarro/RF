@@ -360,3 +360,17 @@ Ninguna foto quedó demasiado cerca: todas las marcadas lo están por la distanc
 | Máximo contra el mini piloto de la otra persona | 0,092 | 0,158 |
 
 **Ninguna foto queda baja con su grupo ni alta con el otro.** Las más bajas con lo suyo son D1_P2_10 (0,551 contra el mini piloto de P2, mediana 0,677 con su grupo), D1_P1_05 y D1_P1_06 (de 0,66 a 0,68), y aun así están muy por encima del máximo cruzado (0,182). **No se reasignó nada.**
+
+## Registro de borrado (para el acta)
+
+| Fecha y hora | Quién | Qué | Método | Verificación |
+|---|---|---|---|---|
+| 2026-11-30 15:48 (dato del LEAD) | PM | Los 6 originales del **primer piloto**: P1_1, P1_2, P1_3, P2_1, P2_2 y P2_3, en `pruebas-rostros\consentidas\` | Lo informa el PM | Al empezar el borrado del TESTER, el listado del nivel 1 de `consentidas\` ya no los tenía (0 de 6) |
+| 2026-11-30 15:49:20 −05:00 | TESTER | Los 6 recortes del primer piloto: la carpeta `consentidas\piloto-procesadas\` entera (P1_1 a P1_3 y P2_1 a P2_3) | `Remove-Item -Recurse -Force`, definitivo y **sin Papelera** | `Test-Path` da `False`. Una búsqueda en todo `consentidas\` de P1_1 a P1_3 y P2_1 a P2_3 da **0 archivos** |
+
+- **Motivo:** el primer piloto no cuenta para la sanidad (plan del ARCH, sección 5: el piloto es un set aparte). Sus números ya están en este informe, y lo que no se usa se borra con acta (ADR-0008). La orden de borrado la aprobó el humano y la pasó el LEAD.
+- **Qué quedó** (listado del 2026-11-30, solo nombres y cantidades):
+  - Nivel 1 de `consentidas\`: 40 archivos. Son el mini piloto (P1_4 a P1_9 y P2_4 a P2_9), los controles (P1_C1, P1_C2, P2_C1 y P2_C2) y el día 1 (24 `D1_*`).
+  - Carpetas: `minipiloto-entrada\` (12), `minipiloto-procesadas\` (12), `control-dia1-entrada\` (4), `control-dia1-procesadas\` (2), `control-dia1-procesadas-c2\` (4, con los duplicados de C1), `dia1-entrada\` (24) y `dia1-procesadas\` (22).
+  - Nada de eso se tocó.
+- **Otras copias del primer piloto:** ninguna. No está en el repositorio, el scratchpad del TESTER no tiene imágenes, y las fotos del piloto nunca se mandaron al motor ni a la `api` (los scores se calcularon en la PC, en memoria).
