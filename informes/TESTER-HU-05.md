@@ -122,3 +122,20 @@ Pruebas del aviso pasadas al botón ⓘ. Ya no queda ninguna prueba que dependa 
 
 El "V-xxxx" del candidato sale del `consulta_id` del evento `CONSULTA_ROSTRO` de la bitácora, leído como `supervisor1`, sin otro login de `agente1`.
 
+## M-8 · Recorte ajustado a la sección "Recorte de la app" del DEV (`3b0a987`) (2026-11-30)
+
+`procesar_fotos_consentidas.py` sigue ahora la descripción del DEV, sin interpretaciones propias:
+- foto derecha de 720 × 1280 (lado mayor 1280; si la proporción no es 16:9, avisa);
+- rechazo por rostro pequeño si la caja mide menos de 0,2 × el ancho;
+- margen de 0,35 × max(ancho, alto) en los 4 lados;
+- bordes cortados con `floor`/`ceil`, sin relleno;
+- lado mayor de 720 como máximo, reducido por promedio y nunca agrandado;
+- JPEG con calidad 90 que baja de 10 en 10 hasta 50; si no entra en 1 MB, error y no se escribe.
+
+La salida nunca lleva EXIF. Probado con fotos sintéticas (16:9 con EXIF de rotación y GPS, 4:3, cara en el borde, cara chica) en el scratchpad, borradas después.
+
+**NO VERIFICADO (lo mide el piloto):**
+- La caja sale de **YuNet** y no de ML Kit.
+- No se reproducen los rechazos de ML Kit por giro, inclinación ni ojos cerrados.
+- Del lado de la app no se sabe si el JPEG final lleva EXIF (lo dice el DEV).
+

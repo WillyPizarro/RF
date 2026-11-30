@@ -1,29 +1,38 @@
-"""Procesa las fotos de las 2 personas con consentimiento (ENCARGO-HU-05 M-4 punto 4; plan ARCH §5, opción b).
+"""Procesa las fotos de las 2 personas con consentimiento (ENCARGO-HU-05 M-4 punto 4 y M-8; plan ARCH §5, opción b).
 
-Por cada JPEG de --entrada:
-  1. rota según la orientación EXIF (como la app);
-  2. descarta TODO el EXIF y los demás metadatos (incluida la ubicación);
-  3. reduce a la resolución de la app (por defecto 1280 px de lado mayor: ResolutionPreset.high, 720p,
-     NO VERIFICADO en el S23 hasta que el DEV mida la resolución real de takePicture);
-  4. recorta el rostro como la app (opción b): caja del rostro + margen del 35 % (dato de informes/DEV-HU-05.md),
-     reducido a 720 px como máximo y codificado en JPEG de 1 MB o menos.
+Reproduce el recorte de la app tal como lo describe `informes/DEV-HU-05.md`, sección "Recorte de la app"
+(commit 3b0a987 del DEV). Por cada JPEG de --entrada:
 
-Diferencia conocida con la app: la app usa la caja de ML Kit; aquí se usa YuNet (OpenCV). Con el piloto se mide
-la diferencia (--piloto) y, si no alcanza, se pasa a la opción (a) (recortes de un modo de depuración de la app).
-Interpretación del margen (NO VERIFICADA contra la app): se agrega el 35 % del ancho de la caja a cada lado y el
-35 % del alto arriba y abajo. Se cambia con --margen.
+  1. Aplica la orientación EXIF (la app: `bakeOrientation`).
+  2. Descarta TODO el EXIF y los demás metadatos, incluida la ubicación (ADR-0008; la app no lo dice para su
+     salida: NO VERIFICADO del lado de la app; acá la salida nunca lleva metadatos).
+  3. Lleva la foto a la resolución de la app: lado mayor 1280 (foto de `takePicture` en el S23: 1280 x 720, que
+     derecha queda 720 x 1280). Si la proporción no es 16:9, se procesa igual y se avisa por nombre.
+  4. Detecta el rostro sobre la foto completa y toma la caja de la única cara (0 o más de 1: no hay recorte).
+     **Diferencia conocida (NO VERIFICADO, la mide el piloto): la caja sale de YuNet (OpenCV), no de ML Kit.**
+  5. Rostro pequeño: si el ancho de la caja es menor que 0,2 x el ancho de la foto derecha, no hay recorte
+     (`ROSTRO_ANCHO_MIN`). Los rechazos de la app por giro, inclinación y ojos cerrados (ML Kit) no se
+     reproducen acá: una foto que la app rechazaría por eso puede salir recortada (NO VERIFICADO).
+  6. Margen = 0,35 x max(ancho, alto) de la caja, el mismo valor en los 4 lados.
+  7. Bordes: se corta al borde de la foto (x0, y0 con floor y mínimo 0; x1, y1 con ceil y máximo el ancho y el alto).
+     No se rellena ni se corre la caja.
+  8. Si el lado mayor del recorte pasa de 720 px, se reduce a 720 con la misma proporción, con interpolación por
+     promedio (Pillow BOX, el equivalente de `average` de `image`); si no pasa, queda igual.
+  9. JPEG con calidad 90; si pasa de 1.048.576 bytes, baja de 10 en 10 hasta 50. Si con 50 no cabe, es un
+     error: no se escribe nada para esa foto.
 
 Lee y escribe SOLO fuera del repositorio, dentro de PRUEBAS_ROSTROS_DIR\\consentidas\\. No imprime imágenes:
-la salida son nombres de archivo, conteos y medidas.
+la salida son nombres de archivo, conteos y medidas. Hasta el piloto, no se usa con las fotos de los días 1 y 2.
 
 Uso:
-  python -I pruebas/datos/procesar_fotos_consentidas.py --entrada <consentidas\\crudas\\dia1> \
-      --salida <consentidas\\procesadas\\dia1> --modelos <carpeta con face_detection_yunet_2026may.onnx> [--piloto]
+  python -I pruebas/datos/procesar_fotos_consentidas.py --entrada <consentidas\\crudas\\piloto> \
+      --salida <consentidas\\procesadas\\piloto> --modelos <carpeta con face_detection_yunet_2026may.onnx> [--piloto]
 """
 from __future__ import annotations
 
 import argparse
 import io
+import math
 import sys
 from pathlib import Path
 
@@ -34,6 +43,11 @@ from PIL import Image, ImageOps
 REPO = Path(__file__).resolve().parents[2]
 DETECTOR = "face_detection_yunet_2026may.onnx"
 MAX_BYTES = 1_048_576
+LADO_APP = 1280          # takePicture en el S23: 1280 x 720
+ANCHO_MIN = 0.2          # ROSTRO_ANCHO_MIN
+MARGEN = 0.35            # x max(ancho, alto) de la caja, en cada lado
+MAX_RECORTE = 720
+CALIDADES = (90, 80, 70, 60, 50)
 
 
 def ruta_valida(p: Path) -> Path:
@@ -45,13 +59,19 @@ def ruta_valida(p: Path) -> Path:
     return p
 
 
-def a_jpeg(img: Image.Image) -> bytes:
-    for q in (92, 85, 75, 65, 50):
+def a_jpeg(img: Image.Image) -> tuple[bytes, int] | None:
+    for q in CALIDADES:
         b = io.BytesIO()
         img.save(b, "JPEG", quality=q)  # sin exif=: el archivo sale sin metadatos
         if b.tell() <= MAX_BYTES:
-            return b.getvalue()
-    raise ValueError("no entra en 1 MB")
+            return b.getvalue(), q
+    return None
+
+
+def caja_recorte(x: float, y: float, w: float, h: float, ancho: int, alto: int) -> tuple[int, int, int, int]:
+    m = MARGEN * max(w, h)
+    return (max(0, math.floor(x - m)), max(0, math.floor(y - m)),
+            min(ancho, math.ceil(x + w + m)), min(alto, math.ceil(y + h + m)))
 
 
 def main() -> int:
@@ -59,9 +79,6 @@ def main() -> int:
     ap.add_argument("--entrada", type=Path, required=True)
     ap.add_argument("--salida", type=Path, required=True)
     ap.add_argument("--modelos", type=Path, required=True)
-    ap.add_argument("--lado-app", type=int, default=1280, help="lado mayor de la foto de la app (720p = 1280)")
-    ap.add_argument("--margen", type=float, default=0.35)
-    ap.add_argument("--max-recorte", type=int, default=720)
     ap.add_argument("--piloto", action="store_true", help="imprime las medidas para comparar con la app")
     a = ap.parse_args()
     ent, sal = ruta_valida(a.entrada), ruta_valida(a.salida)
@@ -76,11 +93,13 @@ def main() -> int:
     ok = rech = 0
     for p in fotos:
         with Image.open(p) as orig:
-            img = ImageOps.exif_transpose(orig).convert("RGB")  # 1 y 2: rota y se queda solo con los píxeles
-        esc = a.lado_app / max(img.size)
+            img = ImageOps.exif_transpose(orig).convert("RGB")  # 1 y 2
+        esc = LADO_APP / max(img.size)
         if esc < 1:
             img = img.resize((round(img.width * esc), round(img.height * esc)), Image.LANCZOS)  # 3
-        # YuNet pierde las caras muy grandes en imágenes grandes: detecta a 640 px como máximo.
+        if sorted(img.size) != [720, 1280]:
+            print(f"  {p.name}: AVISO: queda de {img.width}x{img.height}, no 720x1280 (otra proporción o más chica)")
+        # 4. YuNet pierde las caras muy grandes en imágenes grandes: detecta a 640 px como máximo.
         ed = min(1.0, 640 / max(img.size))
         chica = img.resize((round(img.width * ed), round(img.height * ed)), Image.LANCZOS)
         det.setInputSize(chica.size)
@@ -93,20 +112,29 @@ def main() -> int:
             rech += 1
             print(f"  {p.name}: RECHAZADA ({n} rostros); no se genera recorte")
             continue
-        x, y, w, h = f[0][:4]
-        mx, my = w * a.margen, h * a.margen  # 4
-        caja = (max(0, int(x - mx)), max(0, int(y - my)), min(img.width, int(x + w + mx)), min(img.height, int(y + h + my)))
+        x, y, w, h = (float(v) for v in f[0][:4])
+        if w < ANCHO_MIN * img.width:  # 5
+            rech += 1
+            print(f"  {p.name}: RECHAZADA (rostro pequeño: caja {w / img.width:.0%} del ancho)")
+            continue
+        caja = caja_recorte(x, y, w, h, img.width, img.height)  # 6 y 7
         rec = img.crop(caja)
-        r = a.max_recorte / max(rec.size)
-        if r < 1:
-            rec = rec.resize((round(rec.width * r), round(rec.height * r)), Image.LANCZOS)
-        datos = a_jpeg(rec)
+        if max(rec.size) > MAX_RECORTE:  # 8
+            r = MAX_RECORTE / max(rec.size)
+            rec = rec.resize((round(rec.width * r), round(rec.height * r)), Image.BOX)
+        jpeg = a_jpeg(rec)  # 9
+        if jpeg is None:
+            rech += 1
+            print(f"  {p.name}: ERROR: el recorte no entra en 1 MB con calidad 50; no se escribe")
+            continue
+        datos, q = jpeg
         (sal / (p.stem + ".jpg")).write_bytes(datos)
         ok += 1
         if a.piloto:
             gris = cv2.cvtColor(np.asarray(rec), cv2.COLOR_RGB2GRAY)
-            print(f"  {p.name}: foto {img.width}x{img.height}, caja {int(w)}x{int(h)} ({w / img.width:.0%} del ancho), "
-                  f"recorte {rec.width}x{rec.height}, {len(datos)} B, nitidez {cv2.Laplacian(gris, cv2.CV_64F).var():.0f}")
+            print(f"  {p.name}: foto {img.width}x{img.height}, caja YuNet {w:.0f}x{h:.0f} ({w / img.width:.0%} del ancho), "
+                  f"recorte {caja} -> {rec.width}x{rec.height}, calidad {q}, {len(datos)} B, "
+                  f"nitidez {cv2.Laplacian(gris, cv2.CV_64F).var():.0f}")
     print(f"procesadas: {ok}; rechazadas: {rech}; total: {len(fotos)}")
     return 0 if ok else 1
 
