@@ -164,3 +164,20 @@ El UX quedó **conforme con B1 a B6** (`bc30a23`, 0 BLOQUEA). Esta M-7 es el avi
 5. Un `ROJO` me lo avisas en el momento y no se arregla en la sesión. Si hay que tocar el teléfono, me avisas.
 
 **TESTER:** en el guion, H6 suma lo que el UX dejó para la S23: la precisión 5 (con TalkBack, el foco va al título al abrir y vuelve al ⓘ al cerrar), la precisión 6 (el tooltip al dejar presionado el ⓘ) y que los símbolos ✕ ◉ 📷 se vean bien. Si ya cubres alguno en `flutter_test`, lo anotas y no se repite.
+
+### M-8 (2026-11-30): el recorte de las fotos de las 2 personas y la parte 2 de la sesión corta
+
+**Corrección del LEAD.** El plan del ARCH (`docs/arch/evaluaciones/HU-05-plan-calibracion-demo.md`, sección de roles) le da al **DEV** la resolución de la app y el script del recorte de la opción (b). La M-4, punto 4, se lo pasó al TESTER por error. El script del TESTER (`cb96984`, `pruebas/datos/procesar_fotos_consentidas.py`) **se queda**, porque ya existe y está en sus rutas. Lo que no puede salir de una suposición es **cómo recorta la app**: eso lo sabe solo el DEV.
+
+**DEV** (después de la parte 1 de la M-7):
+1. En `informes/DEV-HU-05.md` dejas una sección "Recorte de la app" con lo que hace el código, sin interpretar nada:
+   - el detector y sobre qué caja se aplica el margen;
+   - cómo se calcula el margen (porcentaje y base: el ancho, el alto o los dos, y si va a cada lado);
+   - qué pasa en los bordes de la foto;
+   - el tamaño final y la calidad JPEG;
+   - la resolución real de la cámara medida en el S23 (M-7, punto 3).
+2. Me avisas con `ESTADO DEV`.
+
+**TESTER:** con esa sección, ajustas `procesar_fotos_consentidas.py` a lo que diga el informe del DEV, **antes del piloto**. Que la caja salga de YuNet en la PC y no de ML Kit queda como diferencia conocida (NO VERIFICADO), y el piloto la mide. Hasta entonces, el script no se usa con fotos reales.
+
+**Parte 2 de la sesión corta (M-7, punto 4): autorizada** cuando termine la parte 1. El TESTER ya tiene `dispositivo\` (8 fotos) y la galería SIM-P-0001 a 0018 (0019 y 0020 reservados). En la parte 2, el DEV además intenta conseguir con el motor real **`r2_no_concluyente`** y un **`r3_borrosa`** que el motor rechace de verdad. Lo que encuentra va al registro y al informe, y yo se lo paso al TESTER. Si no los consigue, quedan `NO HECHO`.
