@@ -188,20 +188,40 @@ class ControladorSesion extends ChangeNotifier {
     _programarInactividad();
   }
 
-  Future<void> _guardarTokens(String acceso, String renovacion) async {
-    await _almacen.escribir(_claveAcceso, acceso);
-    await _almacen.escribir(_claveRenovacion, renovacion);
+  /// Cola del almacenamiento seguro: cada escritura o borrado empieza cuando terminó el anterior,
+  /// en el orden en que se pidieron. Así un borrado pedido al cerrar la sesión siempre corre
+  /// después de una escritura que ya estaba en curso (R8, HU-01 AUTH-03).
+  Future<void> _colaAlmacen = Future<void>.value();
+
+  Future<void> _enCola(Future<void> Function() operacion) {
+    final resultado = _colaAlmacen.then((_) => operacion());
+    _colaAlmacen = resultado.catchError((Object _) {});
+    return resultado;
+  }
+
+  /// Guarda los tokens de la sesión de la generación `generacion`. Si esa sesión ya se cerró
+  /// (login o renovación que terminan después de "Salir" o del cierre por inactividad), no
+  /// escribe nada: una escritura tardía nunca vuelve a guardar una clave borrada.
+  Future<void> _guardarTokens(int generacion, String acceso, String renovacion) {
+    return _enCola(() async {
+      if (generacion != _generacion) return;
+      await _almacen.escribir(_claveAcceso, acceso);
+      if (generacion != _generacion) return;
+      await _almacen.escribir(_claveRenovacion, renovacion);
+    });
   }
 
   /// Borra todas las claves de la sesión. Nunca falla.
-  Future<void> _borrarTokens() async {
-    for (final clave in [_claveAcceso, _claveRenovacion]) {
-      try {
-        await _almacen.borrar(clave);
-      } catch (_) {
-        // se sigue con la otra clave
+  Future<void> _borrarTokens() {
+    return _enCola(() async {
+      for (final clave in [_claveAcceso, _claveRenovacion]) {
+        try {
+          await _almacen.borrar(clave);
+        } catch (_) {
+          // se sigue con la otra clave
+        }
       }
-    }
+    });
   }
 
   // --- ciclo de la sesión ----------------------------------------------------------------------
@@ -262,7 +282,7 @@ class ControladorSesion extends ChangeNotifier {
       final datos = respuesta.estado == 200 ? RespuestaSesion.desde(respuesta.cuerpo) : null;
       if (datos != null) {
         _abrir(datos);
-        await _guardarTokens(datos.tokenAcceso, datos.tokenRenovacion);
+        await _guardarTokens(actual, datos.tokenAcceso, datos.tokenRenovacion);
         if (actual != _generacion) return;
         final r = await _cargarPerfil(actual);
         if (actual != _generacion) return;
@@ -318,7 +338,7 @@ class ControladorSesion extends ChangeNotifier {
       final datos = respuesta.estado == 200 ? RespuestaSesion.desde(respuesta.cuerpo) : null;
       if (datos != null) {
         _abrir(datos);
-        await _guardarTokens(datos.tokenAcceso, datos.tokenRenovacion);
+        await _guardarTokens(actual, datos.tokenAcceso, datos.tokenRenovacion);
         if (actual != _generacion) return;
         final r = await _cargarPerfil(actual);
         if (actual != _generacion) return;
@@ -358,7 +378,7 @@ class ControladorSesion extends ChangeNotifier {
           ..venceAcceso = ahora + datos.expiraEn * 1000
           ..inactividadMs = datos.inactividadS * 1000
           ..ultimoContacto = ahora;
-        await _guardarTokens(datos.tokenAcceso, datos.tokenRenovacion);
+        await _guardarTokens(actual, datos.tokenAcceso, datos.tokenRenovacion);
         if (actual == _generacion) _programarInactividad();
       } else if (respuesta.estado == 401) {
         final vencida = respuesta.codigo == 'SESION_VENCIDA';
