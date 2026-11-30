@@ -1,6 +1,6 @@
 # Guion de la sesión del teléfono — bloque HU-05 + HU-06 (rostro y revisión)
 
-**Contrato:** `docs/contratos/CONTRATO-HU-05.md` **v1.4** (§5 "Minimización", §6 y §9), con CONTRATO-HU-04 v8 (aviso de OCR-01) y CONTRATO-HU-07 v6 (`score` null en `GET /v1/bitacora`). HU-06: su contrato todavía no existe; R7 y H5 quedan **en espera** hasta que esté. **Encargo:** `docs/contratos/ENCARGO-HU-05.md`, punto 5 del TESTER. **Red:** el criterio de la M-6 de DESPLIEGUE-01 para el nivel 2 y la regla de su punto 7 (el pcap sale **solo** por `adb pull`).
+**Contrato:** `docs/contratos/CONTRATO-HU-05.md` **v1.7** (§5 "Minimización", §6 y §9; R5 con la explicación de ML Kit a pedido), con CONTRATO-HU-04 **v9** (botón ⓘ de OCR-01) y CONTRATO-HU-07 v6 (`score` null en `GET /v1/bitacora`). HU-06: su contrato todavía no existe; R7 y H5 quedan **en espera** hasta que esté. **Encargo:** `docs/contratos/ENCARGO-HU-05.md`, punto 5 del TESTER. **Red:** el criterio de la M-6 de DESPLIEGUE-01 para el nivel 2 y la regla de su punto 7 (el pcap sale **solo** por `adb pull`).
 **Quién:** los `adb`, `flutter test` y los programas de la PC los corre el **DEV**. El DEV avisa al **LEAD** antes de cada paso del humano, el LEAD se lo pasa al **PM** y el DEV espera el "hecho". El **humano** opera el teléfono. El **TESTER no usa `adb`**: escribe este guion, prepara las fotos de prueba y pasa los resultados a `informes/TESTER-HU-05.md`.
 **Cuándo:** una sola sesión, con HU-05 y HU-06 entregadas y la §7 (carga JPEG) en verde. Primero lo automatizado (§9.1, sin el humano), después lo del humano (§9.2).
 
@@ -63,10 +63,10 @@ Comando base, desde `apps/movil` (la clave sale del entorno, no se escribe):
 | Paso | Comando o acción | Esperado | Resultado |
 |---|---|---|---|
 | R.0 | Antes de R1: `adb shell run-as pe.prototipo.movilbuscador ls -R cache` y guardar la lista (**solo nombres**) en el registro | Lista anotada (para R8) | |
-| R1, R2, R3, R5 y R8 (almacén) | `hu05_rostro_test.dart` | Todos en verde. R2 sin `r2_no_concluyente.jpg` corre igual (ese caso queda `NO HECHO`) | |
+| R1, R2, R3, R5 y R8 (almacén) | `hu05_rostro_test.dart` | Todos en verde. R2 sin `r2_no_concluyente.jpg` corre igual (ese caso queda `NO HECHO`). **R5 (v1.7, explicación a pedido):** al abrir ROS-02 no hay tarjeta ni texto de ML Kit y "Capturar" funciona sin abrirla; el ⓘ ("Datos que usa ML Kit", a la izquierda de "Capturar") la abre; con ella a la vista "Capturar" no responde; "Entendido" y "atrás" la cierran sin salir de ROS-02; no aparece sola al volver ni en otra sesión; ningún evento de rostro | |
 | R.L | Inmediatamente después: `adb logcat -d \| Select-String -Pattern 'boundingBox','headEuler','EulerAngle','EyeOpenProbability','smilingProbability','landmark','contour' \| Measure-Object` (v1.4 §5) | `Count` = 0: ningún resultado de la detección en `logcat` | |
 | R4 | `$C stop motor`; `hu05_r4_motor_caido_test.dart`; `$C start motor` y esperar *healthy* | Verde: ROS-08, un `ERROR_FUENTE` con `fuente = motor` y ningún resultado | |
-| R6 | `adb shell pm revoke pe.prototipo.movilbuscador android.permission.CAMERA`; `hu05_r6_sin_permiso_test.dart`; `adb shell pm grant …` | Verde: ROS-09 y ningún evento | |
+| R6 | `adb shell pm revoke pe.prototipo.movilbuscador android.permission.CAMERA`; `hu05_r6_sin_permiso_test.dart`; `adb shell pm grant …` | Verde: ROS-09 sin el botón ⓘ ni la tarjeta (v1.7), y ningún evento | |
 | R7 | HU-06 en el mismo teléfono | **En espera del contrato de HU-06** | |
 | R8 (disco) | `adb shell run-as pe.prototipo.movilbuscador find . -name '*.jpg' -o -name '*.jpeg'` y `ls -R cache` | Sin resultados para `.jpg`/`.jpeg`; `cache/` sin archivos nuevos respecto de R.0 | |
 
@@ -79,7 +79,10 @@ Comando base, desde `apps/movil` (la clave sale del entorno, no se escribe):
 | H3 | Desinstalar y volver a instalar (o borrar los datos), **Denegar** el permiso en el primer uso; después "Abrir ajustes", dar el permiso y volver | ROS-09; al volver, ROS-02 **con el mismo motivo** si la app siguió en memoria, o ROS-01 si Android la recreó (PA #30) | |
 | H4 | Con la app abierta en ROS-02, retirar el permiso desde Ajustes y volver | Android termina el proceso; la app vuelve con la sesión retomada y ROS-09 al intentar capturar (E7) | |
 | H5 | El revisor decide sobre el candidato de H1 y el agente ve el resultado | **En espera del contrato de HU-06** | |
-| H6 | Capturas de pantalla de ROS-01 a ROS-09 (y las de HU-06) para el UX, **sin ningún rostro en la imagen** | En `Movil_Buscador_capturas\HU05-HU06\pantallas\`, fuera del repositorio | |
+| H6 | Capturas de pantalla de ROS-01 a ROS-09 (y las de HU-06) para el UX, **sin ningún rostro en la imagen**. **v1.7 / HU-04 v9 (M-5):** además, OCR-01 y ROS-02 con el botón ⓘ, y cada una con la tarjeta abierta (cámara contra una pared) | En `Movil_Buscador_capturas\HU05-HU06\pantallas\`, fuera del repositorio | |
+| H6.1 | **Precisión 5 del UX (M-7), con TalkBack:** en OCR-01 y en ROS-02, abrir la tarjeta con el ⓘ; después cerrarla con "Entendido" y, otra vez, con "atrás" | Al abrir, el foco va al título ("Antes de leer la placa" / "Antes de capturar el rostro"). Al cerrar, el foco vuelve al ⓘ, no al principio de la pantalla. No se cubre en `flutter_test` | |
+| H6.2 | **Precisión 6 del UX (M-6, M-7):** dejar presionado el ⓘ en ROS-02 (y en OCR-01) | Aparece la pista "Datos que usa ML Kit" y no se abre la tarjeta. En OCR-01 ya está cubierta en `flutter_test` (`hu04_ocr_test.dart`, "pista al dejar presionado"); acá se mira solo ROS-02 y que se lea bien | |
+| H6.3 | **Símbolos de texto (M-7):** mirar ✕, ←, ◉ y 📷 en OCR-01, ROS-02, PLA-01 y donde aparezcan | Se ven como símbolos, no como un cuadro (en el arnés de `flutter_test` salen como cuadro por falta de la fuente; no cuenta) | |
 
 ### H7 · Cola de telemetría (v1.2, v1.4)
 

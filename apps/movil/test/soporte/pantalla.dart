@@ -84,6 +84,8 @@ abstract final class T {
   static const sinPermisoCamara = 'La app no tiene permiso para usar la cámara.';
   static const comoDar = 'Para darlo: Ajustes › Aplicaciones › Movil Buscador › Permisos › Cámara.';
   static const ajustes = 'Abrir ajustes';
+  // CONTRATO-HU-04 v9 §3: botón de la explicación de ML Kit (a pedido) y su tarjeta.
+  static const botonMlKit = 'Datos que usa ML Kit';
   static const avisoTitulo = 'Antes de leer la placa';
   // CONTRATO-HU-04 v8 (CONTRATO-HU-05 v1.2 §6): "datos técnicos del teléfono y de uso".
   static const avisoTexto =

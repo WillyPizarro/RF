@@ -54,6 +54,8 @@ abstract final class R {
   static const continuar = 'Continuar a cámara';
   static const guia = 'Rostro de frente, buena luz.';
   static const capturar = 'Capturar';
+  // v1.7 §6: botón de la explicación de ML Kit (a pedido) y su tarjeta (texto de la decisión 12).
+  static const botonMlKit = 'Datos que usa ML Kit';
   static const avisoTitulo = 'Antes de capturar el rostro';
   static const avisoTexto =
       'Para revisar la calidad de la foto, la app usa ML Kit, una herramienta de Google que funciona en '
@@ -116,17 +118,13 @@ Future<void> entrarComoAgente(WidgetTester t, [String usuario = 'agente1']) asyn
   await esperar(t, find.text(R.verificar), pasos: pasosRed);
 }
 
-/// HOME-01 → ROS-01 (motivo "Operativo") → ROS-02. Acepta el aviso si aparece.
-Future<void> irAlVisor(WidgetTester t, {bool aceptarAviso = true}) async {
+/// HOME-01 → ROS-01 (motivo "Operativo") → ROS-02 (v1.7: sin aviso automático; no se toca nada).
+Future<void> irAlVisor(WidgetTester t) async {
   await tocar(t, R.verificar);
   await esperarTexto(t, R.paso1);
   await elegirMotivo(t, 'Operativo');
   await tocar(t, R.continuar);
   await esperar(t, find.text(R.capturar), pasos: pasosRed);
-  if (aceptarAviso && find.text(R.entendido).evaluate().isNotEmpty) {
-    await tocar(t, R.entendido);
-    await asentar(t);
-  }
 }
 
 /// Fija la foto de la cámara de prueba y toca "Capturar".

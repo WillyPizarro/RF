@@ -88,3 +88,24 @@ Una foto sin exactamente 1 rostro no genera recorte y se informa por nombre. Con
 3. La resolución de la app (720p, `ResolutionPreset.high`) es la supuesta hasta que el DEV la mida en el S23.
 
 Si con el piloto la diferencia no alcanza, se pasa a la opción (a) del plan del ARCH.
+
+## M-5 y M-7 · Explicación de ML Kit a pedido (HU-04 v9, HU-05 v1.7) (2026-11-30)
+
+Pruebas del aviso pasadas al botón ⓘ. Ya no queda ninguna prueba que dependa de la marca de "visto" ni del aviso automático.
+
+| Caso del contrato (HU-04 v9 §3, "Qué se prueba dónde"; HU-05 v1.7 §6 y R5) | Prueba | Estado |
+|---|---|---|
+| Ninguna tarjeta ni texto fijo al abrir OCR-01; "Capturar" activo y funciona sin abrirla | `hu04_ocr_test.dart` §3 (v9), "al abrir OCR-01…" | VERDE |
+| ⓘ con la etiqueta "Datos que usa ML Kit", a la izquierda de "Capturar" y en la misma fila | "botón ⓘ con la etiqueta…" | VERDE |
+| El botón abre la tarjeta (título, texto de la v8 y "Entendido"); "Capturar" no responde; "Ingresar manualmente" activo | "el botón abre la tarjeta…" | VERDE |
+| Tocar fuera no la cierra | "tocar fuera de la tarjeta…" | VERDE |
+| "Entendido" y "atrás" la cierran y la app sigue en OCR-01 con el visor y "Capturar" activos | "\"Entendido\" cierra…", "\"atrás\" cierra…" | VERDE |
+| Se abre cada vez y nunca sola: varias veces, al volver a OCR-01, en otra sesión y tras el cierre por inactividad | "se abre cada vez…", "tras el cierre por inactividad…" | VERDE |
+| Nada en el almacén ni en la API (ni en la bitácora) | "sin marca ni registro…" | VERDE |
+| Ni botón ni tarjeta en OCR-04 | "sin permiso: OCR-04…" | VERDE |
+| Pista al dejar presionado el ⓘ (precisión 6 del UX, se queda por la M-6) | "pista al dejar presionado…" (OCR-01) | VERDE |
+| R5 en ROS-02 (v1.7): igual que OCR-01, en la pantalla real | `integration_test/hu05_rostro_test.dart` R5 | Lo corre el DEV en el S23. `flutter analyze` limpio |
+| ROS-09 sin botón ni tarjeta | `integration_test/hu05_r6_sin_permiso_test.dart` R6 | Lo corre el DEV en el S23 |
+| Foco con TalkBack (precisión 5), pista en ROS-02 y símbolos ✕ ← ◉ 📷 | Guion, H6.1 a H6.3 | En la sesión con el humano |
+
+**Corrida (solo lo que toqué), sobre `cb96984` con el botón del DEV (`ade821d`):** `flutter test test/hu04_ocr_test.dart` dio **44/44**, con 11 pruebas nuevas en §3 (v9). `flutter analyze` sobre los archivos de prueba tocados: sin problemas.

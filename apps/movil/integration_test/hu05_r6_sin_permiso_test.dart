@@ -1,4 +1,4 @@
-// CONTRATO-HU-05 v1.3 §9.1 R6 — Sin permiso de cámara (E6). ANTES de correrlo, el DEV:
+// CONTRATO-HU-05 v1.3 §9.1 R6 — Sin permiso de cámara (E6); v1.7: sin botón ⓘ en ROS-09. ANTES de correrlo, el DEV:
 //   adb shell pm revoke pe.prototipo.movilbuscador android.permission.CAMERA
 // y DESPUÉS lo devuelve (`pm grant …`). Ver el guion.
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +24,9 @@ void main() {
       expect(find.text(x), findsWidgets, reason: 'ROS-09: falta "$x"');
     }
     expect(find.text(R.capturar), findsNothing, reason: 'sin permiso no hay visor');
+    // v1.7 §6: ROS-09 va sin el botón de ML Kit y sin la tarjeta.
+    expect(find.bySemanticsLabel(R.botonMlKit), findsNothing, reason: 'ROS-09 sin botón ⓘ');
+    expect(find.text(R.avisoTitulo), findsNothing, reason: 'ROS-09 sin tarjeta');
     sinPalabraProhibida(t);
     await tocar(t, R.volverInicio);
     await esperar(t, find.text(R.verificar), pasos: pasosRed);
