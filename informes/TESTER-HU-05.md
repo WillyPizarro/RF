@@ -12,7 +12,7 @@
 
 | Set | Dónde | Cantidad |
 |---|---|---|
-| Cámara de prueba (§9.1) | `PRUEBAS_ROSTROS_DIR\dispositivo\` | 8 archivos (sin `r2_no_concluyente.jpg`, que es opcional) |
+| Cámara de prueba (§9.1) | `PRUEBAS_ROSTROS_DIR\dispositivo\` | 9 archivos desde la M-14: se sumó `r2_no_concluyente.jpg` y se reemplazó `r2_sin_coincidencia.jpg` (ver "M-14") |
 | Galería de la demo | `SIM_FOTOS_ORIGEN` (`C:\Willy\Trabajo\MININTER\hu08-fotos-origen`, el valor de `infra/.env` de `-hu05`) | 18 personas de SFHQ, `SIM-P-0001__1.jpg` a `SIM-P-0018__1.jpg`. **`SIM-P-0019` y `SIM-P-0020` quedan reservados para las 2 personas reales.** La relación entre esos códigos y las personas la custodia el humano y no se escribe acá |
 | Sanidad | `PRUEBAS_ROSTROS_DIR\sanidad\sfhq\` | 70 caras (se piden 60 o más), solo como impostores, "contra sintéticos" |
 
