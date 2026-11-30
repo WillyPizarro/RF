@@ -334,3 +334,14 @@ Se lee con `git show e0bcfac:docs/arch/evaluaciones/HU-05-impostores-sfhq.md`, s
 Vale para R4, R6, R7 (los dos casos), R7b y lo que venga. Es mecánica: **no cambia ningún texto ni ninguna aserción del contrato** (comprobable con `git diff -w`). Corres `flutter analyze` y avisas con `ESTADO TESTER`.
 
 **DEV, después:** en la **misma instalación**, sin reinstalar y sin `pm clear`, con la app actualizada por `flutter test --no-uninstall`: R6 (v1.8), R7, R7b (avisas al TESTER antes de recrear `api`), R8.a y R8.b, y las bandas. R4 ya es verde y no se repite. Si `flutter test` reinstala la app y se pierde el disco, R8 vuelve a empezar con R1 a R7 sobre una instalación nueva.
+
+### M-20 (2026-11-30): R6 en VERDE y la precondición de R7
+
+**R6 (v1.8): VERDE** en la misma instalación (`6715fa1`, `--no-uninstall`), con la limpieza hecha (`grant` y sin `user-fixed`).
+**La precondición de R7** ("la cola de revisor1 sin otras revisiones de agente1") no se cumple: quedan 2 pendientes de las corridas de R2. **Opción (b) del DEV, aprobada:**
+1. Primero R7b, con `api` recreada con un `CAPTURA_RETENCION_S` corto, avisando antes al TESTER. La purga vence también las 2 pendientes, que quedan como `REVISION_VENCIDA`, un comportamiento del contrato (§4). No se inventa ninguna decisión.
+2. Se comprueba por la API que la cola de revisor1 quede vacía.
+3. `api` vuelve a `infra/.env` y se confirma `/v1/salud` en 200, con el motor *healthy* y la misma galería y el mismo umbral. **Siempre**, aunque algo falle en el medio.
+4. Después, R7, R8.a, R8.b y las bandas.
+
+Descartadas: la (a), descartar las revisiones por la API, porque inventa decisiones en la bitácora; y la (c), correr R7 igual, porque no cumple la precondición del guion.
