@@ -29,7 +29,7 @@
 | 0.7 | `adb shell pm grant pe.prototipo.movilbuscador android.permission.CAMERA` (después de instalar la app; `flutter test` la instala) | Sin error | |
 | 0.8 | (M-12) El **humano** desbloquea el S23, pedido **vía PM** | Desbloqueado | |
 | 0.9 | (M-12) **Solo con el OK del humano:** `adb shell svc power stayon usb`, para que la pantalla no se apague con el USB conectado. Sin el OK, no se usa `stayon`, y el DEV pide desbloquear de nuevo (vía LEAD → PM) cada vez que haga falta | Anotado el OK (o su falta) | |
-| 0.10 | (M-12) **Antes de cada corrida de `flutter test`** (F.3, R1 a R8, R.L, R4, R6, R7, R7b): `adb shell dumpsys power \| Select-String mWakefulness` y `adb shell dumpsys window \| Select-String isKeyguardShowing` | `mWakefulness=Awake` **y** `isKeyguardShowing=false`. Si no, **no se corre**: se pide desbloquear (0.8) | |
+| 0.10 | (M-12, M-17) **Antes de cada corrida de `flutter test`** (F.3, R1 a R8, R.L, R4, R6, R7, R7b): `adb shell dumpsys power \| Select-String mWakefulness` y `adb shell dumpsys window \| Select-String isKeyguardShowing` y (**M-17**) `adb reverse --list` | `mWakefulness=Awake` **y** `isKeyguardShowing=false`. Si no, **no se corre**: se pide desbloquear (0.8). **M-17:** `adb reverse --list` muestra `tcp:8443 tcp:8443`; si falta (la desinstalación o la reinstalación pueden tirar el túnel), se repone con el paso 0.5, se vuelve a mirar y se anota en el registro antes de correr | |
 
 ### H0 · Variante empaquetada de ML Kit Face Detection (v1.4 §5)
 
