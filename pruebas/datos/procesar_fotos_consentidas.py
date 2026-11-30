@@ -48,6 +48,7 @@ ANCHO_MIN = 0.2          # ROSTRO_ANCHO_MIN
 MARGEN = 0.35            # x max(ancho, alto) de la caja, en cada lado
 MAX_RECORTE = 720
 CALIDADES = (90, 80, 70, 60, 50)
+ROSTRO_MIN, ROSTRO_MAX = 0.25, 1 / 3  # instructivo: el rostro entre 1/4 y 1/3 del ancho (M-24)
 
 
 def ruta_valida(p: Path) -> Path:
@@ -93,6 +94,7 @@ def main() -> int:
     det = cv2.FaceDetectorYN.create(str(a.modelos / DETECTOR), "", (320, 320), 0.8, 0.3, 5000)
     fotos = sorted(p for p in ent.iterdir() if p.suffix.lower() in (".jpg", ".jpeg"))
     ok = rech = 0
+    marcas: dict[str, list[str]] = {}
     for p in fotos:
         with Image.open(p) as orig:
             img = ImageOps.exif_transpose(orig).convert("RGB")  # 1 y 2
@@ -132,12 +134,25 @@ def main() -> int:
         datos, q = jpeg
         (sal / (p.stem + ".jpg")).write_bytes(datos)
         ok += 1
+        # M-24: se marcan (no se descartan) las que no cumplen 1/4 a 1/3 o cuyo recorte toca el borde.
+        prop = w / img.width
+        m = []
+        if prop > ROSTRO_MAX:
+            m.append("alejarse")
+        elif prop < ROSTRO_MIN:
+            m.append("acercarse")
+        if caja[0] == 0 or caja[1] == 0 or caja[2] == img.width or caja[3] == img.height:
+            m.append("recorte al borde")
+        marcas[p.name] = m
+        print(f"  {p.name}: rostro {prop:.0%} del ancho -> {'CONTROL OK' if not m else 'MARCADA: ' + ', '.join(m)}")
         if a.piloto:
             gris = cv2.cvtColor(np.asarray(rec), cv2.COLOR_RGB2GRAY)
             print(f"  {p.name}: foto {img.width}x{img.height}, caja YuNet {w:.0f}x{h:.0f} ({w / img.width:.0%} del ancho), "
                   f"recorte {caja} -> {rec.width}x{rec.height}, calidad {q}, {len(datos)} B, "
                   f"nitidez {cv2.Laplacian(gris, cv2.CV_64F).var():.0f}")
-    print(f"procesadas: {ok}; rechazadas: {rech}; total: {len(fotos)}")
+    print(f"procesadas: {ok}; rechazadas: {rech}; total: {len(fotos)}; "
+          f"dentro de 1/4 a 1/3 y sin borde: {sum(not m for m in marcas.values())}; "
+          f"marcadas: {', '.join(n for n, m in marcas.items() if m) or 'ninguna'}")
     return 0 if ok else 1
 
 
