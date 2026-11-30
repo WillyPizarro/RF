@@ -15,7 +15,7 @@
 // con la hora del servidor (cabecera Date) para acotar cada recorrido.
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show UniqueKey;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart' show parseHttpDate;
@@ -163,10 +163,11 @@ Future<String> _tokenSupervisor() async {
 }
 
 /// Eventos de `usuario` entre `desde` (incluido) y `hasta` (excluido), de los tipos de HU-05.
-Future<List<Map<String, Object?>>> eventosRostro(String usuario, DateTime desde, DateTime hasta) async {
+Future<List<Map<String, Object?>>> eventosRostro(String usuario, DateTime desde, DateTime hasta,
+    {List<String> tipos = const ['CONSULTA_ROSTRO', 'CAPTURA_RECHAZADA', 'ERROR_FUENTE']}) async {
   final token = await _tokenSupervisor();
   final eventos = <Map<String, Object?>>[];
-  for (final tipo in ['CONSULTA_ROSTRO', 'CAPTURA_RECHAZADA', 'ERROR_FUENTE']) {
+  for (final tipo in tipos) {
     final q = {
       'usuario': usuario,
       'desde': desde.toUtc().toIso8601String(),
@@ -187,3 +188,75 @@ Future<List<Map<String, Object?>>> eventosRostro(String usuario, DateTime desde,
 Future<List<Map<String, Object?>>> eventosDesde(String usuario, DateTime desde) async =>
     eventosRostro(usuario, desde.subtract(const Duration(seconds: 1)),
         (await horaServidor()).add(const Duration(seconds: 2)));
+
+/// Eventos de `usuario` desde `desde` hasta ahora, de los `tipos` pedidos (HU-06: DECISION_REVISION, …).
+Future<List<Map<String, Object?>>> eventosDe(String usuario, DateTime desde, List<String> tipos) async =>
+    eventosRostro(usuario, desde.subtract(const Duration(seconds: 1)), (await horaServidor()).add(const Duration(seconds: 2)),
+        tipos: tipos);
+
+// --- HU-06 (CONTRATO-HU-06 v1.2, "Nombres que no se negocian") ----------------------------------
+
+abstract final class V {
+  static const pendientes = 'Pendientes de revisión';
+  static const captura = 'CAPTURA';
+  static const referencia = 'REFERENCIA';
+  static const descartar = 'Descartar';
+  static const motivoDecision = 'Motivo de la decisión *';
+  static const guardar = 'Guardar decisión';
+  static const elija = 'Elija una decisión';
+  static const registrada = 'Decisión registrada';
+  static const volverPendientes = 'Volver a pendientes';
+  static const misVerif = 'Mis verificaciones';
+  static const revisada = 'Revisada';
+  static const vencida = 'No concluyente — verifique por otros medios';
+  static const resultadoInicial = 'Resultado inicial:';
+  static const revDescartada = 'Revisión: coincidencia descartada por el revisor';
+}
+
+/// "V-xxxx": los últimos 4 caracteres de `consulta_id` (CONTRATO-HU-06 decisión 11).
+String corto(String consultaId) => 'V-${consultaId.substring(consultaId.length - 4)}';
+
+Finder txc(String s) => find.textContaining(s, findRichText: true);
+
+/// Toca un texto aunque esté más abajo en una lista con desplazamiento.
+Future<void> tocarVisible(WidgetTester t, Finder f) async {
+  await esperar(t, f, pasos: pasosRed);
+  if (f.hitTestable().evaluate().isEmpty) {
+    await t.ensureVisible(f.last);
+    await t.pump();
+  }
+  await t.tap(f.hitTestable().first, warnIfMissed: false);
+  await t.pump();
+}
+
+/// Desde cualquier pantalla del agente o del revisor: vuelve al inicio y toca "Salir".
+Future<void> salirDeLaSesion(WidgetTester t) async {
+  for (var i = 0; i < 6 && find.text(T.salir).hitTestable().evaluate().isEmpty; i++) {
+    await atras(t);
+  }
+  await esperar(t, find.text(T.salir), pasos: pasosRed);
+  await tocar(t, T.salir);
+  await esperarTexto(t, T.ingresar);
+  await asentar(t);
+}
+
+/// `agente1` deja un candidato con la cámara de prueba (r2_candidato.jpg) y devuelve su `consulta_id`,
+/// leído de la bitácora como supervisor (el evento CONSULTA_ROSTRO con resultado candidato).
+Future<String> dejarCandidato(WidgetTester t, CamaraRostroDispositivo camara) async {
+  final desde = await horaServidor();
+  await irAlVisor(t);
+  await capturar(t, camara, Foto.candidato);
+  expect(await resultado(t), R.posible, reason: 'r2_candidato.jpg no dio candidato');
+  final ev = (await eventosDesde('agente1', desde))
+      .where((e) => e['tipo_evento'] == 'CONSULTA_ROSTRO' && e['resultado'] == 'candidato')
+      .toList();
+  expect(ev, hasLength(1), reason: 'CONSULTA_ROSTRO candidato: $ev');
+  final cid = ev.single['consulta_id'] as String?;
+  expect(cid, isNotNull);
+  return cid!;
+}
+
+/// Imágenes dibujadas en pantalla (REV-02): `RawImage` con imagen.
+Finder imagenesDibujadas() => find.byWidgetPredicate((w) => w is RawImage && w.image != null,
+    description: 'imágenes dibujadas (RawImage con imagen)');
+

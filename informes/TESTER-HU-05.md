@@ -109,3 +109,16 @@ Pruebas del aviso pasadas al botón ⓘ. Ya no queda ninguna prueba que dependa 
 | Foco con TalkBack (precisión 5), pista en ROS-02 y símbolos ✕ ← ◉ 📷 | Guion, H6.1 a H6.3 | En la sesión con el humano |
 
 **Corrida (solo lo que toqué), sobre `cb96984` con el botón del DEV (`ade821d`):** `flutter test test/hu04_ocr_test.dart` dio **44/44**, con 11 pruebas nuevas en §3 (v9). `flutter analyze` sobre los archivos de prueba tocados: sin problemas.
+
+## M-4 punto 7 · R7, R7b y R8 ampliado (HU-06 v1.2 §9) y H5 (2026-11-30)
+
+| Caso | Prueba | Estado |
+|---|---|---|
+| R7: candidato de `agente1`; `revisor1` ve la tarjeta, REV-02 con las dos imágenes y sin score, REV-03 sin enviar nada, "Descartar" con motivo (REV-04) y la tarjeta desaparece; `agente1` ve "Revisada" y VER-02 descartada, sin el motivo ni el nombre del revisor | `integration_test/hu06_r7_test.dart` | Lo corre el DEV en el S23. `flutter analyze` limpio |
+| R8 ampliado (almacén) | `hu06_r7_test.dart`, segunda prueba | Ídem |
+| R8 ampliado (disco: ninguna imagen de REV-02 en `cache/` ni en el disco de la app) | Guion, fila R8 (`run-as find` con `.jpg`, `.jpeg` y `.png`) | Ídem |
+| R7b: vencida (VER-01 "No concluyente — verifique por otros medios"; `revisor1` no la ve) | `integration_test/hu06_r7b_vencida_test.dart`, con `ESPERA_VENCIDA_S` y la `api` recreada con `CAPTURA_RETENCION_S` corto (lo hace el DEV y avisa al TESTER) | Ídem |
+| H5: confirmar en vivo y VER-02 | Guion H5 | En la sesión con el humano |
+
+El "V-xxxx" del candidato sale del `consulta_id` del evento `CONSULTA_ROSTRO` de la bitácora, leído como `supervisor1`, sin otro login de `agente1`.
+
