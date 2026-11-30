@@ -135,3 +135,16 @@ Contrato vigente: CONTRATO-HU-05 **v1.6** y HU-06 **v1.2**. Están **propuestas*
   6. Tooltip con la misma etiqueta. Se quita si el humano no lo quiere.
 - **Capturas de tu punto 2:** son las **B1 a B6** de la revisión, sin rostro, en `flutter-capturas\hu05-boton\`. El UX las mira **antes** de que compiles el APK. En la sesión del bloque se repiten en el teléfono.
 - **TESTER:** las pruebas siguen el contrato (M-5 TESTER 1). Las precisiones 1 a 6 no se prueban: el UX las mira en las capturas.
+
+### M-6 (2026-11-30): texto escrito de ML Kit en la guía de uso y en el acta de entrega del teléfono (DEV)
+
+**Aprobado por el humano vía PM el 2026-11-30** (`PRD.md`, PA #31, `a7d1976`). Reemplaza lo que decía la adenda de la M-5 sobre la precisión 6: **el tooltip del UX se queda**.
+
+**DEV** (`docs/despliegue/` es tu ruta). Lo haces **después** de entregar el botón y las capturas B1 a B6 (puntos 1 y 2 de la M-5):
+1. `docs/despliegue/GUIA-PROBADORES.md`, sección 8: hoy describe el aviso automático. Pasa a describir el botón ⓘ a la izquierda de "Capturar", en OCR-01 y en ROS-02. La sección vale para la placa y para el rostro, así que su título deja de decir solo "Lectura de la placa". Al principio de la sección va el texto literal de abajo, sin la línea de firma. En la sección 6, el paso que dice "muestra un aviso sobre ML Kit (vea la sección 8); toque **Entendido**" se cambia: la explicación está en el botón ⓘ (sección 8).
+2. **Acta de entrega del teléfono** (no existe todavía): `docs/despliegue/ACTA-ENTREGA-TELEFONO.md`, una página con el texto literal de abajo y una fila **por agente** para "Nombre · Firma · Fecha". Si el PM la quiere en un formato OSIGP, ese formato lo hace el PM; este archivo es la fuente del texto.
+3. El texto se copia **literal**, sin cambiar una palabra:
+
+> Uso de ML Kit (Google) en la app. Para leer la placa y revisar la calidad de la foto del rostro, la app usa ML Kit, una herramienta de Google que funciona en este teléfono. ML Kit no envía a Google las fotos, las placas ni los datos del rostro. Sí le envía datos técnicos del teléfono y de uso, y un código de esta instalación, a servidores fuera del Perú. Puede volver a leer esta explicación en la app con el botón "i", a la izquierda de "Capturar". Recibí esta información: Nombre · Firma · Fecha
+
+4. Commit `[DEV]` con pathspec. Avisas en tu ENTREGA DEV.
