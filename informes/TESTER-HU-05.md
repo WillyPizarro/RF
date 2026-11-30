@@ -374,3 +374,32 @@ Ninguna foto quedó demasiado cerca: todas las marcadas lo están por la distanc
   - Carpetas: `minipiloto-entrada\` (12), `minipiloto-procesadas\` (12), `control-dia1-entrada\` (4), `control-dia1-procesadas\` (2), `control-dia1-procesadas-c2\` (4, con los duplicados de C1), `dia1-entrada\` (24) y `dia1-procesadas\` (22).
   - Nada de eso se tocó.
 - **Otras copias del primer piloto:** ninguna. No está en el repositorio, el scratchpad del TESTER no tiene imágenes, y las fotos del piloto nunca se mandaron al motor ni a la `api` (los scores se calcularon en la PC, en memoria).
+
+## Día 1 contra SFHQ (M-26, 2026-11-30; NO es la sanidad)
+
+> **Umbrales de demo NO CALIBRADOS: el alto es la referencia de OpenCV y el bajo es arbitrario. Sanidad con 2 personas: no es una tasa de error ni vale fuera de esta demo.** Esto es solo dato: sin conclusión, sin FMR y sin tocar umbrales. No reemplaza a la sanidad del día 2.
+
+**Qué se comparó:** las **22 fotos válidas del día 1** (`dia1-procesadas\`: 12 de P1 y 10 de P2, ya recortadas con la regla de la app) contra **cada una de las 18 caras SFHQ** de la galería `g-4b11b1f52ea7e2b7`, comparación por comparación.
+- Las comparaciones sueltas salen de la PC, con la cadena validada en la M-15 (`impostores_sfhq.py --recortes --filtro _P1_` y lo mismo con `_P2_`).
+- El **motor real** valida los máximos y da la banda de cada búsqueda (umbral `demo-nocal-2026-11-26`).
+- Diferencia entre el máximo de la PC y el `score_max` del motor: P1, mediana 0,0039 y máximo 0,0093; P2, mediana 0,0081 y máximo 0,0139.
+- Las matrices en CSV quedan fuera del repositorio, en `pruebas-rostros\Consentidas\`.
+
+| | Comparaciones sueltas | En 0,363 o más | En la banda (0,28 a 0,363) | Máximo suelto |
+|---|---|---|---|---|
+| **P1** contra las 18 SFHQ | 216 (12 × 18) | **0** (0 %) | 4 (1,9 %) | 0,2938 |
+| **P2** contra las 18 SFHQ | 180 (10 × 18) | **0** (0 %) | 0 (0 %) | 0,2692 |
+| *M-15, SFHQ contra SFHQ: 60 de fuera × 18* | *1 080* | *41 (3,8 %)* | *103 (9,5 %)* | *0,5324* |
+| *M-15: sanidad de 70 × 18* | *1 260* | *51 (4,0 %)* | *95 (7,5 %)* | *0,5085* |
+| *M-15: pares dentro de la galería* | *153* | *7 (4,6 %)* | *11 (7,2 %)* | *0,4710* |
+
+**Por búsqueda** (cada foto contra las 18):
+
+| | Búsquedas | Máximo por búsqueda: mín / mediana / máx | Motor real: candidato / no concluyente / sin coincidencia |
+|---|---|---|---|
+| **P1** | 12 | 0,2159 / 0,2616 / 0,2938 | **0** / 2 / 10 |
+| **P2** | 10 | 0,1273 / 0,1919 / 0,2692 | **0** / 0 / 10 |
+| *M-15, 60 de fuera* | *60* | *0,1890 / 0,3457 / 0,5324* | *26 / 23 / 11* |
+| *M-15, sanidad de 70* | *70* | *0,1793 / 0,3499 / 0,5085* | *30 / 28 / 12* |
+
+En P1, con los máximos de la PC, 3 búsquedas quedan en la banda y 9 por debajo; el motor da 2 y 10. Uno de los máximos está pegado a 0,28 y la desviación local llega a 0,009. **Lo que cuenta es lo del motor.**

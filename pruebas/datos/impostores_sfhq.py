@@ -128,6 +128,9 @@ def main() -> int:
     ap.add_argument("--salida", type=Path, required=True, help="CSV de la matriz, fuera del repositorio")
     ap.add_argument("--etiqueta", required=True)
     ap.add_argument("--pares-galeria", action="store_true")
+    ap.add_argument("--recortes", action="store_true",
+                    help="las consultas ya son recortes de la app (procesar_fotos_consentidas): se mandan tal cual")
+    ap.add_argument("--filtro", default="", help="solo los archivos cuyo nombre contiene este texto (p. ej. _P1_)")
     a = ap.parse_args()
     repo = Path(__file__).resolve().parents[2]
     if repo in a.salida.resolve().parents:
@@ -155,10 +158,10 @@ def main() -> int:
     if a.consultas.suffix == ".txt":
         rutas = [a.sfhq / n.strip() for n in a.consultas.read_text().splitlines() if n.strip()]
     else:
-        rutas = sorted(a.consultas.glob("*.jpg"))
+        rutas = sorted(a.consultas.glob(f"*{a.filtro}*.jpg"))
     filas, maximos, difs, bandas = [], [], [], {}
     for r in rutas:
-        datos = recorte_app(cad, en_lienzo(Image.open(r).convert("RGB")))
+        datos = r.read_bytes() if a.recortes else recorte_app(cad, en_lienzo(Image.open(r).convert("RGB")))
         if datos is None:
             print(f"  {r.name}: sin recorte (no 1 rostro o pequeño)")
             continue
