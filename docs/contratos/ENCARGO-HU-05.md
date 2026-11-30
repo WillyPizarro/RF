@@ -514,3 +514,17 @@ El S26 queda listo para el APK descargable de la demo.
 - **1b · Depuración, como H9 del bloque:** instalación limpia, **modo avión antes del primer uso**, `adb reverse` activo (la API llega por USB y Google no es alcanzable). ROS-02 detecta un rostro y OCR-01 lee una placa `ZZ…` sin red. Después de forzar el job, la cola `datatransport` sigue pendiente. Es el mismo código y la misma variante de ML Kit que el release: la variante sale de las dependencias de Gradle, que son las mismas en los dos tipos de build.
 
 **TESTER:** hasta la decisión, el paso 1.2 queda como lo dejaste.
+
+**M-29, decisiones del humano sobre la escala de K3 (2026-11-30). Reemplazan el plan de la M-29 y el ajuste 1a/1b.**
+1. **Regla de equipos:**
+   - el **S23** es el de **depuración**: APK debug, CA de NGINX, `adb` y las sesiones por `adb`;
+   - el **S26 Ultra** es el de las **fotos de muestra, las sesiones y el despliegue que no sean de depuración**.
+
+   **El S26 no recibe nada de depuración**: ni APK debug, ni la CA de NGINX, ni depuración USB.
+2. **K3 completo espera el VPS** (DESPLIEGUE-01, B2) y se hace con el **APK de release descargado del VPS**. **La sesión del lunes 8-dic queda CANCELADA.**
+   - `Movil_Buscador_capturas\HU05-HU06\K3\PASOS-HUMANO-S26-ULTRA.md` queda **sin uso**: se reescribe para el release cuando exista el VPS.
+   - Los APK de K3 en `Movil_Buscador_apk\HU-05\K3\` **no se compilan** por ahora.
+   - El guion `pruebas/datos/GUION-K3-S26.md` y la plantilla K1-K2-K3 (`98b25a8`) se conservan y se ajustan al release del VPS cuando haya fecha.
+3. **La sesión del bloque del viernes 5-dic sigue en el S23**, con el APK de depuración y con H10 (K2, 5 capturas por persona).
+
+**Sigue en pie:** sin K3, los umbrales de la demo **no se usan frente al MININTER** (ARCH `f83956d`).
