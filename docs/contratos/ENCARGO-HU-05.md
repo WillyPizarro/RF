@@ -194,3 +194,9 @@ El UX quedó **conforme con B1 a B6** (`bc30a23`, 0 BLOQUEA). Esta M-7 es el avi
 **DEV, mientras se aprueba la v1.8:**
 1. Como **diagnóstico**, sin tocar código, pruebas una vez la receta de la v1.8 (`revoke` + `user-fixed` → R6 → limpiar) y anotas si se ve ROS-09. Ese dato va con la propuesta al humano. El veredicto de R6 sale después de la aprobación.
 2. Sigues con la M-8 y con la **parte 2**: R1 a R5, R7, R7b, R8 y las bandas. Antes de recrear `api`, por R7b, avisas al TESTER.
+
+**M-9, adenda (2026-11-30): decisiones del humano vía PM.**
+1. **CONTRATO-HU-05 v1.8 aprobada.** R6 se corre con `revoke` más `user-fixed`, y al final se limpia.
+   - **TESTER:** pasa la fila R6 del guion a la v1.8. La prueba `hu05_r6_sin_permiso_test.dart` no cambia: lo que cambia es la preparación del teléfono.
+   - **DEV:** corre R6 con la receta de la v1.8 y deja el resultado en el registro. Ese resultado es el de R6 en el veredicto.
+2. **La clave sintética no se cambia** (es sintética y local). La regla sigue: ningún volcado ni captura con una clave a la vista.
