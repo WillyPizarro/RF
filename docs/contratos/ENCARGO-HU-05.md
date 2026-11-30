@@ -256,3 +256,19 @@ El UX quedó **conforme con B1 a B6** (`bc30a23`, 0 BLOQUEA). Esta M-7 es el avi
 | (d) R8 (disco) después de `flutter test` | §9.1 R8: el disco **real** después de R1 a R7 | **Hueco del armado:** si la app se desinstala al final, buscar en el disco no prueba nada. **No vale** hacer R8.b después de una desinstalación | DEV: propone, **sin código**, cómo correr R1 a R7 sin que la app se desinstale al final (por ejemplo, el APK de `integration_test` instalado y lanzado con `adb shell am instrument`, u otra opción de `flutter`). Me la manda antes de usarla. Después, el TESTER la pasa al guion |
 
 **Resultados que valen:** el DEV puede correr R2, R3, R5 y R8 (almacén) **de a uno** (`--plain-name`, cada uno sobre una instalación limpia). Ese resultado vale para el veredicto de cada caso. La corrección (b) del TESTER igual hace falta para la corrida completa.
+
+### M-14 (2026-11-30): arbitraje de R2, R8 (almacén) y el armado de R8 (disco) (vuelta 1)
+
+**En VERDE en el S23** (de a uno, `3f0a5b4`): R1, R3 (ROS-03 "Imagen borrosa" con el motor real), R5 (explicación a pedido) y R.L con el filtro de la M-13 (0).
+
+| Hallazgo | Qué dice el contrato | Desenlace | Corrige |
+|---|---|---|---|
+| R2: `r2_sin_coincidencia.jpg` da ROS-06 "No concluyente" con el motor real | §9.1 R2 pide "una que **no está** (sin coincidencia)". Las bandas salen de los umbrales de demo (0,28 a 0,363, NO CALIBRADOS): un impostor en la banda da ROS-06, y eso es lo correcto | **Se apartó el dato de la prueba**: la foto elegida no sirve para ROS-07 con estos umbrales | TESTER: (1) **esa misma foto pasa a ser `r2_no_concluyente.jpg`**, el caso opcional que faltaba. (2) Eliges otra cara de SFHQ fuera de la galería y fuera del set de sanidad cuyo score, con el motor real y tu recorte alineado al de la app, quede **por debajo de 0,28 con margen**. Anotas el score en el informe como dato y no como tasa. (3) El impostor que cayó en la banda va como dato a la sanidad (plan del ARCH, sección 3) |
+| R8 (almacén): después de "Salir" queda `sesion.token_renovacion` | HU-05 §5: "sin claves nuevas en el almacenamiento seguro"; HU-01 AUTH-03: al cerrarse la sesión, `leerTodo()` vacío | **Se apartó el código.** Sea cual sea la causa (la carrera entre `_guardarTokens` y `_borrarTokens` es una hipótesis del DEV), después de "Salir" no puede quedar ninguna clave | DEV: lo corriges en `lib/`. "Salir" deja el almacén sin claves aunque un login o una renovación estén en curso. Una escritura que llega tarde no puede volver a guardar una clave borrada. R8 (almacén) en verde, corrido **dos veces** en limpio. Después, **APK nuevo** (el `a2b9c8e7…` queda obsoleto) y `SHA256SUMS` |
+| Repeticiones de R8 que fallaron antes de "Verificar rostro" (app con estado; `adb uninstall` dio `DELETE_FAILED_INTERNAL_ERROR`) | — | No valen | — |
+| (d) Propuesta del DEV: `flutter test --no-uninstall` | §9.1 R8: el disco real después de R1 a R7 | **Aprobada.** R1 a R7 se corren con `--no-uninstall`, con F.1 una sola vez, y después R8.a y R8.b sobre esa misma instalación | TESTER: lo pasas al guion. DEV: lo usas |
+
+**Orden:**
+1. DEV, la corrección de R8 y `flutter test` de lo tocado. TESTER, las fotos de R2, en paralelo.
+2. Con los dos listos, la corrida completa en el S23 con `--no-uninstall`: R1, R2 (con ROS-06 y ROS-07 reales), R3, R5, R4, R6 (v1.8), R7, R7b, R8.a, R8.b y las bandas. Esa corrida va con el APK nuevo.
+3. Los ROJOS, en el momento.
