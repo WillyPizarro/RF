@@ -83,6 +83,44 @@ La demo **no** tiene que esconder este dato: es el mejor argumento de por qué e
 
 **Riesgo si no se hace nada:** que en la demo un asistente que no está en la lista vea "Posible coincidencia" con una cara sintética, sin que nadie lo haya anticipado. Contado antes, es una prueba del diseño; descubierto en vivo, es una mala impresión.
 
+## Revisión 2026-11-30: las tres pruebas de PC (M-15, TESTER `a6fb126`)
+
+**Fuente:** `informes/TESTER-HU-05.md`, sección M-15 (rama `hu-05`). Las bandas por búsqueda salen del motor real; las comparaciones sueltas se calcularon en la PC con la misma cadena y los mismos modelos, con una desviación de hasta 0,025 frente al motor (mediana 0,0055). Son datos contra sintéticos, no tasas.
+
+| Prueba | Comparaciones sueltas en 0,363 o más | Búsquedas (motor real): candidato / banda / sin coincidencia | Máximo |
+|---|---|---|---|
+| 1. 60 de fuera × 18 | 41 de 1 080 (**3,8 %**) | 26 / 23 / 11 (**43 %** con candidato falso) | 0,5324 |
+| 2. Pares dentro de la galería (153) | 7 de 153 (**4,6 %**) | — | 0,4710 |
+| 3. Sanidad de 70 × 18 | 51 de 1 260 (**4,0 %**) | 30 / 28 / 12 (**43 %**) | 0,5085 |
+
+### Contra las causas de la sección (a)
+
+1. **Causa 1 (máximo de 18): confirmada, y explica el paso de "pocas" a "casi la mitad".** Con 3,8 a 4,0 % por comparación suelta, 18 comparaciones independientes darían de 50 a 53 % de búsquedas con candidato; se observa 43 %, algo menos porque las comparaciones no son independientes. Mi estimación de "~3 % por comparación" quedó corta por poco: es **~4 %**.
+2. **Causa 2 (SFHQ parecida entre sí): reforzada, pero no aislada.** Los pares **dentro** de la galería (4,6 %) cruzan 0,363 en la misma proporción que las caras de fuera contra la galería (3,8 a 4,0 %). El fenómeno es de la población SFHQ entera, no de las caras de búsqueda ni de un recorte. Lo que **no** se puede separar con sintéticos es la causa 3 (0,363 es un umbral permisivo para SFace en cualquier población): para eso hace falta el mismo número con personas reales (abajo).
+3. **Las dos tandas coinciden** (60 y 70 caras distintas: 43 % y 43 %; 3,8 % y 4,0 %). El dato es estable: no es una muestra desafortunada.
+4. **Concentración: parcial.** Tres caras (`SIM-P-0008`, `0013` y `0018` en la prueba 1; `0001`, `0008` y `0018` en la 3) ganan cerca de la mitad de las búsquedas con candidato, y son también las de los pares internos más altos. Pero 13 y 15 de las 18 caras ganan alguna.
+
+### Contra el plan, sección 3
+
+| Fila del plan | ¿Se cumple? | Qué corresponde |
+|---|---|---|
+| Comparación contra SFHQ en 0,363 o más → vuelve al humano | **Sí** (41 y 51 sueltas; 26 y 30 búsquedas) | Ya volvió al humano (puntos 1 a 3 aprobados). **El umbral alto no se toca hasta la sanidad con las 2 personas** |
+| Muchas comparaciones contra SFHQ en la banda → considerar **subir** el bajo | **Sí, por búsqueda** (23 de 60 y 28 de 70, ~40 %); por comparación suelta, 7,5 a 9,5 % | **No propongo subir el 0,28 ahora.** Subirlo convierte "No concluyente" en "Sin coincidencia", que es la salida más peligrosa si se equivoca, y no hay genuinos reales para saber cuánto margen hay por abajo. Se revisa con la sanidad de las 2 personas |
+| Genuinos bajo 0,28 o en la banda | Sin datos (falta la sanidad real) | — |
+
+### Contra las opciones de la sección (c)
+
+- **3a (galería con menos SFHQ):** con ~4 % por comparación, 8 caras darían del orden de 27 % de búsquedas con candidato falso. **Sigue alto; no la recomiendo.**
+- **3c (galería diversa):** sacar las 3 caras que más atraen y las de los 7 pares internos bajaría algo, pero con 13 a 15 caras que ganan alguna búsqueda y ~4 % por comparación en todas, quedaría del orden de 40 %. **No resuelve.** Si el humano la quiere ver con números, el TESTER la simula sobre las matrices que ya tiene, sin correr nada nuevo (unos 30 minutos).
+- **2 (subir el alto):** el máximo suelto de las 130 búsquedas es 0,5324, así que 0,55 seguiría limpiando todas las observadas. El costo en genuinos sigue sin saberse.
+- **4 (sanidad con las 2 personas):** sigue siendo la que decide. Las pruebas de PC le agregan **una medición concreta** que conviene que la sesión deje: **A y B contra cada una de las 18 SFHQ, comparación por comparación** (36 por foto de prueba), para compararla con el ~4 % de SFHQ contra SFHQ:
+  - Si las personas reales contra SFHQ dan muy por debajo de 4 % por comparación (y ninguna búsqueda con candidato), la causa 2 queda confirmada, y 0,363 con personas reales delante de la cámara es razonable para la demo (opción 1, sin SFHQ como persona ausente, como ya decidió el humano).
+  - Si dan parecido a 4 %, el problema es el umbral (causa 3), no SFHQ, y vuelve al humano con los genuinos reales para la opción 2.
+
+**Una nota para la demo, sin cambio de decisión:** como hay pares internos de la galería en 0,363 o más (por ejemplo, `SIM-P-0008` con `0018`), una búsqueda de una de esas caras puede mostrar más de un candidato (el motor lista hasta 3 sobre el umbral). Es el comportamiento del contrato, y es otro ejemplo de por qué la revisión humana es obligatoria. No afecta a las 2 personas reales salvo que la sanidad diga otra cosa.
+
+**Conclusión:** las pruebas confirman la evaluación y **no cambian la recomendación**: ninguna decisión de umbral hasta la sanidad con las 2 personas, que tiene que reportar también las comparaciones sueltas de A y B contra las 18 SFHQ.
+
 ## Puntos abiertos (deciden el humano y el PM)
 
 1. ¿Se adelanta la sanidad con las 2 personas (opción 4) antes de decidir sobre el umbral alto?
