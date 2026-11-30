@@ -49,3 +49,25 @@ Si en alguna el ⓘ tapa el visor, achica "Capturar" hasta cortar el texto o la 
 
 - La línea escrita para el acta de entrega del teléfono o la guía de uso (PA #31, decisión A) la redacta el PM. El UX puede revisarla si se la pasan.
 - El prototipo navegable (`../prototipo/index.html`) nunca tuvo el aviso ni el botón. No se toca en este encargo.
+
+## Confirmación con capturas (M-5, DEV `ade821d`, 2026-11-30)
+
+**Material:** 12 PNG de `flutter_test` con dobles, sin emulador, 1080 × 2340, letra al máximo 2,0, fuera del repo (`C:\Willy\Trabajo\MININTER\flutter-capturas\hu05-boton\`). El visor es gris liso y los símbolos de texto ✕ ← ◉ 📷 salen como cuadro porque al arnés le falta la fuente. En el teléfono se ven, así que **no cuentan como observación**. El ⓘ es un ícono y sale bien.
+
+**Resultado: CONFORME, 0 BLOQUEA.** El DEV puede compilar el APK.
+
+| # | Captura | Resultado |
+|---|---|---|
+| B1 | `B1-OCR-01` | ✔ Sin tarjeta, "Capturar" activo, ⓘ a su izquierda en la misma fila, sin tapar el visor ni el marco |
+| B2 | `B2-OCR-01-tarjeta` | ✔ Título y texto de la v8 completos, "Entendido"; "Capturar" y ⓘ en gris; "Ingresar manualmente" activo |
+| B3 | `B3a`, `B3b`, `B3c` (OCR-01, letra máx.) | ✔ El ⓘ no crece y queda centrado; "Capturar" crece y se lee entero; la tarjeta se desplaza con la barra visible y "Entendido" se alcanza al final |
+| B4 | `B4a-ROS-02`, `B4b-ROS-02-tarjeta` | ✔ "2 de 2", "Rostro de frente, buena luz." (sin "Si hay varias personas"), ⓘ + "Capturar"; tarjeta con el texto de la decisión 12 |
+| B5 | `B5a`, `B5b`, `B5c` (ROS-02, letra máx.) | ✔ Igual que B3. La barra de desplazamiento ya está en ROS-02 (precisión 3 cumplida) |
+| B6 | `B6a-OCR-04`, `B6b-ROS-09` | ✔ Sin ⓘ y sin tarjeta |
+
+**Precisiones de la revisión:** la 1 a la 4 se ven cumplidas en las capturas (ícono fijo, estilo secundario, "Capturar" ocupando el resto de la fila, barra en las dos tarjetas, ⓘ inactivo con la tarjeta abierta). La 5 (foco al abrir y al cerrar) y la 6 (pista al dejar presionado) no se ven en una captura: las miro en la sesión del S23 con TalkBack, salvo que el TESTER ya las cubra en `flutter_test`.
+
+**Notas (no bloquean ni piden cambio):**
+- El ⓘ mide 56 de alto y "Capturar" algo más (su relleno interno), así que el ⓘ queda unos dp más bajo y centrado. Se acepta: cumple el mínimo táctil, y con la letra grande igual quedaría más bajo.
+- La barra de desplazamiento gris sobre el fondo oscuro tiene poco contraste. Ya estaba anotado para la fase de pruebas desde la M-15.
+- En el teléfono hay que confirmar que ✕, ← y ◉ se vean, porque aquí salen como cuadro por el arnés.
