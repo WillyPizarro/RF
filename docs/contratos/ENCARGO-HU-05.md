@@ -124,3 +124,14 @@ Contrato vigente: CONTRATO-HU-05 **v1.6** y HU-06 **v1.2**. Están **propuestas*
 4. Sigue la M-4: avisas con `ESTADO TESTER` cuando estén los puntos 1 a 4, para que el DEV tenga las fotos de `dispositivo\` y la galería antes de la sesión corta.
 
 **Orden:** DEV 1 y 2 y TESTER 1 y 2, en paralelo → revisión del UX → mi aviso → DEV 3 y 4 (con la M-4 del TESTER lista) → ENTREGA DEV → yo le paso los resultados al TESTER para su informe.
+
+**M-5, adenda (2026-11-30): revisión del UX (`f6d1e53`).** El UX quedó **conforme sin cambios de contrato**: no sale ninguna versión nueva. Sus precisiones están en `docs/ux/revisiones/PA-31-boton-ml-kit.md`.
+- **DEV:** aplicas las precisiones 1 a 6. Son detalles de interfaz que el contrato no fija y que no cambian nada de lo que se observa en él:
+  1. ⓘ de 56 × 56, con estilo secundario, y "Capturar" en `Expanded`.
+  2. Ícono de tamaño fijo (`Icons.info_outline`).
+  3. La tarjeta de ROS-02 con la barra de desplazamiento visible, como OCR-01.
+  4. Con la tarjeta abierta, el ⓘ tampoco responde.
+  5. Al abrir, el foco va al título; al cerrar, vuelve al ⓘ.
+  6. Tooltip con la misma etiqueta. Se quita si el humano no lo quiere.
+- **Capturas de tu punto 2:** son las **B1 a B6** de la revisión, sin rostro, en `flutter-capturas\hu05-boton\`. El UX las mira **antes** de que compiles el APK. En la sesión del bloque se repiten en el teléfono.
+- **TESTER:** las pruebas siguen el contrato (M-5 TESTER 1). Las precisiones 1 a 6 no se prueban: el UX las mira en las capturas.
