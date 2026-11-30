@@ -1,8 +1,8 @@
 # CONTRATO — HU-04 Capturar la placa con la cámara
 
 **Tipo:** Feature
-**Versión:** v8
-**Estado:** v1 a v3 aprobadas (2026-11-19) · v4 y v5 aprobadas (2026-11-20, humano vía PM) · v6 aprobada (humano vía PM, 2026-11-24) (se construye directo en Flutter, CONTRATO-MIGRACION-FLUTTER v1) · v7 aprobada (humano vía PM, 2026-11-25): precisión de texto en la §3, sin código · **v8 aprobada (humano vía PM, 2026-11-25)**: el texto del aviso de OCR-01 dice "datos técnicos del teléfono y de uso". Lo construye el DEV dentro de HU-05 (CONTRATO-HU-05 v1.2 §6)
+**Versión:** v9 (**PROPUESTA**, pendiente de aprobación del humano vía PM)
+**Estado:** v1 a v3 aprobadas (2026-11-19) · v4 y v5 aprobadas (2026-11-20, humano vía PM) · v6 aprobada (humano vía PM, 2026-11-24) (se construye directo en Flutter, CONTRATO-MIGRACION-FLUTTER v1) · v7 aprobada (humano vía PM, 2026-11-25): precisión de texto en la §3, sin código · **v8 aprobada (humano vía PM, 2026-11-25)**: el texto del aviso de OCR-01 dice "datos técnicos del teléfono y de uso". Lo construye el DEV dentro de HU-05 (CONTRATO-HU-05 v1.2 §6) · **v9 PROPUESTA (LEAD, 2026-11-30)**: OCR-01 ya no muestra el aviso de ML Kit solo; un botón a la izquierda de "Capturar" muestra la explicación a pedido (PA #31, respuesta del MININTER). Se construye en la rama `hu-05`, con CONTRATO-HU-05 v1.7. El UX revisa la pantalla del botón
 **Origen:** `docs/hus/HU-04-capturar-placa-ocr.md` · encargo PM → LEAD (2026-11-19), Iteración 2, contrato 1
 **Rama de trabajo:** `migracion-flutter`, desde `main` `47ace7b`, rebasada sobre `1204a77` (**v6**). La rama `hu-04` y el código Expo quedan como referencia en la etiqueta `hu-04-expo-referencia` y no se mergean (decisión 3 del humano, 2026-11-24)
 **Pasa por UX:** sí. Pantallas OCR-01 a OCR-04 (`docs/ux/wireframes/HU-04-capturar-placa-ocr.md`) y el botón 📷 de PLA-01. **v6:** el UX revisa con capturas de `flutter_test` y del S23 Ultra, junto con el resto de la app (CONTRATO-MIGRACION-FLUTTER §10).
@@ -23,6 +23,7 @@
 | TECH-DESIGN.md › Criterios › Consulta de placa (HU-03, HU-04) y matriz de tratamiento | "El OCR deja el texto en un campo editable y no se envía ninguna consulta sin la confirmación del usuario"; la imagen de la placa no se guarda y se procesa en el dispositivo |
 | CONTRATO-HU-03 v4 | PLA-01 (el botón 📷 queda deshabilitado hasta HU-04), `formato_placa` de `GET /v1/motivos` y el resto de la consulta, **sin cambios** |
 | CONTRATO-HU-08 v4 | Placas sintéticas con prefijo `ZZ` (`ZZA-101`, `ZZB-201`, `ZZZ-999`…) |
+| `PRD.md` PA #31, respuesta del MININTER (`2ca8cd8`, 2026-11-30) (**v9**) | No quiere el aviso de ML Kit cada vez que se toma una foto ni fijo en el prototipo. Acepta un botón a la izquierda que, al pulsarlo, muestre la explicación. El texto se mantiene y queda solo a pedido. El ARCH evalúa si el envío se puede bloquear |
 | AGENTS.md, reglas 2, 6, 7 y 8 | Motivo obligatorio; sin lectura automática de placas; ningún error se convierte en un negativo; ninguna foto en el repositorio |
 
 ## Interfaz observable
@@ -59,12 +60,12 @@ Fuera de `apps/movil/lib/bordes/`, ningún archivo importa `package:camera` ni `
 | Caso | Entrada | Resultado visible | Origen |
 |---|---|---|---|
 | Visor | Se abre OCR-01 | "Leer placa", el visor (`visorCamara(activo: true)`, **v6**), "Encuadre la placa y toque Capturar", "Capturar", "Ingresar manualmente" y "✕". **`capturarYLeer` no se llama** mientras no se toque "Capturar", por más tiempo que pase | OCR-01, regla 6 |
-| Aviso de telemetría (**v5**) | La **primera vez que se abre OCR-01 en cada sesión** | Sobre el visor aparece una tarjeta con "Antes de leer la placa", el texto "Para leer la placa, la app usa ML Kit, una herramienta de Google que funciona en este teléfono. Según Google, ML Kit no le envía la foto ni la placa leída, pero sí le envía datos técnicos del teléfono y de uso, y un código de esta instalación." y el botón "Entendido". Mientras se ve, "Capturar" está **desactivado** (`capturarYLeer` no se llama) e "Ingresar manualmente" sigue activo. Tocar fuera de la tarjeta no hace nada | Decisión del humano sobre la telemetría de ML Kit (opción A); texto del UX y el BA (`docs/ux/revisiones/HU-04.md`) · **v5** |
-| Cerrar el aviso (**v5**) | "Entendido" | La tarjeta desaparece y "Capturar" se activa. **En esa sesión no vuelve a aparecer**, aunque se salga y se vuelva a entrar a OCR-01 | **v5** |
-| Sesión retomada después de reiniciar la app (**v7**) | Android recrea la actividad (por ejemplo, al volver de Ajustes con un cambio de configuración como el modo de navegación, `CONFIG_ASSETS_PATHS`) o termina el proceso, y la app **retoma** la sesión (CONTRATO-MIGRACION-FLUTTER §1.2: `refresh` y después `/v1/me`, sin AUTH-01) | **Para el aviso, cuenta como sesión nueva**: la marca de visto vive solo en memoria y se pierde, así que la primera vez que se abra OCR-01 el aviso aparece de nuevo. **No** se guarda ninguna marca en el teléfono (ADR-0013, regla 8). Es el lado conservador: puede avisar de más, nunca de menos | Hallazgo de la mini sesión S23 (2026-11-25, antes de S5) · decisión del humano (opción A), 2026-11-25 · **v7** |
-| Salir sin verlo (**v5**) | "✕", "atrás" del sistema (`handlePopRoute`, **v6**) o "Ingresar manualmente" con la tarjeta a la vista | Sale de OCR-01 como siempre (§3) **sin darlo por visto**: la próxima vez que se abra OCR-01 en esa sesión, aparece de nuevo | **v5** |
-| Solo en memoria (**v5**) | Cerrar la sesión (por "Salir" o por inactividad) y volver a entrar | El aviso aparece otra vez la primera vez que se abre OCR-01. Nada se guarda en el teléfono por el aviso: el almacenamiento seguro no tiene ninguna clave nueva (`almacen.leerTodo()`, **v6**), y HU-01 AUTH-03 sigue igual | ADR-0013, CONTRATO-HU-01 AUTH-03 · **v5** |
-| Sin permiso (**v5**) | Permiso denegado → OCR-04 | El aviso no aparece en OCR-04 | **v5** |
+| Sin aviso automático (**v9**; reemplaza las filas v5 y v7 del aviso) | Se abre OCR-01, cualquier vez: primera de la sesión, después de salir y volver, después de cerrar la sesión o con la sesión retomada | **No** aparece ninguna tarjeta ni ningún texto sobre ML Kit, y tampoco hay un texto fijo en la pantalla. "Capturar" está activo desde que se abre el visor | PA #31, respuesta del MININTER (2026-11-30) · **v9** |
+| Botón de explicación (**v9**) | OCR-01 con el visor | Un botón con el ícono ⓘ a la **izquierda** de "Capturar", en la misma fila, con la etiqueta de accesibilidad "Datos que usa ML Kit". No tapa el visor ni el marco de la placa (DECISIÓN PROPUESTA 6) | PA #31 · **v9** |
+| Abrir la explicación (**v9**) | Tocar el botón | Sobre el visor aparece la tarjeta con "Antes de leer la placa", el texto de la v8 (sin cambios) y "Entendido". Mientras se ve, "Capturar" no responde (`capturarYLeer` no se llama) e "Ingresar manualmente" sigue activo, como en la v5. Tocar fuera de la tarjeta no hace nada (DECISIÓN PROPUESTA 8) | **v9** · texto de la **v8** |
+| Cerrar la explicación (**v9**) | "Entendido" o "atrás" del sistema (`handlePopRoute`) con la tarjeta a la vista | La tarjeta se cierra y la app **sigue en OCR-01**, con el visor activo y "Capturar" activo. Con la tarjeta abierta, "atrás" solo la cierra y no sale de OCR-01 (DECISIÓN PROPUESTA 7) | **v9** |
+| Solo a pedido, sin marca ni registro (**v9**) | Abrir y cerrar la explicación varias veces, salir y volver a OCR-01, cerrar la sesión | Se abre cada vez que se toca el botón, y **nunca** sola. No hay ninguna marca de "visto", ni en memoria ni en el teléfono (`almacen.leerTodo()` sin claves nuevas, **v6**), no sale ninguna solicitud a la API y no hay ningún evento en la bitácora | ADR-0013 · **v9** |
+| Sin permiso (**v9**) | Permiso denegado → OCR-04 | Ni la tarjeta ni el botón (OCR-04 no usa ML Kit) | **v9** |
 | Una sola foto | Tocar "Capturar" | `capturarYLeer` se llama **exactamente una vez** por toque. Mientras espera, "Capturar" queda desactivado (un segundo toque no dispara otra lectura) | OCR-01, regla 6 |
 | Lectura con placa | `texto` contiene un candidato que cumple `formato_placa.regex` (§4) | OCR-02 con ese candidato en el campo editable | Gherkin esc. 1 |
 | Lectura sin placa | `texto` es `null`, vacío o no tiene ningún candidato que cumpla la regex | OCR-03 | Gherkin esc. 2 · DECISIÓN PROPUESTA 2 |
@@ -105,7 +106,7 @@ Si la API cambia `formato_placa.regex`, cambia lo que se acepta, sin tocar el c�
 
 ### 6. La foto y el texto leído no se guardan ni salen del dispositivo (título v5)
 
-**Excepción conocida (v5):** ML Kit guarda en el almacenamiento privado de la app una cola de telemetría (`databases/com.google.android.datatransport.events`) y envía a Google métricas técnicas de uso y un código de esta instalación. Según Google, no envía la imagen ni el texto leído. Lo decidió el humano (opción A, 2026-11-20; `docs/arch/evaluaciones/HU-04-telemetria-mlkit.md`). La verificación de la cola en el teléfono está en la fila "Cola de telemetría". **v6:** el plugin `google_mlkit_text_recognition` usa el mismo SDK nativo, así que la excepción no cambia; la variante empaquetada la confirma el DEV (CONTRATO-MIGRACION-FLUTTER §7).
+**Excepción conocida (v5):** ML Kit guarda en el almacenamiento privado de la app una cola de telemetría (`databases/com.google.android.datatransport.events`) y envía a Google métricas técnicas de uso y un código de esta instalación. Según Google, no envía la imagen ni el texto leído. Lo decidió el humano (opción A, 2026-11-20; `docs/arch/evaluaciones/HU-04-telemetria-mlkit.md`). **v9:** el usuario ya no recibe el aviso solo; la explicación queda a pedido, con el botón de §3 (PA #31). El riesgo frente a la Ley 29733 de enviar sin aviso automático lo documenta el PRD (PA #31). Si la evaluación del ARCH muestra que el envío se puede bloquear o desactivar, sale una versión nueva de este contrato. La verificación de la cola en el teléfono está en la fila "Cola de telemetría". **v6:** el plugin `google_mlkit_text_recognition` usa el mismo SDK nativo, así que la excepción no cambia; la variante empaquetada la confirma el DEV (CONTRATO-MIGRACION-FLUTTER §7).
 
 
 | Caso | Cómo se observa | Dónde | Origen |
@@ -149,7 +150,8 @@ El APK de depuración en el S23 Ultra llega a la API local por HTTPS, con la CA 
 | Borde (**v6**) | `LectorPlaca` en `apps/movil/lib/bordes/` (`package:movil_buscador/bordes/bordes.dart`) · `asegurarPermisoCamara` · `visorCamara` · `capturarYLeer` · `abrirAjustes` · `PermisoCamara.concedido` · `PermisoCamara.denegado` · `LecturaPlaca.texto` (CONTRATO-MIGRACION-FLUTTER §2) |
 | Botón de PLA-01 | Etiqueta de accesibilidad "Leer con cámara" (📷) (**v6**) |
 | OCR-01 | "Leer placa" · "Encuadre la placa y toque Capturar" · "Capturar" · "Ingresar manualmente" |
-| Aviso de OCR-01 (v5) | "Antes de leer la placa" · "Para leer la placa, la app usa ML Kit, una herramienta de Google que funciona en este teléfono. Según Google, ML Kit no le envía la foto ni la placa leída, pero sí le envía datos técnicos del teléfono y de uso, y un código de esta instalación." · "Entendido" |
+| Botón de OCR-01 (**v9**) | Ícono ⓘ · etiqueta de accesibilidad "Datos que usa ML Kit" (PROPUESTA: el UX la confirma o la cambia antes de la aprobación) |
+| Explicación de OCR-01 (v5; a pedido desde la **v9**) | "Antes de leer la placa" · "Para leer la placa, la app usa ML Kit, una herramienta de Google que funciona en este teléfono. Según Google, ML Kit no le envía la foto ni la placa leída, pero sí le envía datos técnicos del teléfono y de uso, y un código de esta instalación." · "Entendido" |
 | OCR-02 | "Placa leída" · "Confirme o corrija la placa antes de consultar." · "Usar esta placa" · "Volver a capturar" |
 | OCR-03 | "No se pudo leer la placa. Pruebe de frente y con más luz." · "Volver a intentar" · "Ingresar manualmente" |
 | OCR-04 | "La app no tiene permiso para usar la cámara." · "Para darlo: Ajustes › Aplicaciones › Movil Buscador › Permisos › Cámara." · "Abrir ajustes" · "Ingresar manualmente" |
@@ -165,7 +167,7 @@ El APK de depuración en el S23 Ultra llega a la API local por HTTPS, con la CA 
 | Texto → placa propuesta (§4) | Sí, la tabla completa | — |
 | Confirmar, corregir, volver; nunca consulta sola (§5) | Sí, contando las solicitudes del `MockClient` | Paso a paso, una vez |
 | Nada en el almacenamiento seguro ni a la API (§6) | Sí | — |
-| Aviso de telemetría (§3, v5) | Sí: primera vez por sesión, "Capturar" desactivado, salir sin verlo, después de cerrar la sesión, sin permiso | Una vez, en la mini sesión (capturas para el UX) |
+| Explicación a pedido (§3, **v9**) | Sí: ninguna tarjeta al abrir OCR-01 (primera vez, al volver y después de cerrar la sesión), "Capturar" activo sin abrirla, el botón la abre y "Entendido" o "atrás" la cierran sin salir, "Capturar" no responde con la tarjeta abierta, nada en el almacén ni en la API, y ni botón ni tarjeta en OCR-04 | Una vez, en la sesión del bloque HU-05 + HU-06 (capturas para el UX) |
 | Cola de telemetría (§6, v5) | No | Sí, en la mini sesión |
 | Sin caché HTTP (§6, v4, v6) | La cabecera en pytest; el `pubspec.yaml` sin paquetes de caché (`grep`) | `cache/` y `files/` sin respuestas de `/v1/` (mini sesión) |
 | La foto se borra del disco (§6) | No (no hay disco) | Sí, con `adb` |
@@ -201,6 +203,9 @@ Las placas impresas y las capturas de pantalla del dispositivo quedan **fuera de
 | 2 | La placa propuesta es el primer candidato que cumple `formato_placa.regex` (con los espacios o el punto cambiados por guion). Si no hay ninguno, OCR-03, y la app no adivina caracteres (`O`/`0`) | Ni la HU ni el wireframe dicen qué hacer con texto que no es una placa. Mostrarlo igual invitaría a consultar basura | Aprobada por el humano (vía PM, 2026-11-19) |
 | 3 | "Usar esta placa" conserva el motivo que ya estaba elegido; si no había, queda vacío | El wireframe dice "donde falta el motivo", pero no aclara si se borra uno ya elegido | Aprobada por el humano (vía PM, 2026-11-19) |
 | 4 | Placas impresas en papel con el prefijo `ZZ` y la leyenda "PRUEBA — NO VÁLIDA" | Pedido del PM: nada de placas reales, y que la impresa no pueda confundirse con una placa oficial | Aprobada por el humano (vía PM, 2026-11-19) |
+| 6 (**v9**) | El botón va a la **izquierda de "Capturar", en la misma fila**, con el ícono ⓘ y la etiqueta de accesibilidad "Datos que usa ML Kit" | El MININTER dijo "un botón a la izquierda", sin decir de qué. Arriba a la izquierda ya está "✕", y al lado de "Capturar" el botón se ve justo cuando se va a usar ML Kit | **PROPUESTA**: el UX revisa la pantalla; el humano aprueba |
+| 7 (**v9**) | Con la tarjeta abierta, "atrás" del sistema solo la cierra y la app sigue en OCR-01 | En la v5, "atrás" salía de OCR-01 sin dar el aviso por visto. Ahora no hay nada que dar por visto, y cerrar la explicación es lo que se espera de una ventana a pedido | **PROPUESTA** |
+| 8 (**v9**) | La tarjeta conserva el título, el texto de la v8 y "Entendido". Tocar fuera no la cierra | El MININTER pidió mantener el texto. Cambiar "Entendido" por "Cerrar" lo decide el UX | **PROPUESTA** |
 | 5 | La medición de precisión (≥ 100 capturas de día, ≥ 90 %) **va aparte**, en la fase de pruebas del 16 al 26-dic, como el p95 de HU-03. En el veredicto de HU-04 entra solo el paso a paso físico en el S23 Ultra (Android 16) | ADR-0011 la fija como criterio, pero depende de que el humano tome ≥ 100 fotos | Aprobada por el humano (vía PM, 2026-11-19) · **v2** |
 
 ## Fuera del contrato (decide el DEV)
@@ -219,6 +224,11 @@ Respuestas del humano (vía PM, 2026-11-19):
 4. **PA #4 y PA #16:** se confirman los provisionales (≥ 90 % de día; la foto no se guarda).
 5. **Decisiones 1 a 4:** aprobadas tal cual.
 
+### Preguntas de la v9 para el humano (vía PM)
+
+1. **Decisiones 6 a 8:** ¿se aprueban tal cual, con lo que diga el UX sobre la posición del botón, el ícono, la etiqueta y "Entendido"?
+2. **"A la izquierda":** se leyó como a la izquierda de "Capturar". Si el MININTER quiso decir otra cosa (por ejemplo, arriba a la izquierda, junto al título), se cambia la decisión 6 antes de construir.
+
 ## Changelog
 
 | Versión | Fecha | Cambio | Motivo | Aprobado por |
@@ -231,3 +241,4 @@ Respuestas del humano (vía PM, 2026-11-19):
 | v6 | 2026-11-24 | Se construye directo en Flutter: §1 con la interfaz Dart `LectorPlaca` (CONTRATO-MIGRACION-FLUTTER §2); `flutter_test` en lugar de Jest; §6 sin caché HTTP por `pubspec.yaml` y sin respuestas de `/v1/` en `cache/` y `files/` del teléfono, y `startImageStream` prohibido; §8 con el APK de depuración, `network_security_config.xml` a mano, la llave de firma fuera del repositorio y la CA del proxy (Caddy hasta DESPLIEGUE-01 v2); rutas del TESTER en `apps/movil/test/` e `integration_test/`. Los textos, las pantallas y los casos de §2 a §5 y §7 no cambian | Migración de la app a Flutter (ADR-0017, decisión del humano del 2026-11-24); HU-04 no se termina en Expo | Humano (vía PM), 2026-11-24 (con CONTRATO-MIGRACION-FLUTTER v1) |
 | v7 | 2026-11-25 | §3: fila "Sesión retomada después de reiniciar la app". Para el aviso de telemetría, una sesión retomada tras recrear la actividad o terminar el proceso cuenta como sesión nueva: el aviso vuelve a salir y no se guarda nada en el teléfono. Solo texto: la app ya se comporta así y no cambia el código | Hueco de la v6 que se vio en la mini sesión S23 (25-nov): el aviso salió otra vez al volver de Ajustes, porque Android recreó la actividad (`CONFIG_ASSETS_PATHS`, que no se puede declarar en `configChanges`) y la app retomó la sesión | Humano (vía PM), 2026-11-25, opción A |
 | v8 | 2026-11-25 | §3 y "Nombres": el aviso de OCR-01 dice "…pero sí le envía datos técnicos del teléfono y de uso, y un código de esta instalación." Así coincide con el aviso de ROS-02. El resto del comportamiento no cambia | Evaluación del ARCH sobre Face Detection §4 (la lista de Google incluye datos del teléfono) | Humano (vía PM), 2026-11-25, decisión 4. El UX y el BA lo revisan antes de la sesión del teléfono |
+| v9 | 2026-11-30 | §3: sin aviso automático en OCR-01 (se quitan las filas v5 y v7 del aviso, la marca de "visto" y la sesión retomada); un botón ⓘ a la izquierda de "Capturar" abre la explicación a pedido, con el mismo texto de la v8; "Entendido" o "atrás" la cierran sin salir de OCR-01; nada en memoria, teléfono, API ni bitácora; ni botón ni tarjeta en OCR-04. §6: la excepción de la telemetría sigue, sin aviso automático. "Nombres", "Qué se prueba dónde" y las decisiones 6 a 8 | Respuesta del MININTER al PA #31 (`2ca8cd8`, 2026-11-30) | **PROPUESTA**, pendiente del humano (vía PM) y de la revisión del UX |
