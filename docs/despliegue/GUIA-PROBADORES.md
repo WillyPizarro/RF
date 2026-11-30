@@ -101,10 +101,10 @@ sola y tiene que volver a entrar.
 Si ve "No se pudo completar la consulta; intente nuevamente", espere unos segundos y toque
 **Reintentar**. Si sigue igual, avise al responsable del demo.
 
-## 7. Lo que todavía NO funciona
+## 7. Lo que trae esta versión
 
-- **Verificar un rostro**: llega más adelante (HU-05).
-- **Revisión** (revisor) y **Mis verificaciones** (agente): llegan más adelante.
+- **Verificar un rostro** (HU-05), **Revisión** (revisor) y **Mis verificaciones** (agente)
+  (HU-06) ya vienen en esta versión (bloque HU-05 + HU-06).
 
 ## 8. Uso de ML Kit (Google): datos técnicos que se envían a Google
 
@@ -146,7 +146,7 @@ Fuentes: <https://developers.google.com/ml-kit/android-data-disclosure> (modific
 **¿Se puede apagar?** No. Google no ofrece ninguna opción oficial para desactivar el envío. La placa se puede ingresar siempre a mano, pero **no está verificado** que, si no se usa la lectura por cámara, la app deje de enviar estos datos.
 
 **Qué no verificó el equipo.**
-- Todo lo anterior lo **afirma Google**. El equipo no capturó el tráfico de red para comprobarlo.
+- Todo lo anterior lo **afirma Google**. En la sesión 1 de DESPLIEGUE-01, el equipo capturó el tráfico de red del teléfono (niveles 1 y 2): solo se vio `firebaselogging`, sin imagen ni placa.
 - En el teléfono hay una cola local de eventos (`com.google.android.datatransport.events`). Su contenido se está revisando (encargo M-11). Si aparece la foto o el texto leído, la decisión se reabre.
 
 **En este prototipo (MVP).** Se usan solo datos sintéticos y teléfonos de prueba. No hay ciudadanos reales. Para producción queda como brecha abierta: bloqueo de red por MDM o firewall, o cambio de OCR. El área legal define la base legal, el flujo de datos fuera del país y cómo se informa al usuario.
