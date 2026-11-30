@@ -311,3 +311,9 @@ Todo va a `informes/TESTER-HU-05.md` como **dato**, nunca como tasa (ni FMR ni p
 
 **DEV:** R8 (almacén) dos veces en limpio, por la M-14. Después, la corrida completa con `--no-uninstall` en este orden: R1, R2, R3, R5, R4, R6 (v1.8), R7, R7b, R8.a y R8.b, y las bandas. Los ROJOS, en el momento.
 **TESTER:** sumas `adb reverse --list` al 0.10 del guion.
+
+### M-18 (2026-11-30): pedido del ARCH para la sanidad con las 2 personas (`e0bcfac`, rama `arch-sanidad-sfhq`)
+
+Se lee con `git show e0bcfac:docs/arch/evaluaciones/HU-05-impostores-sfhq.md`, sección "Revisión 2026-11-30". No cambia el contrato ni los umbrales: es una medición que se agrega.
+
+**TESTER:** el script y el informe de la sanidad (M-4, punto 5) suman **A contra cada una de las 18 caras SFHQ de la galería y B contra cada una, comparación por comparación** (no solo el máximo), con el recorte alineado al de la app. Se reportan junto al dato de SFHQ contra SFHQ (~4 % de las comparaciones sueltas en 0,363 o más, M-15), para compararlos. Va **como dato, sin conclusión**: si queda muy por debajo o parecido lo lee el ARCH, y con lo parecido vuelve al humano junto con los genuinos. Sigue corriendo **solo con mi aviso**, cuando estén las fotos de los dos días.
