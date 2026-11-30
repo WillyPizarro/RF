@@ -315,3 +315,18 @@ Se probó con un ensayo **sin personas reales**: dos caras SFHQ de la galería h
 | P1 con P1 | 15 | 0,9060 | 0,9808 |
 | P2 con P2 | 15 | 0,8894 | 0,9722 |
 | P1 con P2 | 36 | −0,0244 | 0,0981 |
+
+## Día 1 · Fotos de control (M-24, 2026-11-30; el día 1 se adelantó al domingo 30-nov)
+
+**No cuentan para la sanidad.** Copias en `consentidas\control-dia1-entrada\` (P1_C1, P2_C1, P1_C2, P2_C2) y recortes en `control-dia1-procesadas\` (C1) y `control-dia1-procesadas-c2\`. Esta segunda carpeta tiene además **duplicados de los recortes de C1**, porque el script procesa toda la carpeta de entrada. No se borra nada hasta que haya una orden de borrado.
+
+Todas las fotos: 9:16 (4000 × 2252), sin GPS, con el recorte sin tocar el borde.
+
+| Foto | Rostro / ancho | Nitidez | Resultado |
+|---|---|---|---|
+| P1_C1 | 24,7 % | 565 | acercarse (apenas debajo de 1/4) |
+| P2_C1 | 25,1 % | 187 | OK en el límite; nitidez un tercio de la de P1 |
+| P1_C2 | 23,4 % | 460 | acercarse (quedó más lejos que en C1) |
+| P2_C2 | 26,9 % | 207 | OK; nitidez menos de la mitad de la de P1 |
+
+**Decisión del humano (vía LEAD):** el día 1 empieza sin un tercer control. P1 da un paso real hacia la cámara y P2 usa foco y luz. Las fotos fuera de 1/4 a 1/3 se procesan y se marcan.
