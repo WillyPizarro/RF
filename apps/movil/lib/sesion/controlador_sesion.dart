@@ -227,18 +227,24 @@ class ControladorSesion extends ChangeNotifier {
   // --- ciclo de la sesión ----------------------------------------------------------------------
 
   /// Cierra la sesión local. `aviso` = lo que muestra el login (null = sin mensaje).
+  ///
+  /// Primero invalida la sesión en memoria y borra las claves del almacén; recién después muestra
+  /// el login. Así, cuando se ve el login, el almacén ya está vacío (HU-01 AUTH-03, HU-05 §5 R8).
   Future<void> cerrarSesion(Aviso? aviso) async {
     if (_desechado) return;
     _generacion += 1;
+    final actual = _generacion;
     _cancelarTemporizador();
     _sesion = null;
     _renovando = false;
     _perfil = null;
+    await _borrarTokens();
+    // Otro cierre que empezó mientras se borraba ya muestra su propio login.
+    if (_desechado || actual != _generacion) return;
     _aviso = aviso;
     _pantalla = Pantalla.login;
     _generacionLogin += 1;
     _avisar();
-    await _borrarTokens();
   }
 
   /// "Salir": cierra sin mensaje y avisa a la API (CONTRATO-HU-02 §3).
