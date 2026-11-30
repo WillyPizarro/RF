@@ -432,3 +432,13 @@ El **día 1 es el lunes 1-dic**, con la cámara en 9:16, la misma luz y **la dis
 **Confirmado por el humano vía PM (2026-11-30):**
 - **Fechas:** día 1 hoy, 30-nov; galería tipo ficha el lunes 1-dic; día 2 el martes 2-dic; sanidad el 2-dic a la noche; ARCH el 3-dic; umbrales el 4-dic; sesión del bloque el viernes 5-dic.
 - **Nombres:** `P1_C1` y `P2_C1` para el control; `D1_P1_01` a `D1_P1_12` y `D1_P2_01` a `D1_P2_12` para el día 1.
+
+## Registro de borrado: teléfono S23 (para el acta)
+
+| Fecha | Quién | Qué | Método y verificación | Fuente |
+|---|---|---|---|---|
+| 2026-11-30 | Humano | **Todas** las tomas de las 2 personas en el S23: el piloto, el mini piloto, los controles C1 y C2 y el día 1, también las que no se usaron | Borradas de la Galería y **Papelera de la Galería vaciada**. La copia automática a la nube (Google Fotos y Samsung Cloud/OneDrive) está **apagada**: **ninguna** foto se subió. Verificación por `adb`: **no se hizo** (el humano no la pidió) | Confirmación del humano vía PM, 2026-11-30 |
+| 2026-11-30 15:48 | PM | Los 6 originales del primer piloto en `consentidas\` (`P1_1` a `P1_3` y `P2_1` a `P2_3`) | `rm` definitivo, sin Papelera | PM |
+| 2026-11-30 15:49:20 -05:00 | TESTER | `consentidas\piloto-procesadas\` (6 recortes) | `Remove-Item` definitivo. Listado de verificación: 0 archivos del primer piloto | `informes/TESTER-HU-05.md`, "Registro de borrado" (`6fe8876`) |
+
+**Pendiente de borrar (con acta, cuando corresponda):** el mini piloto y los controles en `consentidas\` (después del día 2), y las fotos de los días 1 y 2 y la galería de P1/P2 al cierre del proyecto, según el instructivo.
