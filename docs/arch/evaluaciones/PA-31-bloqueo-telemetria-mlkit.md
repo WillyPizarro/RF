@@ -7,6 +7,10 @@
 - **Antecedentes:** [HU-04-telemetria-mlkit.md](HU-04-telemetria-mlkit.md) (con el resultado de la red de los niveles 1 y 2 del 2026-11-25) y [HU-05-telemetria-face-detection.md](HU-05-telemetria-face-detection.md). Brecha 10 de TECH-DESIGN y ADR-0017 punto 3.
 - **Contexto nuevo:** el MININTER no quiere el aviso automático de ML Kit en OCR-01 ni en ROS-02. Solo acepta un botón que explique el envío cuando el usuario lo pulsa. Por eso el humano pide ver si el envío se puede cortar.
 
+## Decisión (humano, 2026-11-30, informada por el PM)
+
+**Opción A:** el envío de ML Kit se mantiene y se informa con el botón a pedido y por escrito a los agentes del piloto. **B1 no se aplica.** El riesgo de la sección 5 y la pregunta a Legal están en el PA #31 del PRD (`hu-05`, `654f8b9`). Las secciones 2 a 4 quedan como referencia para producción.
+
 ## Resumen
 
 1. **Sí se puede cortar en el MVP, pero no por una vía oficial.** Google no ofrece ningún interruptor (evaluación de HU-04, sección 2, y los términos revisados de nuevo hoy). Hay una vía **no oficial, barata y de bajo riesgo técnico**: quitar del manifiesto fusionado la declaración del *backend* de envío (`cct`) del transporte de Google. ML Kit sigue escribiendo sus eventos en la cola local, pero el transporte no encuentra a quién entregarlos y **los borra sin conectarse** (sección 2, con la evidencia en las clases de la librería). Costo: **1 día** entre el DEV y la verificación en el S23.
