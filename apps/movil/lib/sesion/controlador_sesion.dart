@@ -70,8 +70,6 @@ class ControladorSesion extends ChangeNotifier {
   Perfil? _perfil;
   Aviso? _aviso;
   int _generacionLogin = 0;
-  bool _avisoMlkitVisto = false;
-  bool _avisoRostroVisto = false;
 
   Pantalla get pantalla => _pantalla;
   Perfil? get perfil => _perfil;
@@ -80,13 +78,8 @@ class ControladorSesion extends ChangeNotifier {
   /// Cambia en cada cierre de sesión: el login se vuelve a montar vacío.
   int get generacionLogin => _generacionLogin;
 
-  /// El agente ya tocó "Entendido" en el aviso de ML Kit en esta sesión (CONTRATO-HU-04 v5).
-  /// Solo en memoria.
-  bool get avisoMlkitVisto => _avisoMlkitVisto;
-
-  /// Lo mismo para el aviso propio de ROS-02 (CONTRATO-HU-05 §6, decisión 12): otra marca, así
-  /// que haber visto el de OCR-01 no lo salta. Solo en memoria.
-  bool get avisoRostroVisto => _avisoRostroVisto;
+  // La explicación de ML Kit de OCR-01 y ROS-02 es a pedido y no deja ninguna marca de "visto"
+  // (CONTRATO-HU-04 v9 §3, CONTRATO-HU-05 v1.7 §6): vive solo en el estado de cada pantalla.
 
   // --- estado interno --------------------------------------------------------------------------
 
@@ -125,11 +118,6 @@ class ControladorSesion extends ChangeNotifier {
     _avisar();
   }
 
-  void marcarAvisoMlkitVisto() {
-    _avisoMlkitVisto = true;
-    _avisar();
-  }
-
   /// VER-02 de una consulta al abrir "Mis verificaciones" desde ROS-05 (HU-06 §5). Se usa una vez.
   String? _verificacionPedida;
 
@@ -142,11 +130,6 @@ class ControladorSesion extends ChangeNotifier {
     final pedida = _verificacionPedida;
     _verificacionPedida = null;
     return pedida;
-  }
-
-  void marcarAvisoRostroVisto() {
-    _avisoRostroVisto = true;
-    _avisar();
   }
 
   void _entrar(Perfil perfil) {
@@ -234,8 +217,6 @@ class ControladorSesion extends ChangeNotifier {
     _aviso = aviso;
     _pantalla = Pantalla.login;
     _generacionLogin += 1;
-    _avisoMlkitVisto = false; // el aviso vuelve a aparecer en la sesión siguiente
-    _avisoRostroVisto = false;
     _avisar();
     await _borrarTokens();
   }

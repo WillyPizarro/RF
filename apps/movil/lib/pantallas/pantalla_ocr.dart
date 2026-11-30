@@ -5,19 +5,22 @@ import 'package:flutter/services.dart';
 
 import '../placa/placa_leida.dart';
 import '../sesion/ambito.dart';
+import '../sesion/controlador_sesion.dart';
 import 'comunes.dart';
 
-/// Lectura de la placa con la cámara, OCR-01 a OCR-04 (CONTRATO-HU-04 v6 §3 a §5; texto del aviso, v8).
+/// Lectura de la placa con la cámara, OCR-01 a OCR-04 (CONTRATO-HU-04 v6 §3 a §5; texto de la
+/// explicación, v8; explicación a pedido con el botón ⓘ, v9).
 ///
 /// - Una foto por toque de "Capturar"; nada se lee sin tocar (regla 6).
 /// - Nunca consulta: "Usar esta placa" devuelve la placa a PLA-01 y allí el agente elige el motivo
 ///   y toca "Consultar" (§5, decisión 3).
 /// - No muestra ni guarda ninguna imagen: solo el texto leído, en memoria.
-/// - El "atrás" del sistema lo maneja PantallaPlaca: es igual que "✕" (PLA-01 sin cambios).
+/// - El "atrás" del sistema lo maneja PantallaPlaca: es igual que "✕" (PLA-01 sin cambios), salvo
+///   con la explicación abierta, que solo la cierra (v9).
 
 enum PasoOcr { visor, confirmar, fallo, sinPermiso }
 
-const _textoAviso =
+const _textoExplicacion =
     'Para leer la placa, la app usa ML Kit, una herramienta de Google que funciona en este teléfono. '
     'Según Google, ML Kit no le envía la foto ni la placa leída, pero sí le envía datos técnicos del '
     'teléfono y de uso, y un código de esta instalación.';
@@ -56,22 +59,54 @@ class PantallaOcr extends StatefulWidget {
 class _EstadoPantallaOcr extends State<PantallaOcr> {
   late PasoOcr _paso = widget.inicio;
   final _leida = TextEditingController();
-  // Barra de desplazamiento siempre visible en la tarjeta del aviso (obs. 5 del UX, S23 con letra máxima).
-  final _desplazamientoAviso = ScrollController();
+  late final ControladorSesion _sesion;
   bool _leyendo = false;
   int _intento = 0;
+
+  /// La explicación de ML Kit está abierta (v9: solo a pedido, sin marca de "visto").
+  bool _explicacion = false;
+  final _focoExplicacion = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _sesion = AmbitoSesion.leer(context);
+    _sesion.registrarAtras(_atras); // va antes que el de PantallaPlaca
+  }
 
   @override
   void dispose() {
     _intento += 1; // una lectura en curso ya no se usa
+    _sesion.quitarAtras(_atras);
     _leida.dispose();
-    _desplazamientoAviso.dispose();
+    _focoExplicacion.dispose();
     super.dispose();
   }
 
+  /// "Atrás" con la explicación abierta solo la cierra y sigue en OCR-01 (v9, decisión 7). Sin la
+  /// tarjeta, lo maneja PantallaPlaca como "✕".
+  bool _atras() {
+    if (!_explicacion || _paso != PasoOcr.visor) return false;
+    _cerrarExplicacion();
+    return true;
+  }
+
+  void _abrirExplicacion() {
+    if (!_leyendo) setState(() => _explicacion = true);
+  }
+
+  /// Al cerrar, el foco vuelve al ⓘ (revisión UX PA #31, precisión 5).
+  void _cerrarExplicacion() {
+    if (!mounted) return;
+    setState(() => _explicacion = false);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focoExplicacion.requestFocus();
+    });
+  }
+
   Future<void> _capturar() async {
-    final sesion = AmbitoSesion.leer(context);
-    if (_leyendo || !sesion.avisoMlkitVisto) return; // un segundo toque no dispara otra lectura
+    // Un segundo toque no dispara otra lectura; con la explicación abierta, "Capturar" no responde.
+    if (_leyendo || _explicacion) return;
     final actual = ++_intento;
     setState(() => _leyendo = true);
     String? propuesta;
@@ -133,7 +168,6 @@ class _EstadoPantallaOcr extends State<PantallaOcr> {
   }
 
   Widget _vistaVisor(BuildContext context) {
-    final avisoVisto = AmbitoSesion.de(context).avisoMlkitVisto;
     final lector = AmbitoSesion.lector(context);
     return _marco(
       Column(
@@ -165,54 +199,12 @@ class _EstadoPantallaOcr extends State<PantallaOcr> {
                       ),
                     ),
                   ),
-                  if (!avisoVisto)
-                    // Sobre el visor; tocar fuera de la tarjeta no hace nada (v5).
-                    ColoredBox(
-                      color: const Color(0x99000000),
-                      child: Center(
-                        child: Scrollbar(
-                          controller: _desplazamientoAviso,
-                          thumbVisibility: true,
-                          child: SingleChildScrollView(
-                            controller: _desplazamientoAviso,
-                            padding: const EdgeInsets.all(20),
-                            child: Semantics(
-                              liveRegion: true,
-                              child: Container(
-                                padding: const EdgeInsets.all(20),
-                                decoration: BoxDecoration(
-                                  color: Colores.fondo,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    const Text(
-                                      'Antes de leer la placa',
-                                      style: TextStyle(
-                                        fontSize: 19,
-                                        fontWeight: FontWeight.w700,
-                                        color: Colores.texto,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 10),
-                                    const Text(
-                                      _textoAviso,
-                                      style: TextStyle(fontSize: 16, height: 1.44, color: Colores.texto),
-                                    ),
-                                    const SizedBox(height: 12),
-                                    Boton(
-                                      texto: 'Entendido',
-                                      alTocar: AmbitoSesion.leer(context).marcarAvisoMlkitVisto,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                  if (_explicacion)
+                    // Sobre el visor, solo a pedido; tocar fuera de la tarjeta no hace nada (v9).
+                    TarjetaExplicacionMlkit(
+                      titulo: 'Antes de leer la placa',
+                      texto: _textoExplicacion,
+                      alCerrar: _cerrarExplicacion,
                     ),
                   // Mientras se lee la foto (revisión UX HU-04, obs. 1): sin texto nuevo.
                   if (_leyendo)
@@ -245,11 +237,23 @@ class _EstadoPantallaOcr extends State<PantallaOcr> {
                   style: TextStyle(fontSize: 16, color: Colores.texto),
                 ),
                 const SizedBox(height: 12),
-                Boton(
-                  texto: 'Capturar',
-                  icono: '◉',
-                  alTocar: () => unawaited(_capturar()),
-                  deshabilitado: _leyendo || !avisoVisto,
+                Row(
+                  children: [
+                    BotonExplicacionMlkit(
+                      alTocar: _abrirExplicacion,
+                      deshabilitado: _leyendo || _explicacion,
+                      foco: _focoExplicacion,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Boton(
+                        texto: 'Capturar',
+                        icono: '◉',
+                        alTocar: () => unawaited(_capturar()),
+                        deshabilitado: _leyendo || _explicacion,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 _manual,

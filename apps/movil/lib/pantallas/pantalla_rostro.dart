@@ -9,7 +9,8 @@ import '../sesion/ambito.dart';
 import '../sesion/controlador_sesion.dart';
 import 'comunes.dart';
 
-/// Verificar rostro, ROS-01 a ROS-09 (CONTRATO-HU-05 v1.2 §5 y §6).
+/// Verificar rostro, ROS-01 a ROS-09 (CONTRATO-HU-05 v1.2 §5 y §6; explicación de ML Kit a pedido
+/// con el botón ⓘ, v1.7).
 ///
 /// - El motivo va antes de la cámara: sin motivo (o "Otro" corto) la cámara no se abre.
 /// - Una foto por toque de "Capturar", cámara trasera; sin video, sin galería, sin cargar fotos.
@@ -27,8 +28,9 @@ const _mensajeError = 'No se pudo completar la verificación; intente nuevamente
 /// Tiempo máximo de la app para la consulta (decisión 5).
 const _limiteConsulta = Duration(seconds: 15);
 
-const _tituloAviso = 'Antes de capturar el rostro';
-const _textoAviso =
+// Explicación de ML Kit (decisión 12), a pedido con el botón ⓘ desde la v1.7.
+const _tituloExplicacion = 'Antes de capturar el rostro';
+const _textoExplicacion =
     'Para revisar la calidad de la foto, la app usa ML Kit, una herramienta de Google que funciona '
     'en este teléfono. Según Google, ML Kit no le envía la foto del rostro ni los datos de la '
     'detección, pero sí le envía datos técnicos del teléfono y de uso, y un código de esta '
@@ -77,6 +79,10 @@ class _EstadoPantallaRostro extends State<PantallaRostro> with WidgetsBindingObs
   String? _rechazo;
   ResultadoRostro? _resultado;
 
+  /// La explicación de ML Kit está abierta en ROS-02 (v1.7: solo a pedido, sin marca de "visto").
+  bool _explicacion = false;
+  final _focoExplicacion = FocusNode();
+
   @override
   void initState() {
     super.initState();
@@ -94,13 +100,31 @@ class _EstadoPantallaRostro extends State<PantallaRostro> with WidgetsBindingObs
     _motivoTexto.dispose();
     _focoOtro.dispose();
     _focoMotivo.dispose();
+    _focoExplicacion.dispose();
     super.dispose();
   }
 
   CamaraRostro? get _camara => AmbitoSesion.camara(context);
 
   void _ver(_Vista vista) {
-    if (mounted) setState(() => _vista = vista);
+    if (!mounted) return;
+    setState(() {
+      _vista = vista;
+      _explicacion = false; // al volver a ROS-02 nunca aparece sola
+    });
+  }
+
+  void _abrirExplicacion() {
+    if (!_capturando && _vista == _Vista.camara) setState(() => _explicacion = true);
+  }
+
+  /// Al cerrar, el foco vuelve al ⓘ (revisión UX PA #31, precisión 5).
+  void _cerrarExplicacion() {
+    if (!mounted) return;
+    setState(() => _explicacion = false);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focoExplicacion.requestFocus();
+    });
   }
 
   /// Al volver de los ajustes o del segundo plano (E6, E7 y decisión 14): con permiso, ROS-09
@@ -125,7 +149,13 @@ class _EstadoPantallaRostro extends State<PantallaRostro> with WidgetsBindingObs
 
   /// Atrás: desde la cámara, un rechazo, un error o un resultado vuelve a ROS-01; desde ROS-01 o
   /// ROS-09, al inicio. Mientras compara, no hace nada.
+  /// Con la explicación de ML Kit abierta, solo la cierra y sigue en ROS-02 con el mismo motivo
+  /// (v1.7; CONTRATO-HU-04 v9, decisión 7).
   bool _atras() {
+    if (_vista == _Vista.camara && _explicacion) {
+      _cerrarExplicacion();
+      return true;
+    }
     switch (_vista) {
       case _Vista.comparando:
         return true;
@@ -164,6 +194,7 @@ class _EstadoPantallaRostro extends State<PantallaRostro> with WidgetsBindingObs
     _intento += 1;
     setState(() {
       _capturando = false;
+      _explicacion = false;
       _vista = _Vista.motivo;
     });
   }
@@ -227,7 +258,8 @@ class _EstadoPantallaRostro extends State<PantallaRostro> with WidgetsBindingObs
   /// "Capturar": una foto, la calidad en el teléfono y, si pasa, la consulta.
   Future<void> _capturar() async {
     final camara = _camara;
-    if (camara == null || _capturando || !_sesion.avisoRostroVisto) return;
+    // Con la explicación abierta, "Capturar" no responde (v1.7).
+    if (camara == null || _capturando || _explicacion) return;
     final actual = ++_intento;
     setState(() => _capturando = true);
     CapturaRostro captura;
@@ -493,7 +525,6 @@ class _EstadoPantallaRostro extends State<PantallaRostro> with WidgetsBindingObs
 
   // ROS-02
   Widget _vistaCamara(BuildContext context) {
-    final avisoVisto = AmbitoSesion.de(context).avisoRostroVisto;
     final camara = _camara;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -524,7 +555,13 @@ class _EstadoPantallaRostro extends State<PantallaRostro> with WidgetsBindingObs
                     ),
                   ),
                 ),
-                if (!avisoVisto) _avisoTelemetria(),
+                if (_explicacion)
+                  // Sobre el visor, solo a pedido; tocar fuera no hace nada (v1.7).
+                  TarjetaExplicacionMlkit(
+                    titulo: _tituloExplicacion,
+                    texto: _textoExplicacion,
+                    alCerrar: _cerrarExplicacion,
+                  ),
                 if (_capturando)
                   IgnorePointer(
                     child: Center(
@@ -551,49 +588,28 @@ class _EstadoPantallaRostro extends State<PantallaRostro> with WidgetsBindingObs
                 style: TextStyle(fontSize: 16, color: Colores.texto),
               ),
               const SizedBox(height: 12),
-              Boton(
-                texto: 'Capturar',
-                icono: '◉',
-                alTocar: () => unawaited(_capturar()),
-                deshabilitado: _capturando || !avisoVisto,
+              Row(
+                children: [
+                  BotonExplicacionMlkit(
+                      alTocar: _abrirExplicacion,
+                      deshabilitado: _capturando || _explicacion,
+                      foco: _focoExplicacion,
+                    ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Boton(
+                      texto: 'Capturar',
+                      icono: '◉',
+                      alTocar: () => unawaited(_capturar()),
+                      deshabilitado: _capturando || _explicacion,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
         ),
       ],
-    );
-  }
-
-  /// Aviso de telemetría de ROS-02 (decisión 12): una vez por sesión, solo en memoria.
-  Widget _avisoTelemetria() {
-    return ColoredBox(
-      color: const Color(0x99000000),
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Semantics(
-            liveRegion: true,
-            child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(color: Colores.fondo, borderRadius: BorderRadius.circular(12)),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text(
-                    _tituloAviso,
-                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: Colores.texto),
-                  ),
-                  const SizedBox(height: 10),
-                  const Text(_textoAviso, style: TextStyle(fontSize: 16, height: 1.44, color: Colores.texto)),
-                  const SizedBox(height: 12),
-                  Boton(texto: 'Entendido', alTocar: _sesion.marcarAvisoRostroVisto),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 

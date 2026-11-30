@@ -485,3 +485,142 @@ class OpcionMotivo extends StatelessWidget {
     );
   }
 }
+
+/// Botón ⓘ de la explicación de ML Kit, a la izquierda de "Capturar" en OCR-01 y ROS-02
+/// (CONTRATO-HU-04 v9 §3, CONTRATO-HU-05 v1.7 §6, decisión 6). Revisión UX PA #31:
+/// 56 × 56 fijo con estilo secundario (1), ícono de tamaño fijo que no crece con la letra (2),
+/// no responde con la tarjeta abierta (4), recibe el foco al cerrarla (5) y muestra la etiqueta
+/// al dejarlo presionado (6).
+class BotonExplicacionMlkit extends StatelessWidget {
+  const BotonExplicacionMlkit({
+    super.key,
+    required this.alTocar,
+    this.deshabilitado = false,
+    this.foco,
+  });
+
+  static const etiqueta = 'Datos que usa ML Kit';
+
+  final VoidCallback alTocar;
+  final bool deshabilitado;
+  final FocusNode? foco;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = deshabilitado ? Colores.textoDeshabilitado : Colores.primario;
+    return Tooltip(
+      message: etiqueta,
+      excludeFromSemantics: true, // la etiqueta ya la lee el lector de pantalla
+      child: Semantics(
+        label: etiqueta,
+        button: true,
+        enabled: !deshabilitado,
+        excludeSemantics: true,
+        onTap: deshabilitado ? null : alTocar,
+        child: SizedBox(
+          width: 56,
+          height: 56,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              focusNode: foco,
+              onTap: deshabilitado ? null : alTocar,
+              borderRadius: BorderRadius.circular(8),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border.all(color: deshabilitado ? Colores.deshabilitado : Colores.primario),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Center(child: Icon(Icons.info_outline, size: 28, color: color)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tarjeta de la explicación de ML Kit, sobre el visor, solo a pedido (nunca sola). "Entendido"
+/// la cierra; tocar fuera no hace nada (decisión 8). Barra de desplazamiento siempre visible
+/// (obs. 5 del UX, letra máxima; precisión 3 de PA #31) y, al abrirse, el foco va al título
+/// (precisión 5).
+class TarjetaExplicacionMlkit extends StatefulWidget {
+  const TarjetaExplicacionMlkit({
+    super.key,
+    required this.titulo,
+    required this.texto,
+    required this.alCerrar,
+  });
+
+  final String titulo;
+  final String texto;
+  final VoidCallback alCerrar;
+
+  @override
+  State<TarjetaExplicacionMlkit> createState() => _EstadoTarjetaExplicacionMlkit();
+}
+
+class _EstadoTarjetaExplicacionMlkit extends State<TarjetaExplicacionMlkit> {
+  final _desplazamiento = ScrollController();
+
+  @override
+  void dispose() {
+    _desplazamiento.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: const Color(0x99000000),
+      child: Center(
+        child: Scrollbar(
+          controller: _desplazamiento,
+          thumbVisibility: true,
+          child: SingleChildScrollView(
+            controller: _desplazamiento,
+            padding: const EdgeInsets.all(20),
+            child: Semantics(
+              liveRegion: true,
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colores.fondo,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Focus(
+                      autofocus: true,
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          widget.titulo,
+                          style: const TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w700,
+                            color: Colores.texto,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      widget.texto,
+                      style: const TextStyle(fontSize: 16, height: 1.44, color: Colores.texto),
+                    ),
+                    const SizedBox(height: 12),
+                    Boton(texto: 'Entendido', alTocar: widget.alCerrar),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
