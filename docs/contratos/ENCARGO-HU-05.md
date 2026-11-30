@@ -508,3 +508,9 @@ El **día 1 es el lunes 1-dic**, con la cámara en 9:16, la misma luz y **la dis
 El S26 queda listo para el APK descargable de la demo.
 
 **No incluido:** la corrida opcional de PCAPdroid en el S26 (ARCH (c), "Opcional"). El humano no la pidió; si la quiere, sale otra M-n.
+
+**M-29, hueco del paso 1 (2026-11-30, lo detectó el TESTER en `98b25a8`).** Con el APK de **release** y sin red **no hay login**: el release no confía en la CA de usuario y la API local no es alcanzable. Por eso OCR-01 y ROS-02, que están detrás del login, **no se pueden ver**. El error es del LEAD: el paso 1 se escribió sin tenerlo en cuenta. **Ajuste propuesto, pendiente del humano vía PM:**
+- **1a · Release:** la instalación limpia y la primera apertura en modo avión muestran AUTH-01. Un ingreso sin red da el error de red de siempre, nunca un negativo. Además se hace la **revisión estática del APK de release**, como H0: `libface_detector_v2_jni.so` y el modelo de texto empaquetados, y el manifest sin `com.google.mlkit.vision.DEPENDENCIES`. Así se prueba que el release trae ML Kit dentro.
+- **1b · Depuración, como H9 del bloque:** instalación limpia, **modo avión antes del primer uso**, `adb reverse` activo (la API llega por USB y Google no es alcanzable). ROS-02 detecta un rostro y OCR-01 lee una placa `ZZ…` sin red. Después de forzar el job, la cola `datatransport` sigue pendiente. Es el mismo código y la misma variante de ML Kit que el release: la variante sale de las dependencias de Gradle, que son las mismas en los dos tipos de build.
+
+**TESTER:** hasta la decisión, el paso 1.2 queda como lo dejaste.
