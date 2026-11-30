@@ -118,6 +118,37 @@ Future<void> entrarComoAgente(WidgetTester t, [String usuario = 'agente1']) asyn
   await esperar(t, find.text(R.verificar), pasos: pasosRed);
 }
 
+/// M-13 (b): entra como `usuario`, corre `cuerpo` y **siempre** sale de la sesión, aunque `cuerpo` falle.
+/// Si no, el caso siguiente encuentra la sesión guardada y la app la retoma sin AUTH-01
+/// (CONTRATO-MIGRACION-FLUTTER §1.2). No cambia ningún texto ni aserción del caso.
+Future<void> conAgente(WidgetTester t, Future<void> Function() cuerpo, [String usuario = 'agente1']) async {
+  await entrarComoAgente(t, usuario);
+  try {
+    await cuerpo();
+  } finally {
+    await salirSiHaySesion(t);
+  }
+}
+
+/// Sale de la sesión si la hay (vuelve al inicio con "atrás" y toca "Salir"). No lanza: si la prueba ya
+/// falló, el error que se informa es el del caso, no el de la salida.
+Future<void> salirSiHaySesion(WidgetTester t) async {
+  try {
+    for (var i = 0; i < 6; i++) {
+      if (find.text(T.ingresar).evaluate().isNotEmpty) return;
+      if (find.text(T.salir).hitTestable().evaluate().isNotEmpty) break;
+      await atras(t);
+    }
+    if (find.text(T.salir).hitTestable().evaluate().isEmpty) return;
+    await t.tap(find.text(T.salir).hitTestable().first, warnIfMissed: false);
+    for (var i = 0; i < pasosRed && find.text(T.ingresar).evaluate().isEmpty; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+    }
+  } catch (_) {
+    // La salida es solo limpieza entre casos.
+  }
+}
+
 /// HOME-01 → ROS-01 (motivo "Operativo") → ROS-02 (v1.7: sin aviso automático; no se toca nada).
 Future<void> irAlVisor(WidgetTester t) async {
   await tocar(t, R.verificar);
