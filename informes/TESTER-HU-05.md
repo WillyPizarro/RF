@@ -275,3 +275,42 @@ Se probó con un ensayo **sin personas reales**: dos caras SFHQ de la galería h
 - **Más distancia**: que el rostro quede entre 1/4 y 1/3 del ancho, más o menos el doble de distancia que en el piloto. Así el margen de la app no choca con el borde.
 - La luz sirve. Para P2, mirar el foco o sumar luz de frente.
 - Con esos dos ajustes, repetir un piloto corto (2 o 3 fotos) antes del día 1, si el humano puede.
+
+## Mini piloto (adenda M-22, 2026-11-30)
+
+**No cuenta para la sanidad.** Solo códigos P1 y P2. Las 11 fotos (`P1_4` a `P1_9`, `P2_4` a `P2_8`) se **copiaron** a `consentidas\minipiloto-entrada\` para no mezclarlas con las del primer piloto, y los recortes quedaron en `consentidas\minipiloto-procesadas\`. Nada salió de `consentidas\`. No se tocó `P_9.jpg` (sin número de persona, a la espera de confirmación).
+
+**Entrada:** 4000 × 2252, es decir **9:16**, la proporción de la app; con orientación EXIF 6, sin GPS, de 1,66 a 2,15 MB.
+
+**Procesado:** **11 pasan, 0 rechazos.** Las salidas no tienen EXIF y van de 40 a 81 KB. La foto derecha queda de 721 × 1280: el píxel de más es redondeo de 2252 y no importa.
+
+| Foto | Ancho del rostro / ancho de la foto | Recorte de la foto | ¿Toca el borde? | Salida | Nitidez |
+|---|---|---|---|---|---|
+| P1_4 | 48 % | (0, 256) a (667, 1048) | **sí** | 606 × 720 | 235 |
+| P1_5 | 47 % | (3, 250) a (670, 1051) | casi | 600 × 720 | 276 |
+| P1_6 | 47 % | (11, 257) a (673, 1034) | casi | 613 × 720 | 294 |
+| P1_7 | **28 %** | (165, 350) a (572, 837) | no | 407 × 487 | 399 |
+| P1_8 | **30 %** | (141, 307) a (567, 819) | no | 426 × 512 | 415 |
+| P1_9 | **31 %** | (142, 276) a (584, 806) | no | 442 × 530 | 395 |
+| P2_4 | 39 % | (71, 146) a (614, 782) | no | 543 × 636 | 214 |
+| P2_5 | 42 % | (53, 122) a (649, 826) | no | 596 × 704 | 262 |
+| P2_6 | 53 % | (0, 124) a (721, 990) | **sí** | 599 × 720 | 300 |
+| P2_7 | 59 % | (0, 38) a (721, 1020) | **sí** | 529 × 720 | 308 |
+| P2_8 | 58 % | (0, 45) a (721, 998) | **sí** | 545 × 720 | 299 |
+
+**Hallazgos:**
+1. **Proporción: resuelta (9:16).**
+2. **Distancia: resuelta solo en P1_7 a P1_9** (28 a 31 %, dentro de 1/4 a 1/3, sin tocar el borde).
+   - P1_4 a P1_6 siguen cerca (47 a 48 %).
+   - **Todas las de P2** siguen cerca (39 a 59 %), y en tres el recorte toca el borde.
+3. **Nitidez:** a distancia parecida, P2 ya no queda en la mitad que P1. P2_6 a P2_8 (53 a 59 %) dan 299 a 308, y P1_4 a P1_6 (47 a 48 %) dan 235 a 294. La recomendación de foco y luz para P2 funcionó.
+   - Ojo: la nitidez de esta tabla no se compara con la del primer piloto, porque cambian el tamaño del recorte y la escala.
+4. La caja de YuNet frente a la de ML Kit sigue **NO VERIFICADA**.
+
+**Scores del mini piloto**, en la PC con la cadena validada en la M-15. Son datos del piloto, no de la sanidad.
+
+| Pares | Cantidad | Mín | Máx |
+|---|---|---|---|
+| P1 con P1 | 15 | 0,9060 | 0,9808 |
+| P2 con P2 | 10 | 0,8894 | 0,9722 |
+| P1 con P2 | 30 | −0,0244 | 0,0981 |
