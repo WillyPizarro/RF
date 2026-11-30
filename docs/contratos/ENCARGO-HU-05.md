@@ -408,3 +408,22 @@ El **día 1 es el lunes 1-dic**, con la cámara en 9:16, la misma luz y **la dis
 2. **Fotos de cada día:** las procesas en subcarpetas separadas por día (por ejemplo, `consentidas\dia1-procesadas\`), con la misma medición. Se reportan aparte las que no cumplan 1/4 a 1/3: no se descartan, pero se marcan.
 3. La foto de galería de cada persona (SIM-P-0019 y SIM-P-0020) se carga en `SIM_FOTOS_ORIGEN` cuando el humano la tome. Te aviso.
 4. La sanidad (`sanidad_personas.py`, con los códigos por argumento) corre **solo con mi aviso**, después del día 2 (miércoles 3-dic).
+
+### M-25 (2026-11-30): plan hacia atrás desde la sesión del bloque, el viernes 5-dic
+
+| Día | Quién | Qué | Sale |
+|---|---|---|---|
+| **Lun 1-dic** | Humano → TESTER | Foto de control por persona y `CONTROL OK` (M-24). Después las 12 fotos del día 1 por persona y **la foto de galería tipo ficha de P1 y P2** | `consentidas\` por USB |
+| Lun 1-dic | TESTER | Procesa el día 1 (`dia1-procesadas\`, las marcadas aparte). Carga SIM-P-0019 y SIM-P-0020 en `SIM_FOTOS_ORIGEN` (galería de 20) y confirma en `GET motor/salud` que hay 20 personas y el mismo `version_umbral`. Avisa al DEV antes de recargar el motor | `ESTADO TESTER` |
+| **Mié 3-dic** | Humano → TESTER | Control y día 2 | `consentidas\` |
+| Mié 3-dic | TESTER | Procesa el día 2 y, **con mi aviso**, corre la sanidad (`sanidad_personas.py`, M-4 p.5 + M-18) con los códigos por argumento. Informe con el encabezado NO CALIBRADOS | `ESTADO TESTER` el 3-dic a la noche |
+| **Jue 4-dic, mañana** | ARCH | Lee la sanidad: el 0,28, el 0,363, y A y B contra las 18 SFHQ frente al ~4 % | `ENTREGA ARCH` |
+| **Jue 4-dic** | Humano (vía PM) | Decide los umbrales de la demo | Decisión |
+| Jue 4-dic, tarde | DEV | **Solo si cambian los umbrales:** `.env` con el `MOTOR_UMBRAL_*` y el `MOTOR_UMBRAL_VERSION` nuevos, recrear `motor` (avisando al TESTER) y **R2 otra vez en el S23** para ver las bandas con las fotos de `dispositivo\`. Si no cambian, nada | `ESTADO DEV` |
+| Jue 4-dic | TESTER | Guion del bloque al día: H1 con P1 o P2 en vivo, que tienen que estar presentes el viernes; H2 a H9; H6 con B1-B6 y H6.1-H6.3 para el UX | Commit `[TESTER]` |
+| Jue 4-dic | DEV | Preparación, sin el humano: compose desde `-hu05` con el motor (galería de 20), APK `07ca9f28…` (o uno nuevo si hubo código), y que PCAPdroid y la CA de NGINX sigan en el teléfono para H8. Lo que falte se pide vía LEAD → PM | `ESTADO DEV` |
+| **Vie 5-dic** | Humano + DEV (adb) + LEAD/PM | **Sesión del bloque**: H1 a H9, unos 80 a 95 min más H9. El DEV corre los `adb` y me avisa antes de cada paso del humano | Registro `resultados-sesion.md` |
+| Después | TESTER → UX → LEAD | Resultados al informe y `ENTREGA TESTER`. El UX revisa las capturas de H6. **Una sola suite completa, sobre el commit definitivo, con mi orden.** Veredicto, y PR con el push **solo con el OK del humano** | Veredicto y PR |
+
+**Si la decisión de los umbrales no llega el 4-dic:** la sesión del 5-dic va con los umbrales vigentes (`demo-nocal-2026-11-26`) y H1 se registra con ellos. La decisión entra después y, si cambia algo, R2 se repite.
+**Ruta crítica:** el día 2 el 3-dic → la sanidad esa misma noche → el ARCH el 4-dic a la mañana. Si el día 2 se atrasa, se lo aviso al PM ese mismo día.
