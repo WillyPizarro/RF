@@ -433,11 +433,13 @@ El **día 1 es el lunes 1-dic**, con la cámara en 9:16, la misma luz y **la dis
 - **Fechas:** día 1 hoy, 30-nov; galería tipo ficha el lunes 1-dic; día 2 el martes 2-dic; sanidad el 2-dic a la noche; ARCH el 3-dic; umbrales el 4-dic; sesión del bloque el viernes 5-dic.
 - **Nombres:** `P1_C1` y `P2_C1` para el control; `D1_P1_01` a `D1_P1_12` y `D1_P2_01` a `D1_P2_12` para el día 1.
 
-## Registro de borrado: teléfono S23 (para el acta)
+## Registro de borrado: teléfonos (para el acta)
+
+**Corrección (2026-11-30, humano vía PM):** las fotos de las 2 personas (el piloto, el mini piloto, los controles y el día 1) se tomaron con un **Samsung S26 Ultra**, no con el S23. El S23 es el teléfono de desarrollo. Esta sección se llamaba "teléfono S23"; es la misma fuente para el acta FR-10.
 
 | Fecha | Quién | Qué | Método y verificación | Fuente |
 |---|---|---|---|---|
-| 2026-11-30 | Humano | **Todas** las tomas de las 2 personas en el S23: el piloto, el mini piloto, los controles C1 y C2 y el día 1, también las que no se usaron | Borradas de la Galería y **Papelera de la Galería vaciada**. La copia automática a la nube (Google Fotos y Samsung Cloud/OneDrive) está **apagada**: **ninguna** foto se subió. Verificación por `adb`: **no se hizo** (el humano no la pidió) | Confirmación del humano vía PM, 2026-11-30 |
+| 2026-11-30 | Humano | **Todas** las tomas de las 2 personas en el **S26 Ultra** (**corregido**: decía S23; el PM lo confirma con el humano): el piloto, el mini piloto, los controles C1 y C2 y el día 1, también las que no se usaron | Borradas de la Galería y **Papelera de la Galería vaciada**. La copia automática a la nube (Google Fotos y Samsung Cloud/OneDrive) está **apagada**: **ninguna** foto se subió. Verificación por `adb`: **no se hizo** (el humano no la pidió) | Confirmación del humano vía PM, 2026-11-30 |
 | 2026-11-30 15:48 | PM | Los 6 originales del primer piloto en `consentidas\` (`P1_1` a `P1_3` y `P2_1` a `P2_3`) | `rm` definitivo, sin Papelera | PM |
 | 2026-11-30 15:49:20 -05:00 | TESTER | `consentidas\piloto-procesadas\` (6 recortes) | `Remove-Item` definitivo. Listado de verificación: 0 archivos del primer piloto | `informes/TESTER-HU-05.md`, "Registro de borrado" (`6fe8876`) |
 
@@ -451,3 +453,14 @@ El **día 1 es el lunes 1-dic**, con la cámara en 9:16, la misma luz y **la dis
 - **P1 y P2 por separado:** el porcentaje de comparaciones sueltas en 0,363 o más y en la banda (0,28 a 0,363), el **máximo por búsqueda** (cada foto contra las 18) y cuántas búsquedas darían candidato, no concluyente o sin coincidencia. Al lado, el dato de SFHQ contra SFHQ de la M-15 (41/1080, 51/1260 y 7/153).
 - **Solo números y P1/P2.** Encabezado NO CALIBRADOS. Sin conclusión, sin FMR y sin tocar umbrales. Va al informe en su propia sección ("Día 1 contra SFHQ") y **no** reemplaza a la sanidad del día 2.
 - Me avisas con `ESTADO TESTER`.
+
+### M-27 (2026-11-30): corrección del equipo de las fotos, S26 Ultra y no S23
+
+**Corrección del humano vía PM:** **todas** las fotos de las 2 personas (el piloto, el mini piloto, los controles C1 y C2 y el día 1) se tomaron con un **Samsung S26 Ultra**. El **S23** es el teléfono de desarrollo (la app, `adb` y la sesión del bloque). El S26 Ultra es el de la demo cuando haya un APK descargable. **El día 2 y la galería (`P1_GAL` y `P2_GAL`) también van con el S26 Ultra.** Donde la M-22 (adenda), la M-24 y la M-25 dicen "cámara del S23" para las fotos, vale **S26 Ultra**. El registro de borrado ya está corregido.
+
+**TESTER:**
+1. Confirmas el modelo leyendo **solo el campo `Model` del EXIF** de los originales que quedan (el mini piloto, los controles y `D1_*`), sin abrir imágenes ni leer otros campos. Reportas cantidades por modelo.
+2. Corriges el equipo en tu informe (Piloto, Mini piloto, Día 1, M-26 y donde diga S23 para las fotos), con una nota de corrección fechada y sin reescribir números.
+3. `ESTADO TESTER`.
+
+**Para el ARCH (no lo decido yo):** la resolución de la cámara de la app (1280 × 720) y el recorte se midieron en el **S23**. El procesado de las fotos imita la app del S23 sobre fotos del S26 Ultra (4000 × 2252). La app en el S26 Ultra queda **NO VERIFICADA**. Los umbrales no se tocan.
