@@ -60,6 +60,7 @@
 - **Piloto** de 2 o 3 fotos: un set aparte para comprobar el recorte de la opción (b). No cuenta para la sanidad.
 - **Variación, encuadre, ajustes del S23, recortes en la PC (opción b, con la a de respaldo) y custodia:** igual que en la versión del 25-nov. Es decir: cámara trasera en 1x; rostro entre un cuarto y un tercio del ancho de la foto; JPEG; sin optimizador, HDR, fotos en movimiento ni ubicación; en la PC, rotar por EXIF, borrar el EXIF, reducir a la resolución de la app y recortar; las fotos salen solo por USB a `PRUEBAS_ROSTROS_DIR`, fuera del repositorio, y se borran con acta.
 - **Sin consentimiento firmado no se toma ninguna foto**, ni siquiera las del piloto (ADR-0008 §2).
+- **Corrección (2026-11-30, dato del humano):** las fotos reales **no** se tomaron con el S23 sino con la **cámara nativa de un Samsung S26 Ultra**, y la demo correrá en el S26 Ultra con captura por la app. Qué vale de la sanidad y qué falta antes de la demo está en la [evaluación de impostores](HU-05-impostores-sfhq.md), nota del 2026-11-30 (ADR-0019, punto 5).
 
 ## 6. Qué se reporta (informe de sanidad del TESTER)
 

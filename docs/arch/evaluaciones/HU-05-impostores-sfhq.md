@@ -142,6 +142,52 @@ La demo **no** tiene que esconder este dato: es el mejor argumento de por qué e
 3. **P1 se acerca más que P2** (2 de 12 búsquedas en la banda, máximo 0,294). Para una persona que no está en la lista, "No concluyente — verifique por otros medios" es una salida admisible (no es un negativo por error ni un candidato falso), así que no pide nada por ahora. Se mira de nuevo con el día 2.
 4. **Si el día 2 y los genuinos acompañan,** la recomendación del 3-dic se inclinaría por **mantener 0,363 en la demo** (opción 1), con personas reales delante de la cámara y sin caras de SFHQ como "persona que no está" (como ya decidió el humano). Esto es una tendencia, **no una recomendación**.
 
+## Nota 2026-11-30: las fotos reales son del S26 Ultra con su cámara nativa (corrección del humano)
+
+**El hecho (humano, vía PM):** todas las fotos reales (piloto, mini piloto, controles y día 1, y las que vienen: galería `P1_GAL` y `P2_GAL` y día 2) se tomaron con la **cámara nativa de un Samsung S26 Ultra**, no con el S23. El S23 es el teléfono de desarrollo (app y sesión por `adb`, capturas de 1280 × 720). **La demo, con el APK descargable, correrá en el S26 Ultra.** El plan (sección 5) decía "ajustes del S23": queda corregido allí.
+
+**La regla (ADR-0019, punto 5):** los umbrales valen solo para la configuración con la que se fijaron; un cambio de **cámara o resolución de captura** o de **preprocesamiento** (detección, alineación o recorte, en la app o en el motor) obliga a recalibrar antes de usarlos. En la demo no hay calibración (0,363 es la referencia de OpenCV y 0,28 es arbitrario), así que lo que la regla protege aquí es **la sanidad**: dice si esos dos números son razonables **para una configuración concreta**. Hay tres configuraciones distintas:
+
+| | Cámara y captura | Resolución | Recorte | Para qué |
+|---|---|---|---|---|
+| **K1. Sanidad** (M-26 y lo que viene) | S26 Ultra, **app de cámara nativa** (con todo su procesamiento de imagen) | La del S26, **reducida en la PC** a la de la app | Regla de la app, con la caja de **YuNet** en la PC | Datos de sanidad |
+| **K2. Bloque del 5-dic** | S23, **captura en vivo por la app** (plugin `camera`) | 1280 × 720 | Regla de la app, con la caja de **ML Kit** en el teléfono | Prueba del flujo |
+| **K3. Demo** | S26 Ultra, **captura en vivo por la app** | La que dé el plugin en el S26 (NO VERIFICADA) | Regla de la app, con ML Kit en el S26 | Lo que verá el MININTER |
+
+Ninguna de las tres es igual a otra. La galería (`P1_GAL`, `P2_GAL`, con la cámara nativa) es otro factor: es la "foto de referencia", y que sea de mejor calidad que la consulta es lo esperable (en producción serán fotos de DNI o de fichas, PA #40). **Se mantiene igual en las tres**, y está bien que así sea.
+
+### (a) Qué vale del dato M-26 y de la sanidad que viene
+
+1. **Vale como dato de K1, con su etiqueta.** El informe de sanidad tiene que decir en el encabezado "cámara nativa del S26 Ultra, reducida en la PC, recorte con YuNet", además del "NO CALIBRADOS" de siempre.
+2. **El lado de los impostores probablemente se transfiere; NO VERIFICADO.** Que las personas reales queden muy por debajo de SFHQ contra SFHQ (0 de 396 contra ~4 %) depende sobre todo del modelo y de las caras de SFHQ, no de la cámara. Una captura peor suele bajar los scores de la misma persona mucho más de lo que sube los de dos personas distintas. La conclusión de la M-26 (el problema es SFHQ parecida entre sí, no 0,363 en general) **sigue en pie como tendencia**.
+3. **El lado de los genuinos es optimista para la demo.** La cámara nativa del S26 hace procesamiento de varios cuadros, enfoque y nitidez que el plugin de la app no hace, y reducir una foto grande en la PC da una imagen más limpia que una captura de 1280 × 720. Lo más probable es que, con captura por la app, **los scores de la misma persona salgan más bajos que en la sanidad**. Entonces la sanidad responde "¿hay falsos rechazos con buenas fotos?", **no** "¿los habrá en la demo?". Si la sanidad ya muestra genuinos en la banda, en la demo habrá más.
+4. **Lo que no cambia:** el método, los scripts, la galería y las comparaciones contra SFHQ (ADR-0019, punto 5: "se rehacen las fotos y los números, no el método").
+
+### (b) Qué implica para el bloque del 5-dic (S23, captura en vivo)
+
+1. **El bloque prueba el flujo, no los umbrales.** K2 no está cubierta por la sanidad. Un resultado de P1 o P2 en la banda durante el bloque **no** es una falla del contrato ni un dato para cambiar el umbral: es un dato de K2.
+2. **Propuesta (la decide el LEAD con el TESTER): sumar al bloque un registro corto de K2**, sin guardar imágenes: unas 5 capturas por la app de P1 y de P2, y anotar el `score_max` y la banda de cada una desde la respuesta o la bitácora (las capturas se borran como siempre, ADR-0008). Unos 15 a 20 minutos. Sirve para ver, antes del S26, **cuánto bajan los genuinos con captura por la app** frente a K1.
+3. **Nada más cambia en el bloque:** H7 y H8 (telemetría) y las pruebas R siguen igual.
+
+### (c) Qué hace falta antes de mostrar la demo en el S26 Ultra
+
+**Una verificación de K3 en el S26, con captura por la app**, después del bloque y antes de la demo. Por la regla del ADR-0019, **los umbrales de la demo no se usan frente al MININTER sin este paso**.
+
+| Paso | Qué | Se espera |
+|---|---|---|
+| 1. Instalación | El **APK de release** descargable, instalación limpia. Primer uso en modo avión: ML Kit detecta el rostro y lee una placa `ZZ…` | Funciona (variante empaquetada) |
+| 2. Resolución real | Ancho y alto de la captura que llega a la API (solo los números, sin la imagen) | Saber qué da el plugin en el S26 (¿1280 × 720 u otra?). Si cambia la resolución, también cambia el recorte |
+| 3. Genuinos por la app | P1 y P2: unas 10 capturas cada uno, con la luz y el encuadre del lugar de la demo si se conoce | `score_max` y banda de cada una. Ver cuántas caen en la banda o debajo de 0,28 |
+| 4. Persona que no está | P1 contra una galería sin P1 y P2 contra una sin P2 (una versión de galería aparte, que arma el TESTER), unas 5 capturas cada uno | Ningún candidato. Banda o sin coincidencia |
+| 5. Comparar con K1 | El TESTER pone los números de K3 al lado de los de la sanidad | Si los genuinos de K3 bajan mucho, o algún impostor llega a 0,363, **vuelve al humano** antes de la demo |
+| 6. Etiqueta | Que la versión de umbral y la bitácora digan con qué configuración se verificó | Lo decide el humano: seguir con `demo-nocal-2026-11-26` o una versión nueva que nombre al S26 (ADR-0019, punto 5, trazabilidad) |
+
+- **Quién:** el humano y las 2 personas con consentimiento (ADR-0008), el DEV para la instalación y la galería aparte, y el TESTER para el registro y la comparación. El ARCH revisa el resultado.
+- **Costo estimado:** medio día con el S26 y las 2 personas, más 1 a 2 horas del TESTER.
+- **Opcional:** una corrida corta de PCAPdroid en el S26 con el APK de release, para confirmar que el único destino de Google sigue siendo `firebaselogging.googleapis.com`. Lo del 25-nov se verificó en el S23 con el APK de depuración, y la información por escrito a los agentes (PA #31) describe ese envío.
+
+**Sin decisión de umbrales:** la recomendación final sigue yendo con la sanidad (K1), y ahora se le suma una condición: **antes de la demo se confirma en K3.**
+
 ## Puntos abiertos (deciden el humano y el PM)
 
 1. ¿Se adelanta la sanidad con las 2 personas (opción 4) antes de decidir sobre el umbral alto?
