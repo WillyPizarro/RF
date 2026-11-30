@@ -272,3 +272,19 @@ El UX quedó **conforme con B1 a B6** (`bc30a23`, 0 BLOQUEA). Esta M-7 es el avi
 1. DEV, la corrección de R8 y `flutter test` de lo tocado. TESTER, las fotos de R2, en paralelo.
 2. Con los dos listos, la corrida completa en el S23 con `--no-uninstall`: R1, R2 (con ROS-06 y ROS-07 reales), R3, R5, R4, R6 (v1.8), R7, R7b, R8.a, R8.b y las bandas. Esa corrida va con el APK nuevo.
 3. Los ROJOS, en el momento.
+
+### M-15 (2026-11-30): decisiones del humano sobre la entrega del ARCH (`a1e2533`, rama `arch-sanidad-sfhq`)
+
+Documento: `docs/arch/evaluaciones/HU-05-impostores-sfhq.md`, que se lee con `git show a1e2533:docs/arch/evaluaciones/HU-05-impostores-sfhq.md`. Decisiones del humano vía PM:
+1. La sanidad con las 2 personas **se adelanta** y va antes de decidir el umbral alto. **Nadie toca los umbrales.**
+2. El TESTER corre **ya** las 3 pruebas de PC, sin fotos nuevas.
+3. Mientras tanto, **la demo no usa caras de SFHQ como persona que no está en la lista**: ese papel lo hace una persona real. **Lectura del LEAD:** vale para la demo y para los pasos del humano (H1 a H9), no para R2 automatizado. R2 usa SFHQ como dato de prueba y su `r2_sin_coincidencia` da 0,19, así que no cambia. Si el PM lo lee de otra forma, sale una M-n nueva.
+4. El mensaje (d) del ARCH **no** se incorpora por ahora a ningún guion.
+
+**TESTER**, las pruebas de PC de la sección "Cómo separar las causas" del ARCH. Son con el motor real, por la red interna, y el recorte se alinea con el de la app (la caja de YuNet queda NO VERIFICADO):
+1. **La matriz completa** de 60 × 18 comparaciones sueltas, no solo el máximo: la distribución por comparación y qué caras de la galería "atraen" a cuántas de las de afuera.
+2. **Los 153 pares** de la galería de 18 entre sí: cuántos pasan 0,28 y cuántos 0,363.
+3. **El set de sanidad de 70** (`sanidad\sfhq\`) contra la galería: el mismo informe.
+
+Todo va a `informes/TESTER-HU-05.md` como **dato**, nunca como tasa (ni FMR ni porcentaje del sistema), con el encabezado de "NO CALIBRADOS" del plan. No se guarda ninguna imagen en el repositorio. Me avisas con `ESTADO TESTER`, y yo se lo paso al ARCH y al humano por el PM.
+**Las fotos de las 2 personas:** el piloto, cuando el humano lo deje en `consentidas\`. Te aviso yo.
