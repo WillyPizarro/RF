@@ -17,16 +17,27 @@ final class Desvio {
     }
 
     /**
-     * Si el camino como lo ve Starlette no es una ruta: responde (307 por la barra final o 404) y
-     * devuelve true. Asi Spring nunca enruta un camino que Starlette no tiene (p. ej.
-     * /v1/revisiones/a%2Fb, que Spring tomaria como un {id}).
+     * Decide como el enrutador de Starlette, con el camino como lo ve Starlette, antes de Spring: si no
+     * es una ruta, 307 por la barra final o 404; si es una ruta pero no con este metodo, 405. En los dos
+     * casos responde y devuelve true. Asi Spring solo ve pedidos que en Python llegan a un handler (p.
+     * ej. nunca /v1/revisiones/a%2Fb, que Spring tomaria como un {id}).
      */
     static boolean responder(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        if (Rutas.existe(FiltroTraza.camino(request))) {
-            return false;
+        String camino = FiltroTraza.camino(request);
+        var metodos = Rutas.metodos(camino);
+        if (metodos.isEmpty()) {
+            escribir(request, response);
+            return true;
         }
-        escribir(request, response);
-        return true;
+        if (!Rutas.completa(camino, request.getMethod())) {
+            // Coincidencia parcial de Starlette: 405 con el Allow de la primera ruta cuyo camino
+            // coincide (1.4, V16). Spring no llega a elegir handler: con POST /v1/consultas/placa;x
+            // quitaria el ;x y llegaria a la consulta de placa, que Python nunca alcanza.
+            response.setHeader(HttpHeaders.ALLOW, Rutas.allow(metodos.get()));
+            Respuestas.escribir(response, 405, Respuestas.cuerpoPorEstado(405, FiltroTraza.idTraza(request)));
+            return true;
+        }
+        return false;
     }
 
     /**

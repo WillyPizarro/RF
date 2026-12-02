@@ -56,6 +56,7 @@ Los diferenciales en vivo corren con el Python de `apipy`, que trae httpx y asyn
     P="$C --profile py run --rm --no-deps -T -e CLAVE_USUARIOS_PRUEBA -e DATABASE_URL \
       -v $(pwd -W)/services/api-java/diferencial:/r:ro -w /r --entrypoint python apipy"
     MSYS_NO_PATHCONV=1 $P /r/rostro.py          # HU-05 y HU-06, N3 y N6: "RESUMEN: n iguales, 0 distintos"
+    MSYS_NO_PATHCONV=1 $P /r/escritura.py      # rutas de escritura con ;x, %3B y variantes, con sesion (N4)
     MSYS_NO_PATHCONV=1 $P /r/profundidad.py     # anidamiento máximo de JSON en las dos API
     MSYS_NO_PATHCONV=1 $P /r/carrera.py java 40 # N9, con PURGA_S=1 en el entorno al levantar
     MSYS_NO_PATHCONV=1 $P /r/purga.py crear java   # 1.13; ver el docstring para el resto de la secuencia
