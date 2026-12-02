@@ -2,7 +2,7 @@
 
 - **Rol / fecha:** ARCH, 2026-12-02. Pedido del LEAD tras la sanidad (TESTER `9a88ba8`, `informes/TESTER-HU-05.md`, sección "Sanidad con las 2 personas"; LEAD `307a24d`).
 - **Base:** [plan de la demo](HU-05-plan-calibracion-demo.md) §3 (reglas de revisión del umbral bajo), §6.1 y §6.2 (cómo se cuentan las tasas); [evaluación de impostores SFHQ](HU-05-impostores-sfhq.md) (nota K1, K2 y K3); ADR-0004, ADR-0019 punto 5.
-- **Decide:** el humano, el 3 o el 4-dic. Esto es una recomendación.
+- **Decisión del humano (2026-12-02, vía el LEAD, M-33 del ENCARGO-HU-05, `0609de1` en `hu-05`): OPCIÓN A.** Se mantienen 0,363 y 0,28, NO CALIBRADOS, sin cambios en el `.env`, el motor ni R2. En el guion, una persona ausente con "No concluyente" se presenta como comportamiento prudente. Se revisa si K2 (5-dic) o K3 dan un genuino menor que 0,363 o que 0,28, o un candidato falso (sección 5).
 - **Encabezado que aplica a todo lo que sigue:** tasas observadas en una muestra de 2 personas. No son FMR ni FNMR calibrados. Los umbrales de la demo **NO ESTÁN CALIBRADOS**: el alto (0,363) es la referencia de OpenCV y el bajo (0,28) es arbitrario. Fotos del S26 Ultra con la cámara nativa, procesadas en la PC (K1): no miden la app ni otros teléfonos.
 
 ## 1. Recomendación
