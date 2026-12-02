@@ -500,9 +500,10 @@ def test_bitacora_caida(sin_insert):
 
 # =========================================================== §4 Retención de la captura
 
-# CONTRATO-API-JAVA §4.2: la búsqueda se hace en el anfitrión sobre una copia del sistema de
-# archivos de `api` (`docker export`), no con `python` dentro de `api`. Mismo recorrido de
-# antes: se saltan estas carpetas, los enlaces y los archivos de más de 50 MB.
+# CONTRATO-API-JAVA v1.9 §4.2: la búsqueda la hace un contenedor auxiliar que comparte el
+# espacio de procesos de `api` y recorre `/proc/1/root` (ve los `tmpfs` y los volúmenes), no
+# `python` dentro de `api`. Mismo recorrido de antes: se saltan estas carpetas, los enlaces y
+# los archivos de más de 50 MB.
 _FUERA = ("/proc", "/sys", "/dev", "/app/tests")
 
 

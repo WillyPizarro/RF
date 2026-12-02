@@ -142,8 +142,8 @@ class Sistema:
 
     def buscar_marcas(self, servicio: str, marcas: list[str], fuera: tuple[str, ...],
                       timeout: float = 600) -> dict[str, list[str]]:
-        """Archivos del contenedor del servicio que contienen cada marca, sobre una copia de su
-        sistema de archivos (`docker export`, CONTRATO-API-JAVA §4.2)."""
+        """Archivos del contenedor del servicio que contienen cada marca, incluidos sus `tmpfs` y
+        volúmenes (auxiliar con `--pid=container:`, CONTRATO-API-JAVA v1.9 §4.2)."""
         id_ = self.id_contenedor(servicio)
         assert id_, f"el contenedor {servicio} no está en marcha"
         return buscar_marcas(id_, marcas, fuera, timeout=timeout)

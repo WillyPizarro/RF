@@ -1,9 +1,12 @@
 """Arnés de caja negra del servicio `motor` (CONTRATO-HU-05 v1.3 §3; `contratos/motor/motor.yaml`).
 
-El motor no tiene puerto público (ADR-0019 §2): los pedidos salen **desde dentro del contenedor
-`api`** (`docker compose exec -T api python`), que es el único camino que el contrato permite,
-hacia `http://motor:8002`. Solo anfitrión, con el sistema arrancado **desde este worktree**:
-    pytest services/motor/tests --integracion
+El motor no tiene puerto público (ADR-0019 §2): los pedidos salen desde la red `interna`, el único
+camino que el contrato permite, hacia `http://motor:8002`. Desde CONTRATO-API-JAVA v1.9 §4.2 salen
+del contenedor de pruebas del arnés (`services/api/tests/arnes_api.py`, `compose.pruebas.yml`) y
+no de dentro de `api` (`exec -T api python`): la API en Java no tiene `python`. Solo anfitrión,
+con el sistema arrancado **desde este worktree**:
+    pytest services/motor/tests --integracion              # contra la API en Python
+    pytest services/motor/tests --integracion --api-java   # con el override de la API en Java
 (Aparte de services/api/tests y services/simuladores/tests: cada carpeta declara --integracion.)
 
 Solo biblioteca estándar más pytest (y pyyaml/jsonschema para validar contra el yaml).
@@ -43,6 +46,30 @@ def pytest_addoption(parser: pytest.Parser) -> None:
             help="Corre contra el sistema arrancado (docker compose, con el motor).")
     except ValueError:
         pass
+    _arnes().agregar_opcion_api_java(parser, "motor")
+
+
+def _arnes():
+    """`services/api/tests/arnes_api.py`, cargado por ruta (sin tocar sys.path: hay otro
+    conftest en esa carpeta)."""
+    import importlib.util  # noqa: PLC0415
+
+    if "arnes_api" not in sys.modules:
+        ruta = Path(__file__).resolve().parents[2] / "api" / "tests" / "arnes_api.py"
+        spec = importlib.util.spec_from_file_location("arnes_api", ruta)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules["arnes_api"] = mod
+        spec.loader.exec_module(mod)
+    return sys.modules["arnes_api"]
+
+
+_API_JAVA = False
+_PRUEBAS = None
+
+
+def pytest_sessionfinish(session, exitstatus) -> None:
+    """Baja el contenedor de pruebas del arnés si esta sesión lo levantó."""
+    _arnes().bajar_contenedores_pruebas()
 
 
 def pytest_collection_modifyitems(config, items) -> None:
@@ -55,7 +82,9 @@ def pytest_collection_modifyitems(config, items) -> None:
 
 
 def pytest_configure(config) -> None:
+    global _API_JAVA
     config.addinivalue_line("markers", "sin_sistema: no necesita docker")
+    _API_JAVA = bool(config.getoption("--api-java", default=False))
 
 
 def leer_env(ruta: Path) -> dict[str, str]:
@@ -72,10 +101,8 @@ def leer_env(ruta: Path) -> dict[str, str]:
 def compose(*args: str, entrada: str | None = None, timeout: float = 300,
             env: Path | None = None) -> subprocess.CompletedProcess:
     assert RAIZ_REPO is not None
-    cmd = ["docker", "compose", "-f", str(RAIZ_REPO / "infra" / "docker-compose.yml")]
-    fotos = RAIZ_REPO / "infra" / "docker-compose.fotos.yml"
-    if fotos.is_file():
-        cmd += ["-f", str(fotos)]
+    # Con --api-java, además el override de CONTRATO-API-JAVA §5.
+    cmd = ["docker", "compose"] + _arnes().archivos_compose(RAIZ_REPO, _API_JAVA)
     env = env or RAIZ_REPO / "infra" / ".env"
     if env.is_file():
         cmd += ["--env-file", str(env)]
@@ -116,7 +143,10 @@ class Resp:
 
 
 def desde_api(peticiones: list[dict]) -> list[Resp]:
-    """Cada petición: {metodo, url | ruta (del motor), crudo(bytes)?, cabeceras?}."""
+    """Cada petición: {metodo, url | ruta (del motor), crudo(bytes)?, cabeceras?}. Sale del
+    contenedor de pruebas de la red interna (el nombre se conserva por las pruebas que lo
+    importan; CONTRATO-API-JAVA v1.9 §4.2)."""
+    global _PRUEBAS
     ps = []
     for p in peticiones:
         q = dict(p)
@@ -125,8 +155,14 @@ def desde_api(peticiones: list[dict]) -> list[Resp]:
         if isinstance(q.get("crudo"), (bytes, bytearray)):
             q["crudo"] = base64.b64encode(q["crudo"]).decode("ascii")
         ps.append(q)
-    r = compose("exec", "-T", "api", "python", "-c", _TRABAJADOR, entrada=json.dumps(ps), timeout=900)
-    assert r.returncode == 0, f"no se pudo pedir desde api:\n{r.stderr[-2000:]}"
+    if _PRUEBAS is None:
+        base = ["docker", "compose"] + _arnes().archivos_compose(RAIZ_REPO, _API_JAVA)
+        env = RAIZ_REPO / "infra" / ".env"
+        if env.is_file():
+            base += ["--env-file", str(env)]
+        _PRUEBAS = _arnes().ContenedorPruebas(base, RAIZ_REPO)
+    r = _PRUEBAS.python(_TRABAJADOR, entrada=json.dumps(ps), timeout=900)
+    assert r.returncode == 0, f"no se pudo pedir desde la red interna:\n{r.stderr[-2000:]}"
     return [Resp(d) for d in json.loads(r.stdout)]
 
 
