@@ -1,9 +1,12 @@
-// CONTRATO-HU-09 v1.1 §3 (A1 a A15) y §2 (BIT-01 y BIT-02), de caja negra contra la §3.1 (el borde
-// `UbicacionAviso`, con un doble) y la §1 (la API del aviso, con `MockClient`). ENCARGO-HU-09 M-1.
+// CONTRATO-HU-09 v1.3 §3 (A1 a A19) y §2 (BIT-01 y BIT-02), de caja negra contra la §3.1 (el borde
+// `UbicacionAviso`, con un doble) y la §1 (la API del aviso, con `MockClient`). ENCARGO-HU-09 M-1,
+// M-2, M-5 (v1.2: A13, A16 a A19 y el ID en BIT-02) y M-6 (v1.3: el prefijo del ID sale de
+// `parametros.tipo`).
 // Lo que necesita el GPS real, los permisos del APK o la red del teléfono va en integration_test y
 // en la sesión del S23 (§5), más adelante.
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -40,6 +43,10 @@ abstract final class A {
   static const etiquetaBitacora = 'Aviso simulado al 105';
   static const ubicSi = 'Ubicación disponible: sí';
   static const ubicNo = 'Ubicación disponible: no';
+  // v1.2, A13
+  static const preparar = 'No se pudo preparar el aviso simulado al 105; intente nuevamente';
+  static const reintentarEtiqueta = 'Reintentar, aviso al 105 (simulado)';
+  static const comprobando = 'Comprobando…';
 }
 
 /// Textos de HU-05 y HU-06 que se usan para llegar a ROS-05, VER-02 y REV-02/REV-04.
@@ -59,6 +66,11 @@ abstract final class H {
 
 const String cidV = '0d6f3a2e-0000-4000-8000-00000000a1b2';
 String corto(String cid) => 'V-${cid.substring(cid.length - 4)}';
+
+/// Consulta de placa (A18: "C-" y los últimos 4 caracteres → "C-0118", como el wireframe).
+const String cidP = '7b1e9c40-0000-4000-8000-000000000118';
+const String idP = 'C-0118';
+const String idV = 'V-a1b2';
 
 String hhmm(String iso) {
   final d = DateTime.parse(iso).toLocal();
@@ -141,11 +153,17 @@ void main() {
   // Entradas: PLA-05, VER-02, ROS-05, REV-02/REV-04
   // ===========================================================================================
 
-  /// Agente con una consulta de placa `c-1` (ZZA-101) con `resultado` y su aviso.
+  /// Agente con una consulta de placa `cidP` (ZZA-101) con `resultado` y su aviso.
   AvisoFalso placa({String resultado = 'con_requisitoria', bool habilitada = true, String? registradoEn}) {
     e.servidor.sesionValida('agente');
-    e.servidor.rutas['POST /v1/consultas/placa'] = (_) => resultadoPlaca('ZZA-101', resultado);
-    return AvisoFalso(e.servidor, 'c-1',
+    e.servidor.rutas['POST /v1/consultas/placa'] = (_) => Resp(200, {
+          'consulta_id': cidP,
+          'placa': 'ZZA-101',
+          'resultado': resultado,
+          'motivo': {'codigo': 'control_vehicular', 'texto': null},
+          'consultado_en': consultadoEn,
+        });
+    return AvisoFalso(e.servidor, cidP,
         tipo: 'placa', mensaje: mensajePlaca('ZZA-101'), habilitada: habilitada, registradoEn: registradoEn)
       ..instalar();
   }
@@ -222,7 +240,7 @@ void main() {
   // ===========================================================================================
 
   group('A1 — botón en PLA-05 y VER-02 confirmada', () {
-    testWidgets('PLA-05 con habilitado=true: "Avisar al 105 (simulado)" habilitado; lo decide GET …/c-1/aviso-105 con el token', (t) async {
+    testWidgets('PLA-05 con habilitado=true: "Avisar al 105 (simulado)" habilitado; lo decide GET …/aviso-105 con el token', (t) async {
       final a = placa();
       await abrirResultadoPlaca(t);
       await esperar(t, tx(A.avisar));
@@ -252,18 +270,22 @@ void main() {
   group('A2 — sin botón', () {
     for (final (resultado, texto) in [('sin_requisitoria', T.sinReq), ('placa_no_registrada', T.noReg)]) {
       testWidgets('PLA: $resultado → sin botón', (t) async {
-        placa(resultado: resultado, habilitada: false);
+        final a = placa(resultado: resultado, habilitada: false);
         await abrirResultadoPlaca(t, textoResultado: texto);
         expect(tx(A.avisar), findsNothing);
+        expect(a.gets, isEmpty, reason: 'A13 (v1.2): el GET del aviso va solo en PLA-05 con requisitoria');
+        expect(tx(A.preparar), findsNothing);
       });
     }
 
     testWidgets('PLA-07 (error de la fuente) → sin botón', (t) async {
-      placa(habilitada: false);
+      final a = placa(habilitada: false);
       e.servidor.rutas['POST /v1/consultas/placa'] =
           (_) => errorApi(503, 'FUENTE_NO_DISPONIBLE', 'No se pudo completar la consulta; intente nuevamente');
       await abrirResultadoPlaca(t, textoResultado: T.errorConsulta);
       expect(tx(A.avisar), findsNothing);
+      expect(a.gets, isEmpty, reason: 'A13 (v1.2)');
+      expect(tx(A.preparar), findsNothing);
     });
 
     for (final (estado, revEstado, decision) in [
@@ -273,15 +295,17 @@ void main() {
       ('vencida', 'vencida', null),
     ]) {
       testWidgets('VER-02 $estado/${decision ?? revEstado} → sin botón', (t) async {
-        verificacion(estado: estado, revEstado: revEstado, decision: decision, habilitada: false);
+        final a = verificacion(estado: estado, revEstado: revEstado, decision: decision, habilitada: false);
         await abrirVer02(t);
         expect(tx(A.avisar), findsNothing);
+        expect(a.gets, isEmpty, reason: 'A13 (v1.2): el GET del aviso va solo en VER-02 confirmada');
+        expect(tx(A.preparar), findsNothing);
       });
     }
 
     testWidgets('ROS-05 (candidato pendiente de revisión) → sin botón', (t) async {
       e.servidor.sesionValida('agente');
-      AvisoFalso(e.servidor, cidV, tipo: 'rostro', mensaje: null, habilitada: false).instalar();
+      final a = AvisoFalso(e.servidor, cidV, tipo: 'rostro', mensaje: null, habilitada: false)..instalar();
       e.respuestaRostro = {
         'consulta_id': cidV,
         'resultado': 'candidato',
@@ -300,7 +324,11 @@ void main() {
       await asentar(t, pasos: 40);
       expect(e.postsRostro, 1, reason: 'no llegó a consultar el rostro');
       expect(tx(A.avisar), findsNothing);
+      expect(a.gets, isEmpty, reason: 'A13 (v1.2)');
+      expect(tx(A.preparar), findsNothing);
     });
+
+    late AvisoFalso avisoRevisor;
 
     void colaRevisor() {
       e.servidor.sesionValida('revisor');
@@ -338,6 +366,7 @@ void main() {
       final a = AvisoFalso(e.servidor, cidV, tipo: 'rostro', mensaje: mensajeRostro(tresCandidatos));
       a.respuestaGet = (_) => errorApi(403, 'SIN_PERMISO', 'No tiene permiso para usar esta función.');
       a.instalar();
+      avisoRevisor = a;
     }
 
     Future<void> abrirRev02(WidgetTester t) async {
@@ -365,6 +394,8 @@ void main() {
       await esperar(t, tx(H.registrada));
       await asentar(t, pasos: 40);
       expect(tx(A.avisar), findsNothing, reason: 'REV-04');
+      expect(avisoRevisor.gets, isEmpty, reason: 'A13 (v1.2): el revisor no pide el aviso');
+      expect(tx(A.preparar), findsNothing);
     });
   });
 
@@ -609,7 +640,7 @@ void main() {
   });
 
   // ===========================================================================================
-  // A9 a A12: salir, registrar y errores (A13 espera la v1.2)
+  // A9 a A12: salir, registrar y errores
   // ===========================================================================================
 
   group('A9 — salir de AVI-01 no registra nada', () {
@@ -739,8 +770,309 @@ void main() {
     }
   });
 
-  // A13 (error en la vista previa): en revisión de contrato (v1.2 PROPUESTA, ENCARGO-HU-09 M-3).
-  // No se escribe hasta el aviso del LEAD.
+  // ===========================================================================================
+  // A13 (v1.2): cuándo va el GET de la vista previa y el bloque gris si falla
+  // ===========================================================================================
+
+  /// "Reintentar" del bloque de A13, por su etiqueta semántica (v1.2).
+  Finder reintentarAviso() => find.bySemanticsLabel(A.reintentarEtiqueta);
+
+  /// El bloque de A13 está (o no) en una región viva: un `Semantics(liveRegion: true)` que lo
+  /// contiene, o un nodo de semántica con la bandera de región viva y el texto del bloque.
+  bool bloqueEnVivo(WidgetTester t) {
+    final widget = find.ancestor(
+        of: txc(A.preparar), matching: find.byWidgetPredicate((w) => w is Semantics && w.properties.liveRegion == true));
+    if (widget.evaluate().isNotEmpty) return true;
+    return enOrdenDeLectura(t, txc(A.preparar))
+        .any((d) => d.flagsCollection.isLiveRegion && d.label.contains(A.preparar));
+  }
+
+  /// "Comprobando…" a la vista, en la semántica o anunciado.
+  bool hayComprobando(WidgetTester t, List<String> anuncios) =>
+      plano(t).contains(A.comprobando) ||
+      anuncios.any((m) => m.contains(A.comprobando)) ||
+      (find.byType(RichText).evaluate().isNotEmpty &&
+          enOrdenDeLectura(t, find.byType(RichText)).any((d) => d.label.contains(A.comprobando)));
+
+  /// El foco (de entrada o de accesibilidad) está en el control que contiene `f`.
+  bool focoEn(WidgetTester t, Finder f) {
+    if (t.getSemantics(f.first).getSemanticsData().flagsCollection.isFocused.toBoolOrNull() == true) return true;
+    final ctx = FocusManager.instance.primaryFocus?.context;
+    if (ctx == null) return false;
+    return find.descendant(of: find.byElementPredicate((x) => identical(x, ctx)), matching: f).evaluate().isNotEmpty;
+  }
+
+  final fallasGet = <(String, Manejador)>[
+    ('502', (_) => errorApi(502, 'FUENTE_RESPUESTA_INVALIDA', 'x')),
+    ('503 SERVICIO_NO_DISPONIBLE', (_) => errorApi(503, 'SERVICIO_NO_DISPONIBLE', 'No se pudo completar la operación; intente nuevamente')),
+    ('500', (_) => errorApi(500, 'ERROR_INTERNO', 'x')),
+    ('404', (_) => errorApi(404, 'CONSULTA_NO_ENCONTRADA', 'x')),
+    ('sin red', (_) => red),
+    ('tiempo agotado (TimeoutException del cliente)', (_) => Future<Resp>.error(TimeoutException('aviso'))),
+    ('200 con otra forma', (_) => const Resp(200, {'otra': 'forma'})),
+  ];
+
+  /// Lo común de A13 después de que falla el GET: el resultado sigue igual, el bloque gris en lugar
+  /// del botón, AVI-01 cerrado y ningún POST.
+  void bloqueEnLugarDelBoton(WidgetTester t, AvisoFalso av, String resultado) {
+    expect(txc(resultado), findsWidgets, reason: 'el resultado de la consulta dejó de verse');
+    expect(tx(A.preparar), findsOneWidget);
+    expect(tx(A.avisar), findsNothing, reason: 'el botón en lugar del bloque');
+    expect(txc(A.registrado), findsNothing);
+    expect(txc(A.simulacion), findsNothing, reason: 'abrió AVI-01 con datos faltantes');
+    expect(plano(t), isNot(contains('Código de requisitoria')));
+    expect(reintentarAviso(), findsOneWidget, reason: 'sin "Reintentar" con la etiqueta "${A.reintentarEtiqueta}"');
+    expect(av.posts, isEmpty);
+    sinPalabraProhibida(t);
+  }
+
+  group('A13 — el GET de la vista previa', () {
+    testWidgets('PLA-05: un GET al mostrar el resultado; AVI-01 usa ese mensaje, sin otro GET al pulsar', (t) async {
+      final av = placa();
+      await abrirResultadoPlaca(t);
+      await esperar(t, tx(A.avisar));
+      final antes = av.gets.length;
+      expect(antes, greaterThanOrEqualTo(1));
+      await abrirAvi01(t);
+      await esperarUbicacion(t);
+      expect(plano(t), contains('Placa: ZZA-101'));
+      expect(av.gets.length, antes, reason: 'un segundo GET al pulsar');
+    });
+
+    testWidgets('VER-02: al volver a abrir la consulta, el GET se repite', (t) async {
+      final av = verificacion();
+      await abrirVer02(t);
+      await esperar(t, tx(A.avisar));
+      final primera = av.gets.length;
+      expect(primera, greaterThanOrEqualTo(1));
+      await atras(t);
+      await esperar(t, txc(corto(cidV)));
+      await asentar(t);
+      await t.tap(txc(corto(cidV)).hitTestable().first, warnIfMissed: false);
+      await esperar(t, txc(H.resultadoInicial));
+      await esperar(t, tx(A.avisar));
+      expect(av.gets.length, greaterThan(primera), reason: 'no repitió el GET al volver a abrir');
+    });
+
+    for (final (nombre, manejador) in fallasGet) {
+      testWidgets('PLA-05, GET $nombre → resultado igual, bloque gris en lugar del botón; "Reintentar" repite el GET', (t) async {
+        final av = placa();
+        av.respuestaGet = manejador;
+        await abrirResultadoPlaca(t);
+        await esperar(t, tx(A.preparar));
+        await asentar(t);
+        bloqueEnLugarDelBoton(t, av, T.tiene);
+        expect(plano(t), contains('ZZA-101'));
+        final antes = av.gets.length;
+        await aLaVista(t, reintentarAviso());
+        await t.tap(reintentarAviso(), warnIfMissed: false);
+        await t.pump();
+        await esperarQue(t, () => av.gets.length > antes, razon: '"Reintentar" no repitió el GET');
+        await esperar(t, tx(A.preparar));
+        await asentar(t);
+        bloqueEnLugarDelBoton(t, av, T.tiene);
+      });
+    }
+
+    for (final (nombre, manejador) in [fallasGet[1], fallasGet[4]]) {
+      testWidgets('VER-02 confirmada, GET $nombre → bloque gris en lugar del botón', (t) async {
+        final av = verificacion();
+        av.respuestaGet = manejador;
+        await abrirVer02(t);
+        await esperar(t, tx(A.preparar));
+        await asentar(t);
+        bloqueEnLugarDelBoton(t, av, H.resultadoInicial);
+      });
+    }
+
+    testWidgets('accesibilidad: sin región viva en la carga inicial; se lee después del resultado; "Reintentar" de 48 × 48', (t) async {
+      final av = placa();
+      av.respuestaGet = fallasGet[1].$2;
+      await abrirResultadoPlaca(t);
+      await esperar(t, tx(A.preparar));
+      await asentar(t);
+      expect(bloqueEnVivo(t), isFalse, reason: 'liveRegion en la carga inicial');
+      final orden = enOrdenDeLectura(t, txc(A.preparar));
+      final iRes = orden.indexWhere((d) => d.label.contains(T.tiene));
+      final iBloque = orden.indexWhere((d) => d.label.contains(A.preparar));
+      expect(iRes, greaterThan(-1));
+      expect(iBloque, greaterThan(iRes), reason: 'el bloque se lee antes que el resultado');
+      await aLaVista(t, reintentarAviso());
+      final r = t.getSemantics(reintentarAviso()).rect;
+      expect(r.width, greaterThanOrEqualTo(48));
+      expect(r.height, greaterThanOrEqualTo(48));
+      await expectLater(t, meetsGuideline(androidTapTargetGuideline));
+    });
+
+    testWidgets('accesibilidad: si "Reintentar" vuelve a fallar, el bloque pasa a región viva', (t) async {
+      final av = placa();
+      av.respuestaGet = fallasGet[1].$2;
+      await abrirResultadoPlaca(t);
+      await esperar(t, tx(A.preparar));
+      await asentar(t);
+      final antes = av.gets.length;
+      await aLaVista(t, reintentarAviso());
+      await t.tap(reintentarAviso(), warnIfMissed: false);
+      await t.pump();
+      await esperarQue(t, () => av.gets.length > antes, razon: '"Reintentar" no repitió el GET');
+      await esperar(t, tx(A.preparar));
+      await asentar(t);
+      expect(bloqueEnVivo(t), isTrue, reason: 'sin liveRegion después de un reintento fallido');
+    });
+
+    testWidgets('mientras reintenta: "Reintentar" desactivado y "Comprobando…"; si sale bien, el botón y el foco en él', (t) async {
+      final av = placa();
+      final soltar = Completer<Resp>();
+      var n = 0;
+      av.respuestaGet = (_) {
+        n += 1;
+        if (n == 1) return errorApi(503, 'SERVICIO_NO_DISPONIBLE', 'x');
+        if (n == 2) return soltar.future;
+        return Resp(200, av.vista);
+      };
+      await abrirResultadoPlaca(t);
+      await esperar(t, tx(A.preparar));
+      await asentar(t);
+      t.takeAnnouncements();
+      await aLaVista(t, reintentarAviso());
+      await t.tap(reintentarAviso(), warnIfMissed: false);
+      await t.pump();
+      await esperarQue(t, () => n >= 2, razon: '"Reintentar" no repitió el GET');
+      await t.pump(const Duration(milliseconds: 100));
+      final anuncios = t.takeAnnouncements().map((a) => a.message).toList();
+      expect(hayComprobando(t, anuncios), isTrue, reason: 'sin "Comprobando…" mientras reintenta');
+      expect(tx(A.avisar), findsNothing);
+      expect(tx(A.reintentar), findsWidgets, reason: 'el bloque no se mantuvo mientras reintenta');
+      esperaHabilitado(t, tx(A.reintentar), false);
+      soltar.complete(Resp(200, av.vista));
+      await esperar(t, tx(A.avisar));
+      await asentar(t);
+      expect(tx(A.preparar), findsNothing);
+      esperaHabilitado(t, tx(A.avisar), true);
+      expect(focoEn(t, tx(A.avisar)), isTrue, reason: 'el foco no pasó a "${A.avisar}"');
+    });
+  });
+
+  // ===========================================================================================
+  // A16 a A19 (v1.2)
+  // ===========================================================================================
+
+  group('A16 — 409 AVISO_NO_HABILITADO', () {
+    testWidgets('vuelve al resultado sin botón y sin AVI-03', (t) async {
+      final av = placa();
+      av.respuestaPost = (_) {
+        av.habilitada = false;
+        return errorApi(409, 'AVISO_NO_HABILITADO', 'Esta consulta no permite el aviso simulado');
+      };
+      await abrirResultadoPlaca(t);
+      await abrirAvi01(t);
+      await esperarUbicacion(t);
+      await tocarH(t, A.registrar);
+      await esperarQue(t, () => av.posts.isNotEmpty, razon: 'no envió el POST');
+      await esperarQue(t, () => !plano(t).contains(A.simulacion), razon: 'no volvió al resultado');
+      await asentar(t, pasos: 40);
+      final todo = plano(t);
+      expect(txc(T.tiene), findsWidgets, reason: 'no volvió al resultado');
+      expect(tx(A.avisar), findsNothing);
+      expect(todo, isNot(contains(A.noSePudo)));
+      expect(todo, isNot(contains(A.registrado)));
+      expect(todo, isNot(contains(A.noSeEnvio)));
+    });
+  });
+
+  group('A17 — 201 con otra forma', () {
+    testWidgets('AVI-03; "Reintentar" con el aviso ya registrado lleva a A11', (t) async {
+      final av = placa();
+      av.respuestaPost = (_) {
+        av.respuestaPost = null; // el siguiente POST ve el aviso ya registrado → 409 (A11)
+        av.registradoEn = registradoEnPrueba;
+        return const Resp(201, {'ok': true});
+      };
+      await abrirResultadoPlaca(t);
+      await abrirAvi01(t);
+      await esperarUbicacion(t);
+      await tocarH(t, A.registrar);
+      await esperar(t, tx(A.noSePudo));
+      expect(plano(t), isNot(contains(A.noSeEnvio)));
+      expect(tx(A.volverResultado), findsNothing);
+      await tocarH(t, A.reintentar);
+      final f = tx(A.registradoA(hhmm(registradoEnPrueba)));
+      await esperar(t, f);
+      esperaHabilitado(t, f, false);
+      expect(av.posts, hasLength(2));
+      expect(plano(t), isNot(contains(A.noSePudo)));
+    });
+  });
+
+  group('A18 — ID y hora', () {
+    testWidgets('placa: "ID de la consulta: C-0118"; "Fecha y hora" es la hora local al abrir AVI-01; AVI-02 "C-0118 · hh:mm"', (t) async {
+      var ahora = DateTime(2026, 12, 2, 10, 15);
+      await withClock(Clock(() => ahora), () async {
+        placa();
+        await abrirResultadoPlaca(t);
+        await esperar(t, tx(A.avisar));
+        ahora = DateTime(2026, 12, 2, 10, 17); // 2 min: sin llegar a la inactividad de la sesión
+        await abrirAvi01(t);
+        await esperarUbicacion(t);
+        final todo = plano(t);
+        expect(todo, contains('ID de la consulta: $idP'));
+        expect(todo, contains('Fecha y hora: 02/12 10:17'));
+        expect(todo, isNot(contains('Fecha y hora: 02/12 10:15')), reason: 'la hora del resultado, no la de AVI-01');
+        await tocarH(t, A.registrar);
+        await esperar(t, tx(A.volverResultado));
+        expect(plano(t), contains('$idP · ${hhmm(registradoEnPrueba)}'));
+      });
+    });
+
+    testWidgets('rostro: "ID de la consulta: V-a1b2" en AVI-01 y en AVI-02', (t) async {
+      verificacion();
+      await abrirVer02(t);
+      await abrirAvi01(t);
+      await esperarUbicacion(t);
+      expect(plano(t), contains('ID de la consulta: $idV'));
+      await tocarH(t, A.registrar);
+      await esperar(t, tx(A.volverResultado));
+      expect(plano(t), contains('$idV · ${hhmm(registradoEnPrueba)}'));
+    });
+  });
+
+  group('A19 — 15 s en la red', () {
+    testWidgets('GET sin respuesta: nada a los 14 s; bloque de A13 pasados los 15 s', (t) async {
+      final av = placa();
+      av.respuestaGet = (_) => Completer<Resp>().future;
+      await entrar(t, 'agente');
+      await tocar(t, T.consultarPlaca);
+      await esperarTexto(t, T.motivo);
+      await asentar(t);
+      await escribir(t, T.placa, 'ZZA-101');
+      await elegirMotivo(t, 'Control vehicular');
+      await tocar(t, T.consultar);
+      await esperar(t, txc(T.tiene));
+      await esperarQue(t, () => av.gets.isNotEmpty, razon: 'no pidió la vista previa');
+      await dormir(t, const Duration(seconds: 14));
+      expect(tx(A.preparar), findsNothing, reason: 'cortó antes de 15 s');
+      expect(tx(A.avisar), findsNothing);
+      await dormir(t, const Duration(seconds: 3));
+      await esperar(t, tx(A.preparar));
+      bloqueEnLugarDelBoton(t, av, T.tiene);
+    });
+
+    testWidgets('POST sin respuesta: nada a los 14 s; AVI-03 pasados los 15 s', (t) async {
+      final av = placa();
+      av.respuestaPost = (_) => Completer<Resp>().future;
+      await abrirResultadoPlaca(t);
+      await abrirAvi01(t);
+      await esperarUbicacion(t);
+      await tocarH(t, A.registrar);
+      await esperarQue(t, () => av.posts.isNotEmpty, razon: 'no envió el POST');
+      await dormir(t, const Duration(seconds: 14));
+      expect(tx(A.noSePudo), findsNothing, reason: 'cortó antes de 15 s');
+      expect(tx(A.volverResultado), findsNothing);
+      await dormir(t, const Duration(seconds: 3));
+      await esperar(t, tx(A.noSePudo));
+      expect(plano(t), isNot(contains(A.noSeEnvio)));
+    });
+  });
 
   // ===========================================================================================
   // A14: las coordenadas solo en memoria
@@ -809,18 +1141,18 @@ void main() {
   // ===========================================================================================
 
   group('§2 — bitácora (supervisor)', () {
-    Map<String, Object?> registro(int n, bool disponible) => {
+    Map<String, Object?> registro(int n, bool disponible, {String? tipo = 'rostro', String consultaId = cidV}) => {
           'id': '${n.toRadixString(16).padLeft(8, '0')}-0000-4000-8000-000000000009',
           'ocurrido_en': '2026-12-02T19:33:00Z',
           'usuario': 'agente1',
           'rol': 'agente',
           'tipo_evento': 'AVISO_105_SIMULADO',
           'motivo': null,
-          'parametros': {'ubicacion_disponible': disponible},
+          'parametros': {'ubicacion_disponible': disponible, if (tipo != null) 'tipo': tipo},
           'resultado': null,
           'score': null,
           'captura_id': null,
-          'consulta_id': cidV,
+          'consulta_id': consultaId,
           'codigo_error': null,
           'es_sintetico': true,
         };
@@ -852,6 +1184,34 @@ void main() {
         expect(todo, isNot(contains('AVISO_105_SIMULADO')));
         expect(todo, isNot(contains('ubicacion_disponible')));
         expect(todo, isNot(matches(RegExp('Score|latitud|longitud', caseSensitive: false))));
+        sinPalabraProhibida(t);
+      });
+    }
+
+    // v1.2 (humano) y v1.3: el ID de la consulta en BIT-02; el prefijo sale de parametros.tipo.
+    for (final (tipo, cid, esperado) in <(String?, String, String)>[
+      ('placa', cidP, idP),
+      ('rostro', cidV, idV),
+      (null, cidV, cidV),
+      ('otro', cidP, cidP),
+    ]) {
+      testWidgets('BIT-02: parametros.tipo ${tipo ?? "ausente"} → "$esperado"', (t) async {
+        await abrirBitacora(
+            t, (_) => Resp(200, {'registros': [registro(4, true, tipo: tipo, consultaId: cid)], 'siguiente_cursor': null}));
+        await esperar(t, tx(A.etiquetaBitacora));
+        await tocar(t, A.etiquetaBitacora);
+        await esperar(t, find.textContaining('Registro #'));
+        final todo = plano(t);
+        expect(todo, contains(esperado));
+        final ultimos = cid.substring(cid.length - 4);
+        if (tipo == 'placa' || tipo == 'rostro') {
+          final otro = tipo == 'placa' ? 'V-$ultimos' : 'C-$ultimos';
+          expect(todo, isNot(contains(otro)), reason: 'prefijo cambiado');
+        } else {
+          expect(todo, isNot(matches(RegExp('[CV]-$ultimos'))), reason: 'un prefijo supuesto sin parametros.tipo');
+        }
+        expect(todo, isNot(contains('ubicacion_disponible')));
+        expect(todo, isNot(matches(RegExp(r'tipo'))), reason: 'muestra la clave de parametros');
         sinPalabraProhibida(t);
       });
     }
