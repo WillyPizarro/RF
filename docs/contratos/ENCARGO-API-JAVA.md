@@ -102,3 +102,25 @@ El PRD deja el mínimo del VPS (2 vCPU y 4 GB) como **no verificado con la JVM**
 - **DEV-B:** empiezas **ya** rostro y revisión (HU-05 y HU-06; incluye `GET /v1/consultas` y `/v1/consultas/{id}`), con el contrato §3.2 a §3.4, §1.12 y §1.13 y N2/N3/N6/N9 en mente. **Base de referencia: `hu-05` `89c7808`.** Su `services/api/` sin `tests/` es idéntico al de tu rama (`e0cc4f3`), así que lees la copia de `api-java`. Mismas reglas: compose propio aislado, nunca el del proyecto; **el viernes 4-dic, durante la sesión, sin contenedores ni Maven** hasta mi aviso.
 - **Después del veredicto de HU-05/06:** te mando una M-n con el diff de `services/api/` (sin `tests/`) entre `89c7808` y el commit con veredicto. Lo portas. Si está vacío, no hay nada que portar.
 - **Plan:** la ENTREGA DEV-B puede adelantarse del ~17-dic. Me avisas por cada bloque con `ESTADO DEV-B`.
+
+### M-6 (2026-12-02): TESTER, arnés adaptado DESDE YA (CONTRATO-API-JAVA v1.8, adelanto aprobado por el humano vía PM)
+
+**Reemplaza:** en la M-1, "el arnés empieza con una M-n mía, después del rebase"; en "Qué entrega cada uno" (TESTER), "después de la entrega del bloque HU-05/06 y del rebase"; en el Plan, la fila del 7 al 10-dic para el arnés. **El LEAD ahora es herdr `w5:pA`, nombre `lead`** (confírmalo con `herdr agent list`).
+
+**TESTER, alcance de esta M-6: solo el arnés (contrato §4.2).** La fotografía V/R y las N1 a N9 van en otra M-n.
+
+1. **Dónde:** worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-java`, rama `api-java`. Lo compartes con DEV-B: `git add` de archivos explícitos y `git commit -- <rutas>` solo de `services/api/tests/` e `informes/TESTER-API-JAVA.md`, prefijo `[TESTER]`, sin `Co-Authored-By`. No hay push.
+2. **Base del gate:** `services/api/tests/` es idéntico en `e0cc4f3` y en `hu-05` `89c7808`. El "arnés de hoy" es ese, y anotas su commit en el informe.
+3. **Qué haces (contrato §4.2, puntos 1 a 7 de la evaluación §2.1):**
+   - Nada del arnés corre `python` dentro del contenedor `api`. Los pedidos desde la red interna salen de un **contenedor de pruebas propio en la red `interna`**, con su definición en `services/api/tests/`. El entorno se lee con `docker inspect`. La marca del JPEG se busca en una copia del sistema de archivos (`docker export` o `docker cp`).
+   - HU-01 (`cargar_usuarios`) y HU-07 (`alembic upgrade head`) usan contra Java los comandos `migrar` y `cargar-usuarios` (§3.6), y contra Python los de hoy.
+   - `--api-java` agrega `-f services/api-java/docker-compose.java.yml`. Sin esa opción, todo corre contra Python como hoy.
+   - **Ninguna aserción se quita ni se afloja.** El veredicto lo comprueba con `git diff` de las pruebas. En el informe va la lista de cambios por archivo: solo mecanismo, nunca lo que se compara.
+   - Del lado de Java te guías por el contrato. **No lees `services/api-java/` ni `informes/DEV-B-*`**: del *override* solo usas su ruta.
+4. **Contenedores y máquina (condiciones del humano):**
+   - **Hasta mi turno no corres nada que levante, recree o toque el compose del proyecto.** El nombre de proyecto `movil-buscador` es fijo, así que cualquier `--integracion` desde `-java` pega en el compose de `-hu05`, que tiene la galería de 20 y la evidencia de H10. Eso incluye `docker compose up/run/exec/down` y los volúmenes. Sí puedes: escribir código, `pytest --collect-only` y pytest **sin** `--integracion`, con el venv `C:\Willy\Trabajo\MININTER\venv-pruebas`. Tampoco construyes imágenes ni levantas contenedores propios antes de mi turno.
+   - En `-java` no hay `infra/.env`. No lo crees ni lo copies: lo resuelvo yo en la M-n del turno.
+   - **Jueves 3-dic:** no le pides nada a DEV-A, que revisa el guion con el humano.
+   - **Viernes 4-dic:** tu prioridad es la sesión del bloque (`ENCARGO-HU-05.md`). Durante la sesión el arnés queda en pausa, sin contenedores ni Maven.
+5. **Gate (contrato §4.2):** se corre con un turno del compose que te doy en una M-n, **después de la sesión del viernes 4-dic**, coordinado con la suite de HU-05/06. Se hacen dos corridas contra Python, en segundo plano: el arnés de hoy y el adaptado, que tienen que dar las mismas pruebas, los mismos verdes y las mismas omitidas (contrato: 204; si hoy da otro número, me lo informas). Después del rebase sobre `main` se repite el gate (contrato §9, v1.8).
+6. **Aviso:** cuando el arnés esté listo para el gate, sin correrlo, me mandas `herdr agent prompt lead "ESTADO TESTER: arnés API-JAVA listo para gate <commit>, informes/TESTER-API-JAVA.md"`. Las dudas me las mandas a mí: no se completan solas ni van a DEV-B.
