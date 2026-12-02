@@ -42,8 +42,17 @@ public class ValvulaErrores extends ErrorReportValve {
                 }
                 estado = 404;
             }
-            int conocido = Respuestas.estadoConocido(estado);
-            byte[] cuerpo = Respuestas.json(Respuestas.cuerpoPorEstado(conocido, idTraza));
+            int conocido;
+            byte[] cuerpo;
+            if (estado == 400) {
+                // V24: pedido HTTP mal formado (linea de pedido o cabeceras). El mismo 400 que uvicorn,
+                // con el cuerpo del contrato (ADR-0021 punto 6).
+                conocido = 400;
+                cuerpo = Respuestas.json(Respuestas.cuerpoPorEstado(422, idTraza)); // SOLICITUD_INVALIDA
+            } else {
+                conocido = Respuestas.estadoConocido(estado);
+                cuerpo = Respuestas.json(Respuestas.cuerpoPorEstado(conocido, idTraza));
+            }
             response.setStatus(conocido);
             response.setHeader(Respuestas.CABECERA_TRAZA, idTraza);
             response.setHeader("Cache-Control", "no-store");

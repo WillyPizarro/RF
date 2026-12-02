@@ -1,6 +1,6 @@
 # DEV-B — API en Java 21 + Spring Boot 4.1.x (avance)
 
-Contrato: `docs/contratos/CONTRATO-API-JAVA.md` v1.4 (api-java 319b305). Encargo: `ENCARGO-API-JAVA.md` (M-2 c68f05a, M-3 fe4950d).
+Contrato: `docs/contratos/CONTRATO-API-JAVA.md` v1.5 (api-java 13d2aea). Encargo: `ENCARGO-API-JAVA.md` (M-2 c68f05a, M-3 fe4950d).
 Rama `api-java`, solo `services/api-java/` y este informe. Sin push.
 
 ## Bloque 1 (M-2): base, Flyway V1 a V4 y sesión
@@ -187,7 +187,11 @@ Antes de este bloque había 12 diferencias de 44. Las corregí:
 
 Ahora van **42 de 44 iguales**. Las dos diferencias que quedan (`GET /v1/revisiones/x/referencia/1` y `GET /v1/consultas/placa`, que en Python dan 401) son rutas de HU-05/06 que todavía no existen en Java y llegan con la M-5. `Rutas.completa` ya prefiere, como Starlette, una ruta que coincide en camino y método antes que el 405 de una coincidencia parcial anterior.
 
-Queda una diferencia fuera de la app: un pedido HTTP mal formado (p. ej. `Content-Length: abc`) lo responde uvicorn con un 400 en texto plano y Tomcat con el 500 JSON del contrato. En ninguno de los dos casos el pedido llega a la API.
+**V24 (contrato v1.5): pedido HTTP mal formado.** `diferencial/mal_formado.sh` lo prueba por TCP. Con `Content-Length: abc`, con una cabecera sin `:` o con dos `Content-Length` distintos, uvicorn da 400 en texto plano. Java da ahora el mismo 400, con `SOLICITUD_INVALIDA`, `X-Id-Traza` y `no-store`. Antes daba 500. Lo resuelve `ValvulaErrores`: un 400 de Tomcat sobre un camino que existe queda en 400.
+
+**Un caso para escalar:** `GET /v1/salud HTTP/9.9`. uvicorn (h11) lo sirve como un pedido normal (503 de salud en el entorno aislado). Tomcat lo rechaza con 505 antes de la app, y la válvula lo deja en 500 `ERROR_INTERNO`. No lo forcé, como pidió el LEAD.
+
+**Orden del `Allow` en `/openapi.json`:** Starlette arma el `Allow` desde un `set`, así que con la aleatorización del hash de Python sale `GET, HEAD` o `HEAD, GET` según el proceso. Java siempre da `GET, HEAD`. Por eso el diferencial a veces da 40/44 y no 42/44 (V16 no fija el orden).
 
 Los humos de los bloques 1 y 2 se repitieron sin regresiones.
 
