@@ -100,3 +100,12 @@ Endpoint de DEV-B en Java (20 al 23-dic, después del merge de `api-java`) → r
 4. El ✕ a la izquierda y el contraste los revisa el UX con las capturas, no hace falta prueba.
 
 **Calendario:** el de la regla 4. **Viernes 4-dic: pausa total.**
+
+### M-6 (2026-12-02): el ID de BIT-02 → CONTRATO-HU-09 v1.3 (opción a)
+
+**Reemplaza:** en la M-5, "el ID en BIT-02" se arma así.
+
+- El evento `AVISO_105_SIMULADO` lleva `parametros.tipo` (`placa` o `rostro`), y BIT-02 arma `C-…` o `V-…` con él. Si falta o trae otro valor, muestra el `consulta_id` completo, sin prefijo (§2, v1.3).
+- **DEV-A:** BIT-02 con esa regla, y `openapi.json` si el esquema de `parametros` de la bitácora lo describe.
+- **TESTER:** en BIT-02 pruebas los tres casos (`placa`, `rostro`, sin `tipo`). En la etapa de la API (contra Java), sumas que el evento traiga `tipo`.
+- **DEV-B (más adelante, en el *endpoint*):** pone `tipo` en `parametros`. Lo anoto para su M-n.

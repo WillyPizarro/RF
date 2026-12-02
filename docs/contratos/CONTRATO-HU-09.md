@@ -1,8 +1,8 @@
 # CONTRATO — HU-09 Aviso simulado al 105
 
 **Tipo:** Feature
-**Versión:** v1.2
-**Estado:** **Aprobado** · **v1.2 aprobada (humano vía PM, 2026-12-02)**, con los agregados del humano en A13 y BIT-02 · v1.1 aprobada (humano vía PM, 2026-12-02):** la rama sale ya de `hu-05`, el borde de la ubicación (§3.1) y `flutter_test` ya · v1 (humano vía PM, 2026-12-02): P1 = no (solo la placa), P2 = A (todos los candidatos) y las decisiones 1 a 6
+**Versión:** v1.3
+**Estado:** **Aprobado** · v1.3 (2026-12-02): `parametros.tipo` en `AVISO_105_SIMULADO` para el ID de BIT-02 (LEAD, aplica lo aprobado en la v1.2; se informa al humano) · **v1.2 aprobada (humano vía PM, 2026-12-02)**, con los agregados del humano en A13 y BIT-02 · v1.1 aprobada (humano vía PM, 2026-12-02):** la rama sale ya de `hu-05`, el borde de la ubicación (§3.1) y `flutter_test` ya · v1 (humano vía PM, 2026-12-02): P1 = no (solo la placa), P2 = A (todos los candidatos) y las decisiones 1 a 6
 **Origen:** encargo PM → LEAD (2026-12-02, aprobado por el humano): "el CONTRATO de HU-09, con el endpoint en Java según el ADR-0021 y la app a cargo del DEV-A". HU-09 aprobada el 2026-11-20 y dentro del MVP (PRD, decisión del humano del 2026-11-24). ADR-0016 (supuestos de trabajo del PA #32 y del PA #34). Wireframes aprobados (`docs/ux/wireframes/HU-09-aviso-simulado-105.md`)
 **Quién:** **DEV-A**, la app (Flutter) y `contratos/api/openapi.json` · **DEV-B**, el *endpoint* en Java · **TESTER**, las pruebas de la API y de la app y la sesión en el S23 · **UX**, la revisión de AVI-00 a AVI-03, PLA-05 y VER-02
 **Rama:** `hu-09`, que sale **ya** de `hu-05` `89c7808` (v1.1, adelanto autorizado por el humano vía PM el 2-dic) y se rebasa sobre `main` cuando se mergee `hu-05`. Worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-hu09`. Ver §8 para el orden con la API en Java
@@ -92,9 +92,9 @@ Cualquier otra (sin requisitoria, placa no registrada, error, pendiente de revis
 
 ### 2. Bitácora
 
-- **Evento:** `AVISO_105_SIMULADO`, con `usuario`, `rol`, `ocurrido_en` (hora del servidor), `consulta_id` y `parametros = {"ubicacion_disponible": true|false}`. `motivo`, `resultado`, `score` y `captura_id` van en `null`. **Nunca coordenadas** (ADR-0016 punto 5).
+- **Evento:** `AVISO_105_SIMULADO`, con `usuario`, `rol`, `ocurrido_en` (hora del servidor), `consulta_id` y `parametros = {"ubicacion_disponible": true|false, "tipo": "placa"|"rostro"}` (el `tipo` es el de la consulta; v1.3). `motivo`, `resultado`, `score` y `captura_id` van en `null`. **Nunca coordenadas** (ADR-0016 punto 5).
 - **`GET /v1/bitacora`:** el filtro `tipo` acepta `AVISO_105_SIMULADO`.
-- **App, BIT-01 y BIT-02** (supervisor): etiqueta "Aviso simulado al 105" (también en el filtro por tipo). En el detalle, "Ubicación disponible: sí" o "no", sin coordenadas, y **(v1.2, humano) el ID de la consulta del aviso** (`C-…` o `V-…`, como A18) (wireframes, "Reglas de pantalla"; etiqueta provisional como las de CONTRATO-HU-07 v7).
+- **App, BIT-01 y BIT-02** (supervisor): etiqueta "Aviso simulado al 105" (también en el filtro por tipo). En el detalle, "Ubicación disponible: sí" o "no", sin coordenadas, y **(v1.2, humano) el ID de la consulta del aviso** (`C-…` o `V-…`, como A18; el prefijo sale de `parametros.tipo`, v1.3). Si `parametros.tipo` falta o no es `placa` ni `rostro`, BIT-02 muestra el `consulta_id` completo, sin prefijo: nunca un prefijo supuesto (wireframes, "Reglas de pantalla"; etiqueta provisional como las de CONTRATO-HU-07 v7).
 
 ### 3. App (DEV-A)
 
@@ -228,6 +228,7 @@ Cómo se garantiza "un solo aviso" en la base (índice, bloqueo), cómo se lee l
 
 | Versión | Fecha | Cambio | Motivo | Aprobado por |
 |---|---|---|---|---|
+| v1.3 | 2026-12-02 | §2: `parametros.tipo` (`placa` o `rostro`) en `AVISO_105_SIMULADO`. BIT-02 arma el ID con él; si falta, muestra el `consulta_id` completo | Pregunta del DEV-A: el ID `C-`/`V-` de BIT-02 que pidió el humano en la v1.2 necesita el tipo, y el evento no lo traía (el supervisor no puede abrir la consulta de otro agente). El contrato no lo decía | LEAD (consecuencia directa de la v1.2 aprobada); se informa al humano vía PM |
 | v1.2 | 2026-12-02 | A13: cuándo va el `GET` de la vista previa y qué se ve si falla (bloque gris con "Reintentar" en lugar del botón; no ERR-01). A16 a A19: 409 `AVISO_NO_HABILITADO`, 201 con otra forma, formato del ID y de la hora, tiempo máximo de 15 s | Hallazgos del DEV-A (`fe319e0`; informe `b7d6eba` §3): la v1 mandaba a ERR-01, que en la app es "No tiene permiso…" (403, HU-02), y no decía cuándo se pide la vista previa. El contrato no lo decía | Humano vía PM (2026-12-02), con estos agregados: el texto del bloque de A13, su accesibilidad (UX) y el ID en BIT-02 |
 | v1.1 | 2026-12-02 | §8: `hu-09` sale ya de `hu-05` `89c7808`; sin contenedores hasta el *endpoint*. §3.1 nueva: borde `UbicacionAviso` (nombres fijos). §5: `flutter_test` ya; `integration_test` y S23 después | El humano autorizó adelantar HU-09 (PM, 2-dic). Sin un borde con nombre, el TESTER no puede escribir A4 a A7 y A14 sin ver el código del DEV | Humano vía PM (2026-12-02) |
 | v1 | 2026-12-02 | Versión inicial | Encargo PM (2-dic) | Humano vía PM (2026-12-02): P1 no, P2 A, decisiones 1 a 6 |
