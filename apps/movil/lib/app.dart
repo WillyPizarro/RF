@@ -69,6 +69,7 @@ class _EstadoMovilBuscadorApp extends State<MovilBuscadorApp> with WidgetsBindin
       controlador: _sesion,
       lectorPlaca: widget.dependencias.lectorPlaca,
       camaraRostro: widget.dependencias.camaraRostro,
+      ubicacion: widget.dependencias.ubicacion,
       child: MaterialApp(
         title: 'Movil Buscador',
         debugShowCheckedModeBanner: false,
