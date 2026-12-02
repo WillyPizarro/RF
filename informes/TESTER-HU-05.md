@@ -429,6 +429,61 @@ La distancia pedida (28 a 30 %) se cumplió en la mayoría. Las 9 marcadas queda
 - Se agrega `--fotos A dia2 Consentidas/dia2-procesadas --tomadas A dia2 Consentidas/dia2-entrada`, y lo mismo para B, con los prefijos `_P1_` y `_P2_`. En el día 2, K1 da 0/16 y 0/20.
 - Hoy el script no separa los subgrupos (P2 con y sin lentes). Si el ARCH pide k/n propio para P2 con lentes, eso se agrega antes de correr.
 
+## Sanidad con las 2 personas (M-4 p.5, M-18, M-31 B3 con sus adendas y M-32 con su adenda), corrida el 2026-12-02 de 04:06:35 a 04:07:05 UTC
+
+**Tasas observadas en una muestra de 2 personas. No son FMR ni FNMR calibrados. Los umbrales de la demo NO ESTÁN CALIBRADOS. El alto (0,363) es la referencia de OpenCV y el bajo (0,28) es arbitrario. Fotos del S26 Ultra con la cámara nativa, procesadas en la PC (K1): no miden la app ni otros teléfonos, y no valen fuera de esta demo.**
+
+**Cómo se corrió** (`sanidad_personas.py` al día con la adenda de la M-32; autorización del LEAD tras el chequeo de identidad del día 2 sin anomalías):
+- Días 1 y 2 de P1 y de P2, con `--tomadas` de `dia1-entrada\` y `dia2-entrada\`. Los códigos de galería se pasaron por argumento (los fija la M-30).
+- `--marca dia2`: "mismo día que la galería (unos 75 min después): posible sesgo optimista; noche, luz artificial; P1 con el pelo suelto".
+- `--subgrupo P2 dia2` con lentes (`D2_P2_11` a `_16`) y sin lentes (las otras 14).
+- Galería de 20 (`g-99503df178596f0b`) y umbral `demo-nocal-2026-11-26`.
+- **Validación de la PC contra el motor:** diferencia de 0,0000 en las 58 búsquedas.
+
+La salida completa (`sanidad-salida.txt`) y el CSV por comparación están en `consentidas\sanidad-2026-12-01\`, fuera del repositorio. En el CSV, las columnas de las personas reales van como P1 y P2.
+
+**Pendiente del humano:** si `P2_GAL` tiene lentes o no (lo pide la adenda de la M-32). El TESTER no mira imágenes y no lo infiere de los scores.
+
+### Genuinos (cada foto contra su propia foto de galería; PC)
+
+| | n | mín | mediana | máx | < 0,28 | en la banda | ≥ 0,363 |
+|---|---|---|---|---|---|---|---|
+| P1 día 1 | 12 | 0,6432 | 0,7247 | 0,8291 | 0 | 0 | 12 |
+| P1 día 2 *(mismo día que la galería)* | 16 | 0,7811 | 0,8283 | 0,8454 | 0 | 0 | 16 |
+| P2 día 1 | 10 | 0,5803 | 0,7207 | 0,7515 | 0 | 0 | 10 |
+| P2 día 2, sin lentes *(mismo día)* | 14 | 0,7527 | — | 0,8107 | 0 | 0 | 14 |
+| P2 día 2, con lentes *(mismo día)* | 6 | 0,6959 | — | 0,7553 | 0 | 0 | 6 |
+
+En la búsqueda 1:N con el motor real y la galería completa, las 58 dan `candidato`. **0 búsquedas** dan un candidato que no es la persona.
+
+### Tasas k/n (§6.1 y §6.2)
+
+**Regla de 3:** solo con k = 0 y n ≥ 30 (nominal: comparaciones no independientes). Con n < 30 no hay cota. Cada fila va por separado y nunca se suman entre ellas.
+
+| Fila | P1 d1 | P1 d2* | P1 total* | P2 d1 | P2 d2 sin lentes* | P2 d2 con lentes* | P2 d2* | P2 total* | Total* |
+|---|---|---|---|---|---|---|---|---|---|
+| Pérdida del procesamiento K1 (sobre las tomadas) | 1/13 | 0/16 | 1/29 | 1/11 | 0/14 | 0/6 | 0/20 | 1/31 | 2/60 |
+| Falla de captura (rechazo del motor, sobre las que llegaron) | 0/12 | 0/16 | 0/28 | 0/10 | 0/14 | 0/6 | 0/20 | 0/30 (≤ 10 %) | 0/58 (≤ 5,2 %) |
+| Falso rechazo, contra su galería (< 0,363) | 0/12 | 0/16 | 0/28 | 0/10 | 0/14 | 0/6 | 0/20 | 0/30 (≤ 10 %) | 0/58 (≤ 5,2 %) |
+| Falso rechazo, 1:N (motor real) | 0/12 | 0/16 | 0/28 | 0/10 | 0/14 | 0/6 | 0/20 | 0/30 (≤ 10 %) | 0/58 (≤ 5,2 %) |
+| Falso negativo, contra su galería (< 0,28) | 0/12 | 0/16 | 0/28 | 0/10 | 0/14 | 0/6 | 0/20 | 0/30 (≤ 10 %) | 0/58 (≤ 5,2 %) |
+| Falso negativo, 1:N (`sin_coincidencia`, motor real) | 0/12 | 0/16 | 0/28 | 0/10 | 0/14 | 0/6 | 0/20 | 0/30 (≤ 10 %) | 0/58 (≤ 5,2 %) |
+| Falsa aceptación por par real (la otra persona contra esta galería) | 0/10 | 0/20 (sin lentes 0/14, máx 0,142; con lentes 0/6, máx 0,097) | 0/30 (≤ 10 %) | 0/12 | 0/16 | 0/16 | 0/16 | 0/28 | 0/58 (≤ 5,2 %) |
+| Falsa aceptación por par contra SFHQ: sus fotos contra las 18 de la galería (los sintéticos sesgan al alza) | 0/216 (≤ 1,4 %) | 0/288 (≤ 1,0 %) | 0/504 (≤ 0,6 %) | 0/180 (≤ 1,7 %) | 0/252 (≤ 1,2 %) | 0/108 (≤ 2,8 %) | 0/360 (≤ 0,8 %) | 0/540 (≤ 0,6 %) | 0/1044 (≤ 0,3 %) |
+| Falsa aceptación por par contra SFHQ: las 70 de fuera contra su galería (sesgan al alza) | — | — | 0/70 (≤ 4,3 %) | — | — | — | — | 0/70 (≤ 4,3 %) | 0/140 (≤ 2,1 %) |
+| Falsa aceptación 1:N, galería completa (motor real) | 0/12 | 0/16 | 0/28 | 0/10 | 0/14 | 0/6 | 0/20 | 0/30 (≤ 10 %) | 0/58 (≤ 5,2 %) |
+| Falsa aceptación 1:N, galería sin la persona (PC; alguno de los 3 primeros ≥ 0,363) | 0/12 | 0/16 | 0/28 | 0/10 | 0/14 | 0/6 | 0/20 | 0/30 (≤ 10 %) | 0/58 (≤ 5,2 %) |
+| **No concluyente de persona ausente** (galería sin la persona; máximo en [0,28; 0,363)) | **3/12** | **16/16** | **19/28** | 0/10 | 0/14 | 0/6 | 0/20 | 0/30 (≤ 10 %) | **19/58** |
+
+\* Las columnas con asterisco llevan la marca "mismo día que la galería (unos 75 min después): posible sesgo optimista; noche, luz artificial; P1 con el pelo suelto". La marca va solo en las filas de genuinos (K1, falla de captura, falso rechazo y falso negativo). **Para el umbral bajo manda el día 1.** Las cotas entre paréntesis salen de la regla de 3. Donde no hay cota, n < 30.
+
+### Datos, sin conclusión (las conclusiones son del ARCH)
+
+- **P1 sin P1 en la galería:** el máximo sobre las otras 19 (las 18 SFHQ y P2) cae en la banda en 19 de 28 búsquedas: 3 de 12 del día 1 y **16 de 16 del día 2**. El rango va de 0,2159 a 0,3464, con mediana 0,3036. Con P1 ausente, esas búsquedas darían "No concluyente" y no "Sin coincidencia". En la M-18 se ve lo mismo: las fotos de P1 contra las 18 SFHQ de la galería dan 20 de 504 comparaciones en la banda, con un máximo de 0,3464. Con P2 no pasa: 0 de 30 en la banda (máximo 0,2792) y 0 de 540 contra las SFHQ.
+- **SFHQ de fuera contra la galería:** contra P1, 1 de 70 en la banda (máximo 0,3107); contra P2, 0 de 70 (máximo 0,1913).
+- **A contra B:** máximo 0,1421 en 58 comparaciones; galería contra galería, 0,0952.
+- **P2 con lentes:** k/6 en todas las filas. Contra su galería, mínimo 0,6959 y máximo 0,7553 (n < 30, sin cota). Sin lentes, de 0,7527 a 0,8107.
+
 ## Registro de borrado (para el acta)
 
 | Fecha y hora | Quién | Qué | Método | Verificación |
