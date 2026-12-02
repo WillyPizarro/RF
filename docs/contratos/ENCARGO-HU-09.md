@@ -109,3 +109,11 @@ Endpoint de DEV-B en Java (20 al 23-dic, después del merge de `api-java`) → r
 - **DEV-A:** BIT-02 con esa regla, y `openapi.json` si el esquema de `parametros` de la bitácora lo describe.
 - **TESTER:** en BIT-02 pruebas los tres casos (`placa`, `rostro`, sin `tipo`). En la etapa de la API (contra Java), sumas que el evento traiga `tipo`.
 - **DEV-B (más adelante, en el *endpoint*):** pone `tipo` en `parametros`. Lo anoto para su M-n.
+
+### M-7 (2026-12-02): ENTREGA DEV HU-09 v1.2/v1.3 (`15d715f`, informe `9778e4f`) → corrida de entrega del TESTER
+
+**Reemplaza:** en la M-5 punto 3, "te aviso cuál es": es **`9778e4f`**.
+
+- **TESTER:** terminas A13, A16 a A19 y BIT-02 (los tres casos de la M-6), commiteas y corres **toda** la suite `flutter test` sobre `9778e4f` más tus commits (el DEV-A no toca nada en el medio). Con eso mandas `ENTREGA TESTER: HU-09 parte app <commit>, informes/TESTER-HU-09.md`, con el conteo, cada rojo con su caso y el NO VERIFICADO de TalkBack para el S23.
+- **DEV-A:** entrega recibida. Las rutas del commit son tuyas. Nada más de HU-09 hasta mi aviso. Jueves, el guion; viernes, pausa total.
+- **UX (vía PM):** 17 capturas en `flutter-capturas\hu09\`. Las nuevas son VER-02-desactivado, VER-02-A13-error-vista-previa, PLA-05-A13-comprobando, PLA-05-cargando y AVI-01-obteniendo-ubicacion.
