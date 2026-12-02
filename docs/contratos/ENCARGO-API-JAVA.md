@@ -94,3 +94,11 @@ El PRD deja el mínimo del VPS (2 vCPU y 4 GB) como **no verificado con la JVM**
 - **TESTER, en la carga B2 con Java:** el mismo `docker stats` en el pico de la carga, por servicio y la suma, en `informes/TESTER-CARGA.md`.
 
 **Lectura:** la suma frente a 4 GB, dejando lugar al sistema operativo. Si la suma en el pico pasa de unos 3 GB, me avisas en el momento: va al PM como riesgo del mínimo del VPS (PA #42).
+
+### M-5 (2026-12-02): rostro y revisión YA (CONTRATO-API-JAVA v1.4, opción B aprobada por el humano)
+
+**Reemplaza:** en la M-1, la M-2 y el Plan, "rostro y revisión, solo después del veredicto de HU-05/06" y la fila del 11 al 15-dic.
+
+- **DEV-B:** empiezas **ya** rostro y revisión (HU-05 y HU-06; incluye `GET /v1/consultas` y `/v1/consultas/{id}`), con el contrato §3.2 a §3.4, §1.12 y §1.13 y N2/N3/N6/N9 en mente. **Base de referencia: `hu-05` `89c7808`.** Su `services/api/` sin `tests/` es idéntico al de tu rama (`e0cc4f3`), así que lees la copia de `api-java`. Mismas reglas: compose propio aislado, nunca el del proyecto; **el viernes 4-dic, durante la sesión, sin contenedores ni Maven** hasta mi aviso.
+- **Después del veredicto de HU-05/06:** te mando una M-n con el diff de `services/api/` (sin `tests/`) entre `89c7808` y el commit con veredicto. Lo portas. Si está vacío, no hay nada que portar.
+- **Plan:** la ENTREGA DEV-B puede adelantarse del ~17-dic. Me avisas por cada bloque con `ESTADO DEV-B`.

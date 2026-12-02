@@ -1,8 +1,8 @@
 # CONTRATO — API-JAVA Reescritura de la API en Java 21 con Spring Boot 4.1.x
 
 **Tipo:** Refactor. La API hace lo mismo que hoy, con el mismo contrato HTTP; cambian el lenguaje, el framework y la herramienta de migraciones.
-**Versión:** v1.3
-**Estado:** **Aprobado** (humano vía PM, 2026-12-02), con las 7 decisiones propuestas · v1.3 (2026-12-02): dos 500 raros de la bitácora que se conservan · v1.2 (2026-12-02): hallazgos de DEV-B contra Python (V18, orden del 1.9, HEAD de `/openapi.json`) · v1.1 (2026-12-02): precisiones del LEAD que aplican la regla de la §1 (la referencia es Python), sin decisiones nuevas; se informan al humano
+**Versión:** v1.4
+**Estado:** **Aprobado** (humano vía PM, 2026-12-02), con las 7 decisiones propuestas · **v1.4 aprobada (humano vía PM, 2026-12-02): rostro y revisión se portan ya, desde `hu-05` `89c7808` (opción B)** · v1.3 (2026-12-02): dos 500 raros de la bitácora que se conservan · v1.2 (2026-12-02): hallazgos de DEV-B contra Python (V18, orden del 1.9, HEAD de `/openapi.json`) · v1.1 (2026-12-02): precisiones del LEAD que aplican la regla de la §1 (la referencia es Python), sin decisiones nuevas; se informan al humano
 **Origen:** encargo PM → LEAD (2026-12-02); PRD PA #37 (`7fa61e1`, adenda `e0cc4f3`); ADR-0021 **Aceptado** (rama `arch-api-java`, `01dba10`), con las decisiones D1 a D4 del humano; evaluación `docs/arch/evaluaciones/PA-37-api-java-reestimacion.md` (`01dba10`), §1, §2, §3, §4.4 y §5
 **Rama de trabajo:** `api-java`, desde `hu-05` `e0cc4f3`. Worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-java`. Sin push ni merge. Cuando `hu-05` se mergee a `main`, el LEAD la rebasa sobre `main` (§9)
 **Quién trabaja:** **DEV-B** (segundo DEV, solo Java), **DEV-A** (el DEV de siempre: bloque, HU-09 en la app, VPS) y **el TESTER**. Las rutas de cada uno están en la §10
@@ -224,7 +224,7 @@ El TESTER las escribe y **las corre primero contra Python**: lo que Python hace 
 | Commits | `[DEV]` (o `[DEV-A]`) | `[DEV-B]` |
 | Compose | El base (`infra/`) | Solo su *override* (§5) |
 
-Rostro y revisión (HU-05, HU-06) **se portan desde el commit con veredicto** del bloque, no antes (evaluación §4.4).
+**Rostro y revisión (HU-05, HU-06) se portan ya (v1.4, opción B del humano, 2-dic)**, desde la base **`hu-05` `89c7808`**. En esa base, `services/api/` (sin `tests/`) es idéntico a `e0cc4f3`, la base de `api-java` (`git diff --name-only e0cc4f3 89c7808 -- services/api ':!services/api/tests'` → vacío), así que la referencia en Python es la copia de esta rama. **Después del veredicto de HU-05/06**, el LEAD lista en una M-n el diff de `services/api/` (sin `tests/`) entre `89c7808` y el commit con veredicto, y DEV-B lo porta. Si el diff está vacío, no hay nada que portar.
 
 ## 7. El corte
 
@@ -295,6 +295,7 @@ La estructura de paquetes y clases, `JdbcTemplate` o `JdbcClient`, cómo se conv
 | Versión | Fecha | Cambio | Motivo | Aprobado por |
 |---|---|---|---|---|
 | v1 | 2026-12-02 | Versión inicial | Encargo PM (PA #37, ADR-0021 aceptado `01dba10`) | Humano vía PM (2026-12-02), con las decisiones 1 a 7 |
+| v1.4 | 2026-12-02 | §6: rostro y revisión se portan desde `hu-05` `89c7808` y no después del veredicto; el diff hasta el commit con veredicto se porta con una M-n | DEV-B iba adelantado y quedaba parado; la API en Python no cambió desde `e0cc4f3` | Humano vía PM (2026-12-02), opción B |
 | v1.3 | 2026-12-02 | V22 y V23: dos casos de la bitácora en que Python da 500; se conservan y quedan como deuda | Hallazgo de DEV-B (bloque 2, `92f6b50`). Regla de la §1 (refactor: no se arregla lo observable) | LEAD; se informa al humano vía PM |
 | v1.2 | 2026-12-02 | 1.9 con las dos excepciones de orden de Python; V18 corregida (sin `Content-Type` JSON el cuerpo no se lee como JSON); V16 con la excepción de `HEAD /openapi.json` | Hallazgos de DEV-B contra Python (ESTADO DEV-B bloque 1, `84a19b9`). Aplican la regla de la §1: sin decisión nueva | LEAD; se informa al humano vía PM |
 | v1.1 | 2026-12-02 | `AUTH_ADMIN_CLAVE` en 1.16; `GRANT` de V3 sobre `flyway_schema_history` (alcance y N7); V15 precisada y V16 a V21 nuevas (HEAD/OPTIONS, barra final, `Content-Type` no JSON, *query* repetida, rutas fuera de `openapi.json`, `NaN`); sin comprobación de versión del esquema | Dudas de DEV-B (ESTADO DEV-B, 2-dic). Todas aplican la regla de la §1 (la referencia es Python): sin decisión nueva | LEAD; se informa al humano vía PM |
