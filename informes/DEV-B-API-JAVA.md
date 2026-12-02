@@ -229,10 +229,63 @@ Base: hu-05 89c7808. Su `services/api/` sin `tests/` es igual a la copia de mi r
 
 ### Cambios en lo ya entregado
 
-- **`ConfigSeguridad`:** quité el `StrictHttpFirewall`. Rechaza siempre una URI no normalizada (`/v1/revisiones/../captura`) y eso no se puede apagar. Python la enruta tal cual (`{id}` = `..`) y da 401. Ya no se necesita: el camino lo decide `Desvio` como Starlette, no hay recursos estáticos y no hay reglas de autorización por patrón de URL que un camino raro pudiera saltarse, porque la sesión y el rol se controlan en cada ruta.
+- **`ConfigSeguridad`:** quité el `StrictHttpFirewall` (el detalle está en la sección que sigue). Rechaza siempre una URI no normalizada (`/v1/revisiones/../captura`) y eso no se puede apagar. Python la enruta tal cual (`{id}` = `..`) y da 401. Ya no se necesita: el camino lo decide `Desvio` como Starlette, no hay recursos estáticos y no hay reglas de autorización por patrón de URL que un camino raro pudiera saltarse, porque la sesión y el rol se controlan en cada ruta.
 - **`Desvio`:** responde 404 o 307 a todo camino que no es ruta, antes de Spring.
 - **`ConfigWeb`:** el conector usa `URIEncoding=ISO-8859-1`, así Tomcat nunca rechaza bytes que no son UTF-8 (`%E9`, `%FF%FE`). El camino lo decodifica `FiltroTraza` como Starlette.
 - **`docker-compose.java.yml`:** `db` usa el volumen `datos-bd-java`, así Flyway nunca migra `datos-bd` (§5). Lo comprobé solo con `docker compose config` y valores ficticios, sin levantar nada: con el override, `db` usa `datos-bd-java`; sin él, `datos-bd`.
+
+### Sin `StrictHttpFirewall`: qué rechazaba y cómo lo cubre el enrutamiento
+
+Pedido del LEAD para el veredicto y para N4. La regla: un camino raro nunca puede llegar a un handler distinto del que alcanzaría en Python.
+
+**Qué rechazaba el cortafuegos con la configuración del bloque 3.** Desde el bloque 1 tenía permitido casi todo, para no responder distinto que Python: `;`, `%2F`, `%2F%2F`, `%2E`, `%25`, barra invertida, `%00`, `%0D`, `%0A`, U+2028, U+2029, cualquier método, y cualquier cabecera, parámetro o host. Quedaban dos rechazos que **no se pueden apagar**:
+
+1. **URI no normalizada:** `//`, `/./`, `/../` o un final en `/.` o `/..`, en `requestURI`, `contextPath`, `servletPath` o `pathInfo`.
+2. **Caracteres ASCII no imprimibles** en la URI cruda.
+
+Los dos respondían 500 (`RequestRejectedException`).
+
+**Por qué no hace falta para la seguridad.** La cadena de Spring Security no tiene reglas por patrón de URL (`anyRequest().permitAll()`). La sesión y el rol los controla `Acceso` dentro de cada handler, así que un camino raro no puede saltarse una regla de URL que no existe. No hay recursos estáticos ni `forward` a archivos.
+
+**Cómo se decide el handler.** Cada pieza usa una de dos vistas del camino. Ninguna usa la vista normalizada de Tomcat: ningún archivo llama a `getServletPath()` ni a `getPathInfo()`.
+
+| Pieza | Qué camino mira |
+|---|---|
+| `FiltroTraza.camino` | `getRequestURI()` (crudo, sin normalizar) decodificado con `Py.unquote`. Es el `request.url.path` de Starlette. |
+| `Desvio` (filtro con precedencia máxima, antes de Spring Security y de Spring MVC) | Si ese camino no coincide con ninguna ruta de `Rutas` (la tabla de `app/main.py`, con `[^/]+` por parámetro, como Starlette), responde 307 por la barra final o 404 y el pedido no sigue. |
+| Spring MVC (`PathPattern`) | La URI cruda, por segmentos. Cada segmento se decodifica y se le quitan los `;parámetros`. |
+| Handlers de HU-05/06 | Los parámetros (`{id}`, `{orden}`) salen de `FiltroTraza.camino`, no de `@PathVariable`. No hay `@PathVariable` ni `@MatrixVariable` en el código. |
+| `ValvulaErrores` | Si Tomcat rechaza con 400 antes de la app: 307 o 404 cuando el camino de Starlette no es ruta, y si no, el 400 de V24. |
+
+**Caso por caso** (los pedidos entre comillas están en `rutas.sh`, medidos 65/65 en el bloque 4):
+
+| Caso | Python (Starlette) | Tomcat | Java |
+|---|---|---|---|
+| `../` y `./` crudos | No normaliza: `..` es un segmento más | Normaliza solo `servletPath`; `getRequestURI()` queda crudo | Si no es ruta, `Desvio` responde: `/v1/me/../salud` y `/v1/./salud` dan 404. Si es ruta, `PathPattern` ve el segmento `..` igual que Starlette: `/v1/revisiones/../captura` va al handler de captura con `id = ".."` y da 401. Esto era lo que el cortafuegos daba como 500 |
+| `%2E%2E` | Se decodifica a `..` y queda como segmento | Igual que el anterior | Igual: `/v1/%2e%2e/salud` da 404 y `/v1/revisiones/%2e%2e/captura` da 401 |
+| `%2F` | uvicorn lo decodifica a `/` antes de enrutar | `encodedSolidusHandling=decode` | `camino` lo decodifica igual. Si el resultado no es ruta: 404 (`/v1/bitacora/a%2Fb`, `/v1/revisiones/a%2Fb`, `/v1/revisiones/a%2Fb/captura`). Si es ruta, `conBarraDecodificada` le pasa a Spring la URI con `/`, y así ve los mismos segmentos que Starlette: `/v1%2Fsalud` va a salud |
+| `;` | Literal, parte del segmento | Quita `;…` solo del `servletPath` | Si no es ruta: 404 (`/v1/salud;x`). Si es ruta con GET, Spring quita `;…` del segmento, pero entre las rutas GET no hay un literal y un parámetro en la misma posición, así que llega al mismo handler, y el `id` sale de `camino` con el `;` incluido: `/v1/revisiones/x;y/captura` va a captura con `id = "x;y"`. **Excepción con POST: hallazgo 1, abajo** |
+| Barra invertida (`\` o `%5C`) | Literal | `allowBackslash` y `relaxed-path-chars`; la toma como `/` solo en la vista normalizada | `camino` y `PathPattern` la ven literal dentro del segmento: `/v1/me\x` da 404, y dentro de un `{id}` llega al mismo handler |
+| `%00` y `%XX` inválido | `%00` se decodifica a NUL; `%ZZ` queda tal cual. Los dos son parte del segmento | Rechaza con 400 antes de cualquier filtro | Si no es ruta: `ValvulaErrores` responde 404 (`/v1/%00`, `/v1/%ZZ`). **Si es ruta, no llega a ningún handler y da 400: hallazgo 2, abajo** |
+| Bytes que no son UTF-8 (`%E9`, `%FF%FE`) | Se reemplazan por U+FFFD | `URIEncoding=ISO-8859-1`, no rechaza | `Py.unquote` hace el mismo reemplazo: `/v1/revisiones/%E9`, `/v1/consultas/%E9` y `/v1/revisiones/%FF%FE/referencia/1` dan lo mismo que en Python |
+| `%0D`, `%0A`, U+2028 y U+2029 codificados | Parte del segmento | No los rechaza (a diferencia de `%00`) | Dentro de un `{id}` llegan al mismo handler. **Sin medir.** |
+| ASCII no imprimible crudo en la línea de pedido | Lo decide h11 | Lo rechaza el analizador de Tomcat con 400, antes de la app | No llega a ningún handler: 404 por la válvula, o el 400 de V24. **Sin medir contra uvicorn.** El cortafuegos tampoco lo dejaba pasar: daba 500 |
+
+**Hallazgo 1. Corregirlo necesita código: lo dejo a decisión del LEAD.** `POST /v1/consultas/placa;x` y `POST /v1/consultas/rostro;x` (o con cualquier `;…` en ese segmento).
+- En Python, ese camino solo coincide con `/v1/consultas/{id}`, que es GET, así que la respuesta es 405 con `Allow: GET`.
+- En Java, `Desvio` lo deja pasar porque el camino existe, y `PathPattern` quita `;x` y lo lleva al handler de **placa** o de **rostro**. Sin sesión da 401. Con sesión de agente y un cuerpo válido, **haría la consulta**.
+
+Es la única combinación posible: lo saqué revisando la tabla de rutas. Es la única con un segmento literal y uno con parámetro en la misma posición; los métodos son distintos. Con `PUT` o `DELETE` Spring no encuentra handler y `ManejadorErrores` da el 405 de Python. No viene de haber quitado el cortafuegos: `;` ya estaba permitido desde el bloque 1. **No lo medí.** Sale de leer el código de `PathPattern` (los literales se comparan con `valueToMatch`, que no lleva los `;parámetros`), y lo pongo en el diferencial apenas haya turno de contenedores.
+
+Arreglo que propongo, de pocas líneas, en el mismo `Desvio`, antes de Spring:
+- Si el camino existe pero `Rutas.completa(camino, método)` es falso, 405 con el `Allow` de la ruta, como hace Starlette. Es lo mismo que `InterceptorMetodos` ya hace con HEAD y OPTIONS.
+- Además, en el interceptor, comparar el patrón que eligió Spring (`BEST_MATCHING_PATTERN_ATTRIBUTE`) con la primera ruta de `Rutas` que coincide completa. Si no son el mismo, 500 `ERROR_INTERNO` y nunca el handler. Así queda garantizado en general, no solo para los casos de esta tabla.
+
+**Hallazgo 2. Es diferencia de respuesta, no de handler.** `%00` o `%XX` inválido dentro del parámetro de una ruta, por ejemplo `/v1/revisiones/%ZZ/captura` o `/v1/consultas/%00`.
+- Python enruta (401, o 404 con sesión, porque el `id` no es un UUID).
+- Tomcat rechaza con 400 antes de la app, y Java da el 400 `SOLICITUD_INVALIDA` de V24. No llega a ningún handler, así que la regla del LEAD se cumple, pero el estado es distinto.
+
+Tomcat no deja recibirlo: lo rechaza en el decodificador de la URI, antes de válvulas y filtros. Por el camino real habría que ver qué hace NGINX con `%00`. Lo dejo, como V25, para que el LEAD decida si es una V nueva. **No lo medí con un `{id}`.** Lo deduzco de la rama de `ValvulaErrores` y de los casos `/v1/%00` y `/v1/%ZZ`, que sí medí en el bloque 3.
 
 ### Comprobación del bloque
 
