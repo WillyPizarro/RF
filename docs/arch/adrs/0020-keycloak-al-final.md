@@ -6,6 +6,8 @@
 
 **Precisa** el [ADR-0003](0003-autenticacion-roles.md) (punto 3, con qué se valida la clave) solo como camino documentado para después del MVP. En el MVP, el ADR-0003 y el [ADR-0009](0009-despliegue.md) (punto 2) rigen sin cambios. Siguen abiertos el PA #38 (¿Keycloak del MININTER o uno propio?, ¿los roles se definen en Keycloak?) y el PA #3.
 
+**Documento del punto 3 (2026-12-02):** [KEYCLOAK.md](../viabilidad/KEYCLOAK.md), con las dos variantes y los dos patrones, ya con la API en Java ([ADR-0021](0021-api-java-spring-boot.md)). Sin construir; NO VERIFICADO. La preparación del punto 2 (`VerificadorCredenciales`) todavía no está en la API en Java (KEYCLOAK.md §1, pregunta P5).
+
 ## Contexto
 
 - **PA #37 y #38:** Keycloak es el estándar de identidad del MININTER. **Decisión del humano (2026-11-24):** en el MVP se entrega solo documentado, sin construir.

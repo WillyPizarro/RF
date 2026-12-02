@@ -55,8 +55,9 @@ Base: [matriz de integración (B5)](MATRIZ-INTEGRACION.md). `PENDIENTE` de resum
 ### 4.1 Identidad y acceso (ADR-0003, ADR-0020, PA #3, #38)
 
 - MVP: Supabase Auth, 3 roles, usuarios por script.
-- Producción: Keycloak documentado con dos variantes (del MININTER o propio), login OIDC con MFA (brecha 4). Costo estimado de construirlo: unos 3 días de DEV (evaluación PA-37-39, hecha para la API en Python). `PENDIENTE`: qué variante y dónde viven los roles.
-- Con la API en Java, Spring Security ya valida el token propio de la API como *resource server*. Pasar a Keycloak es cambiar la llave simétrica por el JWK Set de Keycloak, más el login OIDC en la app ([ADR-0021](../adrs/0021-api-java-spring-boot.md), punto 3). **NO VERIFICADO** que eso baje los 3 días: no se reestimó.
+- Producción: Keycloak documentado con dos variantes (del MININTER o propio) y dos patrones en [KEYCLOAK.md](KEYCLOAK.md) (2026-12-02). Se recomienda el login OIDC con MFA (brecha 4). `PENDIENTE`: qué variante, dónde viven los roles y si el *realm* del MININTER exige MFA (KEYCLOAK.md §8).
+- **Patrón 1** (el del ADR-0020: la API verifica la clave contra Keycloak): Spring Security, el token de la app, la app y el contrato **no cambian**; cambia la verificación de la clave y el alta de usuarios. Unos 2 a 3 días de DEV con Keycloak propio; con el del MININTER, de 1 a 1,5 más la espera de su acceso (KEYCLOAK.md §4).
+- **Patrón 2** (login OIDC desde la app): ahí sí Spring Security pasa a validar el token de Keycloak con su JWK Set ([ADR-0021](../adrs/0021-api-java-spring-boot.md), punto 3, que lo dice sin separar los patrones). Suma unos 3 a 4 días. Corrige la versión anterior de este punto, que daba el JWK Set como el cambio general. **NO VERIFICADO:** las cifras son del ARCH, el DEV no las reestimó con Java.
 
 ### 4.2 Stack (ADR-0017 a 0019 y 0021, PA #37)
 
@@ -110,7 +111,7 @@ Se completa con la recomendación final de umbrales (rama `arch-sanidad-sfhq`) y
 |---|---|---|
 | Infraestructura del MVP | VPS de US$ 6 a 12 al mes; Supabase gratis, con la sugerencia de un mes del plan Pro | `MANUAL-DESPLIEGUE.md` §1; TECH-DESIGN, riesgos |
 | API en Java (hecha dentro del MVP; no es un costo de producción) | Unos 14 días de un segundo DEV (12 a 17), de 3,5 a 5 del TESTER y unos 3 del LEAD | [Evaluación PA #37](../evaluaciones/PA-37-api-java-reestimacion.md), §1; ADR-0021 |
-| Keycloak | Unos 3 días de DEV | Evaluación PA-37-39 |
+| Keycloak | Patrón 1: unos 2 a 3 días de DEV (propio) o 1 a 1,5 (del MININTER, más la espera); patrón 2: 3 a 4 días más | [KEYCLOAK.md](KEYCLOAK.md) §4; evaluación PA-37-39 |
 | Infraestructura productiva | `PENDIENTE`: depende del ambiente del MININTER | PA #42 |
 | Integración de cada fuente real | `PENDIENTE`: depende de cada convenio y contrato técnico | Matriz B5 |
 | Calibración y evaluación biométrica real | `PENDIENTE`: personas, fotos, sesiones, por modelo de teléfono | PA #40, #41 |
