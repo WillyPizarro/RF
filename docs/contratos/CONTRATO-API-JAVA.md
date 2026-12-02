@@ -1,8 +1,8 @@
 # CONTRATO — API-JAVA Reescritura de la API en Java 21 con Spring Boot 4.1.x
 
 **Tipo:** Refactor. La API hace lo mismo que hoy, con el mismo contrato HTTP; cambian el lenguaje, el framework y la herramienta de migraciones.
-**Versión:** v1.1
-**Estado:** **Aprobado** (humano vía PM, 2026-12-02), con las 7 decisiones propuestas · v1.1 (2026-12-02): precisiones del LEAD que aplican la regla de la §1 (la referencia es Python), sin decisiones nuevas; se informan al humano
+**Versión:** v1.2
+**Estado:** **Aprobado** (humano vía PM, 2026-12-02), con las 7 decisiones propuestas · v1.2 (2026-12-02): hallazgos de DEV-B contra Python (V18, orden del 1.9, HEAD de `/openapi.json`) · v1.1 (2026-12-02): precisiones del LEAD que aplican la regla de la §1 (la referencia es Python), sin decisiones nuevas; se informan al humano
 **Origen:** encargo PM → LEAD (2026-12-02); PRD PA #37 (`7fa61e1`, adenda `e0cc4f3`); ADR-0021 **Aceptado** (rama `arch-api-java`, `01dba10`), con las decisiones D1 a D4 del humano; evaluación `docs/arch/evaluaciones/PA-37-api-java-reestimacion.md` (`01dba10`), §1, §2, §3, §4.4 y §5
 **Rama de trabajo:** `api-java`, desde `hu-05` `e0cc4f3`. Worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-java`. Sin push ni merge. Cuando `hu-05` se mergee a `main`, el LEAD la rebasa sobre `main` (§9)
 **Quién trabaja:** **DEV-B** (segundo DEV, solo Java), **DEV-A** (el DEV de siempre: bloque, HU-09 en la app, VPS) y **el TESTER**. Las rutas de cada uno están en la §10
@@ -59,7 +59,7 @@ Regla general: **todo lo que hoy se observa por las cuatro interfaces de arriba 
 | 1.6 | Excepción no controlada | 500 `ERROR_INTERNO` con el formato de error, nunca HTML ni la traza de la pila; una línea de log `error_no_controlado` sin datos | `traza.py` (bloque `except Exception`) |
 | 1.7 | Cabeceras | **Toda** respuesta (2xx, 4xx, 5xx, las de seguridad, la imagen de la revisión, `/openapi.json`) lleva `X-Id-Traza` (UUID) y `Cache-Control: no-store`, y una sola vez | `traza.py`; CONTRATO-HU-04 v4 |
 | 1.8 | Logs | Una línea JSON por pedido (`solicitud`, con `metodo`, `ruta`, `estado`, `duracion_ms`, `id_traza`). Sin cuerpos, sin `Authorization`, sin claves, tokens, URL de la base ni `CAPTURA_LLAVE`. Sin registro de acceso de Tomcat. Al arrancar no se imprime la configuración | `traza.py`; `test_logs.py`; ADR-0021 punto 7 |
-| 1.9 | Orden de los controles | Primero sesión y rol (401/403), después el cuerpo (422). Un pedido sin token con cuerpo inválido da **401** | FastAPI resuelve `requiere_rol` antes del cuerpo; TESTER lo confirma (§1.11) |
+| 1.9 | Orden de los controles | Primero sesión y rol (401/403), después la validación de los campos (422). Un pedido sin token con campos inválidos da **401**. **Excepciones de Python que se conservan (v1.2):** con `Content-Type` JSON, un cuerpo que no es JSON válido da 422 **antes** de mirar la sesión; un cuerpo con bytes que no se pueden decodificar da 500 `ERROR_INTERNO` antes de la sesión | FastAPI resuelve `requiere_rol` antes del cuerpo; TESTER lo confirma (§1.11) |
 | 1.10 | Sesión (HU-01, HU-02) | Login contra Supabase Auth con `password` y cierre inmediato de esa sesión; token propio HS256 con `JWT_SECRETO`, emisor `movil-buscador-api`, sin el rol; renovación aleatoria guardada como sha256; inactividad, bloqueo, `SESION_VENCIDA` registrada una vez, rol desde `usuario_perfil` | ADR-0003; ADR-0021 punto 3; `sesion.py`, `auth.py` |
 | 1.11 | Reglas de validación | La **tabla de la §3.1**. Es la parte de mayor riesgo | ADR-0021, consecuencias; evaluación §2.3 |
 | 1.12 | Captura (HU-05) | La tabla de la §3.2 y el formato de cifrado de la §3.3 | `rostro.py`, `captura.py` |
@@ -97,9 +97,9 @@ Valores de Python en `e0cc4f3`. **El TESTER fotografía cada fila contra Python 
 | V13 | `bitacora`: `desde`, `hasta` | Fecha y hora que acepte Pydantic (ISO 8601; **el TESTER fotografía si acepta números como segundos epoch**) | 422 si no se puede leer | `consulta_bitacora.py:123-124` |
 | V14 | `bitacora`: `tipo` | Uno de los tipos de evento del contrato | 422 | `consulta_bitacora.py:125` |
 | V15 | Parámetro `{id}` que no es UUID | 404 con el código propio del recurso (`REVISION_NO_ENCONTRADA`, `CONSULTA_NO_ENCONTRADA`). **Se aceptan las mismas formas de UUID que acepta `uuid.UUID` de Python** (sin guiones, con llaves, `urn:uuid:`, mayúsculas), con el mismo resultado (v1.1) | La de Python | `revisiones.py`, `consultas.py`; ESTADO DEV-B 2-dic (g) |
-| V16 | `HEAD` y `OPTIONS` sobre rutas que solo tienen `GET` | 405 `METODO_NO_PERMITIDO` con `Allow` (no 200) | La de Python | Starlette; ESTADO DEV-B 2-dic (a) (v1.1) |
+| V16 | `HEAD` y `OPTIONS` sobre rutas que solo tienen `GET` | 405 `METODO_NO_PERMITIDO` con `Allow` (no 200). **Excepción:** `HEAD /openapi.json` da 200, como en Python (v1.2) | La de Python | Starlette; ESTADO DEV-B 2-dic (a) (v1.1) |
 | V17 | Ruta con barra final (por ejemplo `/v1/salud/`) | La de Python (Starlette redirige con 307 a la ruta sin barra); el TESTER fotografía el código, la cabecera `Location` y si lleva `X-Id-Traza` y `no-store` | La de Python | Starlette; (b) (v1.1) |
-| V18 | `login`, `refresh` y `placa` con `Content-Type` que no es JSON (o sin `Content-Type`) | La de Python: 422 `SOLICITUD_INVALIDA` (sin `Content-Type` se lee como JSON). **Nunca 415 ni 500** | La de Python | FastAPI; (c) (v1.1) |
+| V18 | `login`, `refresh` y `placa` con `Content-Type` que no es JSON (o sin `Content-Type`) | La de Python: 422 `SOLICITUD_INVALIDA`, **después** de mirar la sesión. El cuerpo **no** se lee como JSON (FastAPI 0.165, `strict_content_type`; v1.2 corrige la v1.1). **Nunca 415 ni 500** | La de Python | FastAPI; (c) (v1.1) |
 | V19 | Parámetro de *query* repetido | **Gana el último** (no se juntan con coma) | La de Python | FastAPI; (d) (v1.1) |
 | V20 | Rutas que existen en Python sin estar en `openapi.json` (por ejemplo `/v1/bitacora/{x}`) | Las mismas respuestas que Python (`GET` 404 `NO_ENCONTRADO` sin pedir sesión; otros métodos 405 con `Allow: GET`) | La de Python | (e) (v1.1) |
 | V21 | JSON con `NaN`, `Infinity` o `-Infinity` | La de Python (el `json` de Python los acepta); el TESTER fotografía qué responde cada operación | La de Python | (f) (v1.1) |
@@ -293,4 +293,5 @@ La estructura de paquetes y clases, `JdbcTemplate` o `JdbcClient`, cómo se conv
 | Versión | Fecha | Cambio | Motivo | Aprobado por |
 |---|---|---|---|---|
 | v1 | 2026-12-02 | Versión inicial | Encargo PM (PA #37, ADR-0021 aceptado `01dba10`) | Humano vía PM (2026-12-02), con las decisiones 1 a 7 |
+| v1.2 | 2026-12-02 | 1.9 con las dos excepciones de orden de Python; V18 corregida (sin `Content-Type` JSON el cuerpo no se lee como JSON); V16 con la excepción de `HEAD /openapi.json` | Hallazgos de DEV-B contra Python (ESTADO DEV-B bloque 1, `84a19b9`). Aplican la regla de la §1: sin decisión nueva | LEAD; se informa al humano vía PM |
 | v1.1 | 2026-12-02 | `AUTH_ADMIN_CLAVE` en 1.16; `GRANT` de V3 sobre `flyway_schema_history` (alcance y N7); V15 precisada y V16 a V21 nuevas (HEAD/OPTIONS, barra final, `Content-Type` no JSON, *query* repetida, rutas fuera de `openapi.json`, `NaN`); sin comprobación de versión del esquema | Dudas de DEV-B (ESTADO DEV-B, 2-dic). Todas aplican la regla de la §1 (la referencia es Python): sin decisión nueva | LEAD; se informa al humano vía PM |
