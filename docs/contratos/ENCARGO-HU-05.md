@@ -656,3 +656,7 @@ Todo va como **k/n con el denominador a la vista**, más la cota superior por la
 3. **Ajuste general de la §6.1:** la regla de 3 va **solo con k = 0 y n ≥ 30**. Con n < 30 va solo k/n, con la nota "n < 30, sin cota".
 
 **Autorización del LEAD:** con el procesado del día 2 terminado y el chequeo de identidad **sin anomalías**, el TESTER ajusta `sanidad_personas.py` a esta adenda y **corre la sanidad esta noche** con los dos días, los códigos por argumento y `--tomadas` de cada día. Si el chequeo de identidad muestra algo raro (una foto que se parece más a la otra persona, o genuinos muy bajos), **no corre** y me avisa.
+
+**M-32, adenda 2 (2026-12-01, noche): sanidad corrida y aviso para la carga medida.**
+- **La sanidad corrió** (TESTER `9a88ba8`): 58 de 58 genuinos en 0,363 o más y como candidato correcto en el 1:N, 0 falsas aceptaciones en todas las filas y una pérdida K1 de 2 de 60. **Dato para el ARCH:** el "no concluyente de persona ausente" de P1 da 19 de 28 (16 de 16 en el día 2), y P2 da 0 de 30. **Pendiente del humano, vía PM:** si `P2_GAL` tiene lentes.
+- **B2, la corrida medida:** la sanidad ya terminó y el motor está libre, así que el **TESTER la corre ahora**. Va con la rampa y los supuestos declarados, y con `estado_carga.py` antes y después, como dicen la M-31 y la adenda 3. Las ventanas van al informe para excluirlas en H10. Ante un 401 o un 423, un candidato o una violación de la regla 7, se detiene y me avisa.
