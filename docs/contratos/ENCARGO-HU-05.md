@@ -616,3 +616,5 @@ Todo va como **k/n con el denominador a la vista**, más la cota superior por la
 - **En el informe:** la ventana de hora exacta y la cantidad de consultas, para que el DEV las excluya en H10.
 - **Si aparece un 401 o un 423, un candidato o una violación de la regla 7:** se detiene, no se reintenta y me avisas.
 - La corrida medida sigue el **miércoles 3-dic**, después de la sanidad y con mi aviso.
+
+**M-31, adenda 4 (2026-12-01): humo de B2 hecho, sin incidentes** (TESTER `3cbef21`). **Para H10 del 5-dic (DEV):** se excluyen las filas de la ventana **2026-12-02 03:46:17 a 03:46:50 UTC** (22:46:17 a 22:46:50 de Lima, 1-dic), de `agente1` y `agente2`: 28 consultas y 6 `LOGIN_OK`. También los 2 `LOGIN_OK` de `revisor1` justo antes y justo después de esa ventana. Además, las ventanas que deje la corrida medida del 3-dic, que el TESTER anota en `informes/TESTER-CARGA.md`.
