@@ -409,7 +409,9 @@ El **día 1 es el lunes 1-dic**, con la cámara en 9:16, la misma luz y **la dis
 3. La foto de galería de cada persona (SIM-P-0019 y SIM-P-0020) se carga en `SIM_FOTOS_ORIGEN` cuando el humano la tome. Te aviso.
 4. La sanidad (`sanidad_personas.py`, con los códigos por argumento) corre **solo con mi aviso**, después del día 2 (miércoles 3-dic).
 
-### M-25 (2026-11-30): plan hacia atrás desde la sesión del bloque, el viernes 5-dic
+### M-25 (2026-11-30): plan hacia atrás desde la sesión del bloque, el viernes 4-dic
+
+> **Corrección (2026-12-02, decisión del humano; PRD `0ecd0da`):** la sesión del bloque es el **viernes 4-dic** (no el 5-dic, que es sábado). La preparación del DEV y el guion del TESTER pasan al **jueves 3-dic**. Las fechas de esta M-25 y de las M-n siguientes ya están corregidas.
 
 | Día | Quién | Qué | Sale |
 |---|---|---|---|
@@ -417,20 +419,20 @@ El **día 1 es el lunes 1-dic**, con la cámara en 9:16, la misma luz y **la dis
 | Lun 1-dic | TESTER | Procesa el día 1 (`dia1-procesadas\`, las marcadas aparte). Carga SIM-P-0019 y SIM-P-0020 en `SIM_FOTOS_ORIGEN` (galería de 20) y confirma en `GET motor/salud` que hay 20 personas y el mismo `version_umbral`. Avisa al DEV antes de recargar el motor | `ESTADO TESTER` |
 | **Mié 3-dic** | Humano → TESTER | Control y día 2 | `consentidas\` |
 | Mié 3-dic | TESTER | Procesa el día 2 y, **con mi aviso**, corre la sanidad (`sanidad_personas.py`, M-4 p.5 + M-18) con los códigos por argumento. Informe con el encabezado NO CALIBRADOS | `ESTADO TESTER` el 3-dic a la noche |
-| **Jue 4-dic, mañana** | ARCH | Lee la sanidad: el 0,28, el 0,363, y A y B contra las 18 SFHQ frente al ~4 % | `ENTREGA ARCH` |
-| **Jue 4-dic** | Humano (vía PM) | Decide los umbrales de la demo | Decisión |
-| Jue 4-dic, tarde | DEV | **Solo si cambian los umbrales:** `.env` con el `MOTOR_UMBRAL_*` y el `MOTOR_UMBRAL_VERSION` nuevos, recrear `motor` (avisando al TESTER) y **R2 otra vez en el S23** para ver las bandas con las fotos de `dispositivo\`. Si no cambian, nada | `ESTADO DEV` |
-| Jue 4-dic | TESTER | Guion del bloque al día: H1 con P1 o P2 en vivo, que tienen que estar presentes el viernes; H2 a H9; H6 con B1-B6 y H6.1-H6.3 para el UX | Commit `[TESTER]` |
-| Jue 4-dic | DEV | Preparación, sin el humano: compose desde `-hu05` con el motor (galería de 20), APK `07ca9f28…` (o uno nuevo si hubo código), y que PCAPdroid y la CA de NGINX sigan en el teléfono para H8. Lo que falte se pide vía LEAD → PM | `ESTADO DEV` |
-| **Vie 5-dic** | Humano + DEV (adb) + LEAD/PM | **Sesión del bloque**: H1 a H9, unos 80 a 95 min más H9. El DEV corre los `adb` y me avisa antes de cada paso del humano | Registro `resultados-sesion.md` |
+| **Jue 3-dic, mañana** | ARCH | Lee la sanidad: el 0,28, el 0,363, y A y B contra las 18 SFHQ frente al ~4 % | `ENTREGA ARCH` |
+| **Jue 3-dic** | Humano (vía PM) | Decide los umbrales de la demo | Decisión |
+| Jue 3-dic, tarde | DEV | **Solo si cambian los umbrales:** `.env` con el `MOTOR_UMBRAL_*` y el `MOTOR_UMBRAL_VERSION` nuevos, recrear `motor` (avisando al TESTER) y **R2 otra vez en el S23** para ver las bandas con las fotos de `dispositivo\`. Si no cambian, nada | `ESTADO DEV` |
+| Jue 3-dic | TESTER | Guion del bloque al día: H1 con P1 o P2 en vivo, que tienen que estar presentes el viernes; H2 a H9; H6 con B1-B6 y H6.1-H6.3 para el UX | Commit `[TESTER]` |
+| Jue 3-dic | DEV | Preparación, sin el humano: compose desde `-hu05` con el motor (galería de 20), APK `07ca9f28…` (o uno nuevo si hubo código), y que PCAPdroid y la CA de NGINX sigan en el teléfono para H8. Lo que falte se pide vía LEAD → PM | `ESTADO DEV` |
+| **Vie 4-dic** | Humano + DEV (adb) + LEAD/PM | **Sesión del bloque**: H1 a H9, unos 80 a 95 min más H9. El DEV corre los `adb` y me avisa antes de cada paso del humano | Registro `resultados-sesion.md` |
 | Después | TESTER → UX → LEAD | Resultados al informe y `ENTREGA TESTER`. El UX revisa las capturas de H6. **Una sola suite completa, sobre el commit definitivo, con mi orden.** Veredicto, y PR con el push **solo con el OK del humano** | Veredicto y PR |
 
-**Si la decisión de los umbrales no llega el 4-dic:** la sesión del 5-dic va con los umbrales vigentes (`demo-nocal-2026-11-26`) y H1 se registra con ellos. La decisión entra después y, si cambia algo, R2 se repite.
+**Si la decisión de los umbrales no llega el 3-dic:** la sesión del 4-dic va con los umbrales vigentes (`demo-nocal-2026-11-26`) y H1 se registra con ellos. La decisión entra después y, si cambia algo, R2 se repite.
 **Ruta crítica:** el día 2 el 3-dic → la sanidad esa misma noche → el ARCH el 4-dic a la mañana. Si el día 2 se atrasa, se lo aviso al PM ese mismo día.
 
-**M-25, adenda (2026-11-30): el día 1 se adelanta a HOY, domingo 30-nov** (pedido del humano vía PM). La foto de control y el día 1 van hoy. **La foto de galería tipo ficha de P1 y P2 va el lunes 1-dic**: la carga de SIM-P-0019 y SIM-P-0020 y la galería de 20 pasan a ese día. **El día 2 va el martes 2-dic** (recomendación del LEAD: es otro día y da un día de margen; si el humano prefiere, sigue el 3-dic). Con el 2-dic: la sanidad el 2-dic a la noche, el ARCH el 3-dic y la decisión de los umbrales el 3 o el 4-dic. La sesión del bloque sigue el viernes 5-dic.
+**M-25, adenda (2026-11-30): el día 1 se adelanta a HOY, domingo 30-nov** (pedido del humano vía PM). La foto de control y el día 1 van hoy. **La foto de galería tipo ficha de P1 y P2 va el lunes 1-dic**: la carga de SIM-P-0019 y SIM-P-0020 y la galería de 20 pasan a ese día. **El día 2 va el martes 2-dic** (recomendación del LEAD: es otro día y da un día de margen; si el humano prefiere, sigue el 3-dic). Con el 2-dic: la sanidad el 2-dic a la noche, el ARCH el 3-dic y la decisión de los umbrales el 3 o el 4-dic. La sesión del bloque sigue el viernes 4-dic (corregido el 2-dic).
 **Confirmado por el humano vía PM (2026-11-30):**
-- **Fechas:** día 1 hoy, 30-nov; galería tipo ficha el lunes 1-dic; día 2 el martes 2-dic; sanidad el 2-dic a la noche; ARCH el 3-dic; umbrales el 4-dic; sesión del bloque el viernes 5-dic.
+- **Fechas:** día 1 hoy, 30-nov; galería tipo ficha el lunes 1-dic; día 2 el martes 2-dic; sanidad el 2-dic a la noche; ARCH el 3-dic; umbrales el 4-dic; sesión del bloque el viernes 4-dic.
 - **Nombres:** `P1_C1` y `P2_C1` para el control; `D1_P1_01` a `D1_P1_12` y `D1_P2_01` a `D1_P2_12` para el día 1.
 
 ## Registro de borrado: teléfonos (para el acta)
@@ -471,11 +473,11 @@ El **día 1 es el lunes 1-dic**, con la cámara en 9:16, la misma luz y **la dis
 
 ### M-28 (2026-11-30): K2 en la sesión del bloque y la propuesta de K3 en el S26 Ultra (entrega del ARCH `f83956d`)
 
-**K2, aprobado por el humano:** en la sesión del bloque del 5-dic, en el **S23**, unas **5 capturas por la app de P1 y otras 5 de P2**, que estarán presentes (15 a 20 min). Se anotan solo el `score_max` y la banda de cada una, **sin imágenes**. Las capturas se borran como siempre (ADR-0008). **Un genuino en la banda no es una falla del contrato ni un dato para el umbral**: el bloque prueba el flujo.
+**K2, aprobado por el humano:** en la sesión del bloque del 4-dic, en el **S23**, unas **5 capturas por la app de P1 y otras 5 de P2**, que estarán presentes (15 a 20 min). Se anotan solo el `score_max` y la banda de cada una, **sin imágenes**. Las capturas se borran como siempre (ADR-0008). **Un genuino en la banda no es una falla del contrato ni un dato para el umbral**: el bloque prueba el flujo.
 - **TESTER:** suma **H10 · K2** al guion del bloque. El `score_max` no lo ve el agente ni el supervisor (HU-05 §6, HU-07 v7), así que el DEV lo lee de la base, **solo lectura**: la fila de cada `consulta` (el `score_max` o el campo que guarde el score, y la banda), sin ningún dato de imagen. P1 y P2 tienen que estar en la galería (SIM-P-0019 y SIM-P-0020, cargadas el 1-dic). Cada captura que dé candidato deja una revisión pendiente que vence sola: no se decide nada por la API.
-- **DEV:** en la preparación del 4-dic confirmas **dónde** está el score de cada consulta en la base y con qué consulta de solo lectura se ve, y lo anotas en el registro.
+- **DEV:** en la preparación del 3-dic confirmas **dónde** está el score de cada consulta en la base y con qué consulta de solo lectura se ve, y lo anotas en el registro.
 
-**K3 en el S26 Ultra:** aprobado por el humano para después del 5-dic y antes de la demo al MININTER. La fecha y un punto técnico van al humano, abajo. Sin K3, los umbrales no se usan frente al MININTER.
+**K3 en el S26 Ultra:** aprobado por el humano para después del 4-dic y antes de la demo al MININTER. La fecha y un punto técnico van al humano, abajo. Sin K3, los umbrales no se usan frente al MININTER.
 
 ### M-29 (2026-11-30): K3, la verificación en el S26 Ultra antes de la demo (decisión del humano, opción A)
 
@@ -487,7 +489,7 @@ El **día 1 es el lunes 1-dic**, con la cámara en 9:16, la misma luz y **la dis
   2. autorizar la PC;
   3. instalar la CA de NGINX (huella `14:74:99:F3…98:D2`) como certificado de usuario;
   4. cómo se deshace cada cosa al final.
-- **DEV:** dos APK **del mismo commit**, el definitivo del bloque después del 5-dic, en `Movil_Buscador_apk\HU-05\K3\`, con `SHA256SUMS`: el de **release** (firmado con la llave de fuera del repositorio) y el de **depuración**.
+- **DEV:** dos APK **del mismo commit**, el definitivo del bloque después del 4-dic, en `Movil_Buscador_apk\HU-05\K3\`, con `SHA256SUMS`: el de **release** (firmado con la llave de fuera del repositorio) y el de **depuración**.
 - **TESTER:** el guion de K3 en `pruebas/datos/` (sin fotos) y la plantilla de resultados que pone K3 al lado de K1 (la sanidad) y de K2 (H10).
 
 **El 8-dic (el DEV corre los `adb` y avisa antes de cada paso del humano; nada de volcados con una clave a la vista):**
@@ -529,7 +531,7 @@ El S26 queda listo para el APK descargable de la demo.
    - `Movil_Buscador_capturas\HU05-HU06\K3\PASOS-HUMANO-S26-ULTRA.md` queda **sin uso**: se reescribe para el release cuando exista el VPS.
    - Los APK de K3 en `Movil_Buscador_apk\HU-05\K3\` **no se compilan** por ahora.
    - El guion `pruebas/datos/GUION-K3-S26.md` y la plantilla K1-K2-K3 (`98b25a8`) se conservan y se ajustan al release del VPS cuando haya fecha.
-3. **La sesión del bloque del viernes 5-dic sigue en el S23**, con el APK de depuración y con H10 (K2, 5 capturas por persona).
+3. **La sesión del bloque del viernes 4-dic sigue en el S23**, con el APK de depuración y con H10 (K2, 5 capturas por persona).
 
 **Sigue en pie:** sin K3, los umbrales de la demo **no se usan frente al MININTER** (ARCH `f83956d`).
 
@@ -586,7 +588,7 @@ Encargo del PM aprobado por el humano. **Reemplaza en parte la M-4 punto 5:** do
    - ningún contenedor recreado con otra configuración;
    - las revisiones pendientes que dejó la carga contadas, o 0.
 
-   Las filas de bitácora y de consulta de la carga **no se borran** (la bitácora es solo de agregado). Se identifican en el informe por agente y ventana de hora, para que el DEV las excluya en H10 del 5-dic.
+   Las filas de bitácora y de consulta de la carga **no se borran** (la bitácora es solo de agregado). Se identifican en el informe por agente y ventana de hora, para que el DEV las excluya en H10 del 4-dic.
 7. Commit solo de tus rutas con `[TESTER]` y `ESTADO TESTER` al LEAD.
 
 **B3 · El informe de la sanidad (TESTER + ARCH).** El informe de `sanidad_personas.py` (2-dic a la noche) suma, **por persona (P1 y P2) y por día**:
@@ -619,7 +621,7 @@ Todo va como **k/n con el denominador a la vista**, más la cota superior por la
 - **Si aparece un 401 o un 423, un candidato o una violación de la regla 7:** se detiene, no se reintenta y me avisas.
 - La corrida medida sigue el **miércoles 3-dic**, después de la sanidad y con mi aviso.
 
-**M-31, adenda 4 (2026-12-01): humo de B2 hecho, sin incidentes** (TESTER `3cbef21`). **Para H10 del 5-dic (DEV):** se excluyen las filas de la ventana **2026-12-02 03:46:17 a 03:46:50 UTC** (22:46:17 a 22:46:50 de Lima, 1-dic), de `agente1` y `agente2`: 28 consultas y 6 `LOGIN_OK`. También los 2 `LOGIN_OK` de `revisor1` justo antes y justo después de esa ventana. Además, las ventanas que deje la corrida medida del 3-dic, que el TESTER anota en `informes/TESTER-CARGA.md`.
+**M-31, adenda 4 (2026-12-01): humo de B2 hecho, sin incidentes** (TESTER `3cbef21`). **Para H10 del 4-dic (DEV):** se excluyen las filas de la ventana **2026-12-02 03:46:17 a 03:46:50 UTC** (22:46:17 a 22:46:50 de Lima, 1-dic), de `agente1` y `agente2`: 28 consultas y 6 `LOGIN_OK`. También los 2 `LOGIN_OK` de `revisor1` justo antes y justo después de esa ventana. Además, las ventanas que deje la corrida medida del 3-dic, que el TESTER anota en `informes/TESTER-CARGA.md`.
 
 ### M-32 (2026-12-01, noche): llegó el día 2, adelantado por el humano
 
@@ -666,9 +668,9 @@ Todo va como **k/n con el denominador a la vista**, más la cota superior por la
 
 ### M-33 (2026-12-01, noche): decisiones del humano sobre los umbrales y el borrado
 
-1. **Umbrales: opción A** (ENTREGA ARCH `c2c750e`). Se **mantienen el alto en 0,363 y el bajo en 0,28**, los dos **NO CALIBRADOS** (`demo-nocal-2026-11-26`). **No cambia nada:** ni `.env`, ni el motor, ni se repite R2. La fila "Jue 4-dic, tarde · DEV" de la M-25 **no aplica**.
+1. **Umbrales: opción A** (ENTREGA ARCH `c2c750e`). Se **mantienen el alto en 0,363 y el bajo en 0,28**, los dos **NO CALIBRADOS** (`demo-nocal-2026-11-26`). **No cambia nada:** ni `.env`, ni el motor, ni se repite R2. La fila "Jue 3-dic, tarde · DEV" de la M-25 **no aplica**.
    - **Guion del bloque (TESTER):** una persona ausente de la galería puede dar "No concluyente — verifique por otros medios". Eso se presenta como **comportamiento prudente** y no como falla.
-   - **Se revisa otra vez** si K2 (H10, el 5-dic) o K3 dan un genuino por debajo de 0,363 o de 0,28, o un candidato falso.
+   - **Se revisa otra vez** si K2 (H10, el 4-dic) o K3 dan un genuino por debajo de 0,363 o de 0,28, o un candidato falso.
 2. **Borrado autorizado del mini piloto y de las fotos de control** (TESTER, **después** de cerrar la corrida medida de B2):
    - en `consentidas\`, los originales del mini piloto (`P1_4` a `P1_9` y `P2_4` a `P2_9`) y todos los controles (`P1_C*` y `P2_C*`);
    - sus derivados: `minipiloto-entrada\`, `minipiloto-procesadas\` y los controles procesados que haya.
@@ -679,13 +681,13 @@ Todo va como **k/n con el denominador a la vista**, más la cota superior por la
 **M-33, adenda (2026-12-01, noche): la corrida medida de B2 está hecha** (TESTER `934124b`).
 - **Resultado:** 1093 pedidos, todos 200. p95: placa 71 ms, rostro 140 ms y login 190 ms, muy por debajo de los supuestos de la PA #4 (es la PC local, no el VPS). La regla 7 tiene 0 violaciones, y hubo 0 candidatos y 0 respuestas 401 o 423. El compose quedó limpio.
 - **Arbitraje de las 9 discrepancias de `carga_026`:** dio `captura_rechazada` donde se esperaba `sin_coincidencia`. **Se apartó el dato de la prueba**, no el código: la API llama a `/calidad` antes de comparar y la rechaza por exposición, que es la regla 3 de AGENTS.md. Ya está corregido en `preparar_rostros_carga.py`. **No se repite la corrida:** el resultado vale y en el informe se aclara que 9 de las 358 consultas de rostro siguieron el camino de rechazo.
-- **Para H10 del 5-dic (DEV):** se excluye además la ventana **2026-12-02 de 04:08:23 a 04:14:28 UTC** (de 23:08:23 a 23:14:28 de Lima, 1-dic), de `agente1` y `agente2`: 908 consultas y 192 `LOGIN_OK`, más 2 de `revisor1`.
+- **Para H10 del 4-dic (DEV):** se excluye además la ventana **2026-12-02 de 04:08:23 a 04:14:28 UTC** (de 23:08:23 a 23:14:28 de Lima, 1-dic), de `agente1` y `agente2`: 908 consultas y 192 `LOGIN_OK`, más 2 de `revisor1`.
 
-### M-34 (2026-12-02): requisitos del bloque registrados y umbral bajo por defecto del motor (DEV y TESTER; propuesta, espera el OK del humano en el punto 3)
+### M-34 (2026-12-02): requisitos del bloque registrados y umbral bajo por defecto del motor (DEV y TESTER; punto 3 aprobado por el humano el 2-dic)
 
 **Reemplaza:** la fila de preparación del DEV de la M-25 en lo que toca a la CA y a PCAPdroid. La fila del DEV sobre umbrales sigue **sin aplicar** (M-33).
 
-**Fecha del bloque, a confirmar:** el 5-dic de 2026 es **sábado**, no viernes. Los días de la semana de la M-25 están corridos un día (el 4-dic es viernes). Mientras el PM no confirme, valen **las fechas**: preparación el 4-dic y sesión el 5-dic.
+**Fecha del bloque (decisión del humano, 2-dic; PRD `0ecd0da`):** la sesión del bloque HU-05 + HU-06 en el S23 es el **viernes 4-dic**. La preparación (DEV) y el guion (TESTER) van el **jueves 3-dic**.
 
 1. **Requisitos del bloque que ya dio por hechos el humano (2-dic, vía PM):**
    - **CA de NGINX en el S23:** verificada por el humano, huella `14:74:99:F3…98:D2`, la única en "Usuario".
@@ -696,7 +698,7 @@ Todo va como **k/n con el denominador a la vista**, más la cota superior por la
    - Confirmar por adb, con el S23 conectado, que PCAPdroid está instalado (`pm list packages`, solo el nombre del paquete) y que hay una CA de usuario. **No** se lee ni se copia nada más del teléfono. Lo anotas en `resultados-sesion.md`.
    - Confirmar los umbrales que de verdad usa el motor: `docker inspect` del contenedor `motor` con solo `MOTOR_UMBRAL_ALTO`, `MOTOR_UMBRAL_BAJO` y `MOTOR_UMBRAL_VERSION` (0.363, 0.28 y `demo-nocal-2026-11-26`). Además, `GET /salud` del motor con 20 personas, `g-99503df178596f0b` y la misma `version_umbral`.
    - **sslip.io** está aprobado para las pruebas y K3 (PRD B1, `2e133a6`). Lo anotas en `docs/despliegue/DOMINIO.md` **cuando exista el VPS**, no ahora.
-3. **Hallazgo del ARCH: el umbral bajo por defecto del motor es 0,25** (`services/motor/app/config.py:45`). El 0,28 llega solo por `MOTOR_UMBRAL_BAJO` del `.env`, y si la variable falta, el compose pasa un valor vacío. **Propuesta del LEAD (espera el OK del humano):**
+3. **Hallazgo del ARCH: el umbral bajo por defecto del motor es 0,25** (`services/motor/app/config.py:45`). El 0,28 llega solo por `MOTOR_UMBRAL_BAJO` del `.env`, y si la variable falta, el compose pasa un valor vacío. **APROBADO por el humano (2-dic, vía PM), tal como se propuso:**
    - **DEV, en la preparación:** dejar por defecto `MOTOR_UMBRAL_BAJO` en 0.28 **y también** `MOTOR_UMBRAL_VERSION` en `demo-nocal-2026-11-26` (hoy es `provisional-1`). **Por qué cambian los dos:** si solo cambia el bajo, la etiqueta `provisional-1`, que hasta hoy quiere decir 0,363/0,25, pasaría a nombrar también 0,363/0,28, y `version_umbral` en la bitácora dejaría de decir qué umbrales se usaron (ADR-0019, punto 5). El alto sigue en 0.363. **No se cambia nada más.**
    - **Controles:** se reconstruye solo el motor. Antes y después, `GET /salud` y `docker inspect` deben dar lo mismo: 20 personas, `g-99503df178596f0b`, `demo-nocal-2026-11-26`. Como el `.env` ya pasa esos valores, la sesión ve exactamente el mismo motor.
    - **TESTER:** corre `services/motor/tests` contra el motor reconstruido y agrega una prueba de que, sin las tres variables, el motor arranca con 0.363, 0.28 y `demo-nocal-2026-11-26`. Si hay rojo, el cambio se revierte y el bloque sigue con el motor de hoy.
