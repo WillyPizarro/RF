@@ -17,6 +17,10 @@ Fuente: `PRD.md` (2026-11-18). Rol: BA. Skill: `escribir-hus`. Estado: **aprobad
 | [HU-09](HU-09-aviso-simulado-105.md) | Avisar al 105 (simulado) tras una placa con requisitoria o una coincidencia confirmada | Usuario en campo | Aviso simulado al 105 (decisión del 2026-11-20) |
 | [HU-10](HU-10-consultas-complementarias-placa.md) | Consultar datos del vehículo y papeletas de una placa (simulado) | Usuario en campo | Consultas complementarias de placa (decisión del 2026-11-20) |
 
+## Otros documentos del BA
+
+- [DIAGNOSTICO-PROCESO-ACTUAL.md](DIAGNOSTICO-PROCESO-ACTUAL.md): diagnóstico del proceso actual de consulta de requisitorias, como propuesta con supuestos marcados (brecha B6 del PRD, PA #1; 2026-12-01, pendiente de aprobación).
+
 ## Decisiones de redacción
 
 - **Las HUs cubren las funcionalidades del Componente 2.** Los entregables del Componente 1 (diagnóstico, matriz de fuentes, arquitectura, documentos OSIGP-FR), las pruebas, la evaluación biométrica y el despliegue son entregables, no funcionalidades de usuario: se gestionan en el plan, no como HUs.
