@@ -169,7 +169,7 @@ Base de datos de los simuladores (esquema propio, ADR-0006): `sim_vehiculo` (pla
 
 1. Base legal del tratamiento biométrico y de la consulta de requisitorias, confirmada por el área legal.
 2. Evaluación de impacto formal, con la retención de capturas de candidatos como riesgo principal.
-3. Integración con fuentes reales y convenios (PA #6), incluida la galería biométrica real.
+3. Integración con fuentes reales y convenios (PA #6), incluida la galería biométrica real. Propuesta por fuente, con supuestos marcados: [matriz de integración](viabilidad/MATRIZ-INTEGRACION.md) (B5, 2026-12-01). Esqueleto del [informe de viabilidad](viabilidad/INFORME-VIABILIDAD.md) (B4).
 4. Identidad institucional y MFA; administración de usuarios. Keycloak se entrega documentado, con sus dos variantes ([ADR-0020](adrs/0020-keycloak-al-final.md)); se recomienda el login OIDC estándar con MFA.
 5. Bitácora firmada y sellada; política de retención legal (PA #16).
 6. Prueba de vida y anti-suplantación; evaluación biométrica con datos representativos de la población. **Fotos de referencia y recalibración (PA #40):** los umbrales del MVP se calibran con fotos del equipo (ADR-0004) y no valen tal cual en producción. Antes de producción hay que recalibrar y evaluar con fotos de referencia de las fuentes reales (DNI, ficha policial o requisitoria judicial), con su cantidad, antigüedad y calidad reales, y con cualquier motor que se elija. Con una sola foto de referencia vieja o de baja calidad, aumentan los "No concluyente".
