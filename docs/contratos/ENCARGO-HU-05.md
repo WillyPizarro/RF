@@ -536,3 +536,26 @@ El S26 queda listo para el APK descargable de la demo.
 4. Se comprueba que `version_modelo` y `version_umbral` del VPS sean **los mismos que en K1 y K2**. Si no lo son, la comparación no vale.
 
 **Riesgo, ya avisado al PM:** la demo frente al MININTER con umbrales depende ahora de DESPLIEGUE-01 B2 (el VPS). Sin VPS no hay K3, y sin K3 no se muestran umbrales.
+
+### M-30 (2026-12-01): galería de 20 con P1_GAL y P2_GAL (TESTER y DEV)
+
+Es el paso del lunes 1-dic de la M-25. No reemplaza nada. Contratos sin cambio: HU-04 v9, HU-05 v1.8 y HU-06 v1.2.
+
+**Insumo:** `P1_GAL.jpg` y `P2_GAL.jpg` en `C:\Willy\Trabajo\MININTER\pruebas-rostros\consentidas\`. Las tomó el humano con la cámara nativa del **S26 Ultra** el 1-dic entre las 21:39 y las 21:40. Ninguna imagen va al repositorio, al chat ni al correo. Mapeo: **P1 = SIM-P-0019**, **P2 = SIM-P-0020**.
+
+**Entorno al 1-dic:** Docker está apagado y el motor no corre. Hoy no se usa ningún teléfono ni `adb`, y no se escribe código.
+
+**DEV:**
+1. Levanta Docker y el compose desde `-hu05` con el motor y `infra/.env` (la clave no se imprime en la consola). Me confirmas `GET motor/salud` con **18 personas** y el `version_modelo` y el `version_umbral` vigentes (`demo-nocal-2026-11-26`). Esa es la línea base.
+2. Esperas el aviso del TESTER. Con las 2 fotos ya en `SIM_FOTOS_ORIGEN`, recargas el motor (recrear el servicio) y le avisas al TESTER.
+3. `ESTADO DEV` con la salud de antes y la de después.
+
+**TESTER:**
+1. Procesa `P1_GAL` y `P2_GAL` con tu script de procesado (el mismo recorte de la app: `3b0a987` y `49c26b0`) en `consentidas\galeria-procesadas\`. Comprueba que haya **un solo rostro**, que no quede EXIF ni metadatos y la medición de siempre (rostro en el ancho, recorte, nitidez). Si una foto no cumple, **no la cargas**: me lo reportas y lo escalo.
+2. **Chequeo de identidad**, solo scores: P1_GAL contra las válidas del día 1 de P1, P2_GAL contra las de P2, y cada una contra la otra persona. Reportas sin reasignar nada.
+3. **Antes de copiar, le avisas al DEV.** Copias a `SIM_FOTOS_ORIGEN` como `SIM-P-0019__1.jpg` (P1) y `SIM-P-0020__1.jpg` (P2).
+4. Después de la recarga del DEV, confirmas que `GET motor/salud` dé **20 personas** con el **mismo** `version_modelo` y `version_umbral` que la línea base.
+5. En el informe (`informes/TESTER-HU-05.md`): solo los nombres de archivo, la medición, los scores de identidad y la salud de antes y después. Los originales `P1_GAL` y `P2_GAL` se conservan hasta el cierre del bloque y se borran con registro.
+6. Al terminar, `ESTADO TESTER`.
+
+**Mañana, martes 2-dic:** control, día 2 (S26 Ultra), procesado con chequeo de identidad y, **con mi aviso**, la sanidad (M-25).
