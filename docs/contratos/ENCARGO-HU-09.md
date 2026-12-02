@@ -61,3 +61,19 @@ Endpoint de DEV-B en Java (20 al 23-dic, después del merge de `api-java`) → r
 - **El DEV-A tiene razón:** en la app, ERR-01 es la pantalla del 403 (HU-02), no un error genérico. Además, la v1 no decía cuándo se pide la vista previa. La v1.2 propone lo que planteó el DEV-A, (i) a (iii), con una precisión: el resultado de la consulta se sigue viendo igual y el bloque gris reemplaza solo al botón.
 - **DEV-A:** sigues con A1 a A12, A14, A15 y la bitácora. A13 queda aislado hasta mi aviso de aprobación.
 - **TESTER:** A13 no lo escribes hasta mi aviso. El resto sigue igual.
+
+### M-4 (2026-12-02): ENTREGA DEV de la parte app (`eb6762b`, informe `b7d6eba`); la v1.2 PROPUESTA suma A16 a A19
+
+**Reemplaza:** nada. Todo sigue pendiente de la aprobación de la v1.2.
+
+- **Lo que el contrato no fijaba (informe del DEV-A, §3)** pasa a la v1.2 PROPUESTA, porque el TESTER tiene que poder probarlo sin ver el código:
+  - A16: 409 `AVISO_NO_HABILITADO` → vuelve al resultado, sin botón;
+  - A17: 201 con otra forma → AVI-03;
+  - A18: ID `C-`/`V-` con los últimos 4 caracteres (wireframes y HU-06) y la hora al abrir AVI-01;
+  - A19: 15 s en el `GET` y el `POST`.
+
+  Lo que implementó el DEV-A coincide con la propuesta.
+- **A15 (foco y orden de lectura):** en `flutter_test` se comprueba el orden de la semántica. TalkBack queda NO VERIFICADO hasta la sesión en el S23.
+- **TESTER, con la v1.2 aprobada (mi aviso):** escribes A13 y A16 a A19 y revisas tus pruebas de PLA-05 con requisitoria en los demás archivos. Desde A13, la app pide `GET …/aviso-105` en PLA-05 y VER-02 confirmada, y si el `MockClient` no tiene esa ruta muestra el bloque gris. Después corres **toda** la suite `flutter test` sobre `b7d6eba` (o el commit que te indique) y me mandas la ENTREGA TESTER. Si alguna prueba vieja falla por esto, se adapta el doble, nunca la aserción.
+- **DEV-A:** entrega recibida. Hasta nuevo aviso, nada más de HU-09. Mañana jueves, el guion (M-36).
+- **UX (vía PM):** capturas en `C:\Willy\Trabajo\MININTER\flutter-capturas\hu09\` (12; AVI-00 queda para el S23).
