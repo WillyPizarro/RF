@@ -1,8 +1,8 @@
 # CONTRATO — API-JAVA Reescritura de la API en Java 21 con Spring Boot 4.1.x
 
 **Tipo:** Refactor. La API hace lo mismo que hoy, con el mismo contrato HTTP; cambian el lenguaje, el framework y la herramienta de migraciones.
-**Versión:** v1
-**Estado:** **Aprobado** (humano vía PM, 2026-12-02), con las 7 decisiones propuestas
+**Versión:** v1.1
+**Estado:** **Aprobado** (humano vía PM, 2026-12-02), con las 7 decisiones propuestas · v1.1 (2026-12-02): precisiones del LEAD que aplican la regla de la §1 (la referencia es Python), sin decisiones nuevas; se informan al humano
 **Origen:** encargo PM → LEAD (2026-12-02); PRD PA #37 (`7fa61e1`, adenda `e0cc4f3`); ADR-0021 **Aceptado** (rama `arch-api-java`, `01dba10`), con las decisiones D1 a D4 del humano; evaluación `docs/arch/evaluaciones/PA-37-api-java-reestimacion.md` (`01dba10`), §1, §2, §3, §4.4 y §5
 **Rama de trabajo:** `api-java`, desde `hu-05` `e0cc4f3`. Worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-java`. Sin push ni merge. Cuando `hu-05` se mergee a `main`, el LEAD la rebasa sobre `main` (§9)
 **Quién trabaja:** **DEV-B** (segundo DEV, solo Java), **DEV-A** (el DEV de siempre: bloque, HU-09 en la app, VPS) y **el TESTER**. Las rutas de cada uno están en la §10
@@ -30,7 +30,7 @@
 | Entra | No entra (no se toca) |
 |---|---|
 | La API completa en Java 21 con Spring Boot 4.1.x, en `services/api-java/` hasta el corte y en `services/api/` desde el corte | La app (`apps/movil/`), el motor (`services/motor/`), los simuladores, NGINX, Supabase Auth |
-| Las migraciones V1 a V4 en Flyway, traducidas 1 a 1 desde `services/api/alembic/versions/0001` a `0004` | `contratos/api/openapi.json`, `contratos/motor/`, `contratos/fuentes/` (**sin cambios**; el *endpoint* de HU-09 lo cambia su propio contrato) |
+| Las migraciones V1 a V4 en Flyway, traducidas 1 a 1 desde `services/api/alembic/versions/0001` a `0004`. Única diferencia: el `GRANT`/`REVOKE` de `0003` sobre `alembic_version` va sobre `flyway_schema_history` (v1.1, N7) | `contratos/api/openapi.json`, `contratos/motor/`, `contratos/fuentes/` (**sin cambios**; el *endpoint* de HU-09 lo cambia su propio contrato) |
 | Los comandos `migrar` y `cargar-usuarios` de la imagen nueva (§3.6) | Los umbrales (0,363 / 0,28, opción A), los modelos, la galería, `version_modelo` y `version_umbral` |
 | El *override* de compose para correr la suite contra Java (§5) | Nuevas funciones. El *endpoint* de HU-09 lo construye DEV-B, pero con el contrato de HU-09, no con este |
 | La adaptación del arnés del TESTER (§4.2) y sus pruebas nuevas (§4.3) | El VPS (fase B de DESPLIEGUE-01), que hace DEV-A con su contrato |
@@ -66,7 +66,7 @@ Regla general: **todo lo que hoy se observa por las cuatro interfaces de arriba 
 | 1.13 | Purga a las 24 h | Cada `CAPTURA_PURGA_CADA_S`, en una transacción: revisiones pendientes vencidas (`FOR UPDATE SKIP LOCKED`, de a 100) → borra la captura, revisión y consulta a `vencida`, `CAPTURA_ELIMINADA` y `REVISION_VENCIDA`; además borra capturas vencidas huérfanas. Si falla: log `purga_fallida` sin datos y reintento en el ciclo siguiente | `captura.py:54-110`; ADR-0008 |
 | 1.14 | Regla 7 | Ningún error del motor, de una fuente, de Auth o de la base se convierte en "Sin coincidencia" ni en "sin requisitoria". La respuesta del motor y la de las fuentes se validan de forma estricta (§3.4); lo que no calza es error controlado | ADR-0014; `cliente_motor.py:28-29`; `fuente_placas.py:30-31` |
 | 1.15 | Sin registro no hay resultado | Si no se puede escribir la bitácora, la operación responde 503 `SERVICIO_NO_DISPONIBLE` y no devuelve resultado | `placas.py` (`consulta_no_registrada`); ADR-0005 §2 |
-| 1.16 | Variables de entorno | Mismos nombres, mismos valores por defecto y mismo formato (los 26 campos de `config.py`, más `MIGRACION_DATABASE_URL`, `API_APP_CLAVE` y `CLAVE_USUARIOS_PRUEBA`). `DATABASE_URL` y `MIGRACION_DATABASE_URL` siguen siendo `postgresql://…` | `config.py`; ADR-0021 punto 4 |
+| 1.16 | Variables de entorno | Mismos nombres, mismos valores por defecto y mismo formato (los 26 campos de `config.py`, más `MIGRACION_DATABASE_URL`, `API_APP_CLAVE`, `CLAVE_USUARIOS_PRUEBA` y `AUTH_ADMIN_CLAVE`, que lee la carga de usuarios en `supabase_auth.py:102` y que en el VPS solo recibe la carga (v1.1)). `DATABASE_URL` y `MIGRACION_DATABASE_URL` siguen siendo `postgresql://…` | `config.py`; ADR-0021 punto 4 |
 | 1.17 | `GET /v1/salud` | Misma forma; `version` en semver. **Decisión propuesta 6:** la versión de la imagen Java es `0.2.0` | `salud.py`; `test_salud.py` |
 | 1.18 | La palabra prohibida | No aparece en ninguna respuesta, log, código ni mensaje de la API (regla de negocio 1) | AGENTS.md regla 1 |
 
@@ -96,7 +96,13 @@ Valores de Python en `e0cc4f3`. **El TESTER fotografía cada fila contra Python 
 | V12 | `bitacora`: `limite` | Entero de 1 a 100; 50 por defecto | 422 `SOLICITUD_INVALIDA` | `consulta_bitacora.py:36-37`, `:127` |
 | V13 | `bitacora`: `desde`, `hasta` | Fecha y hora que acepte Pydantic (ISO 8601; **el TESTER fotografía si acepta números como segundos epoch**) | 422 si no se puede leer | `consulta_bitacora.py:123-124` |
 | V14 | `bitacora`: `tipo` | Uno de los tipos de evento del contrato | 422 | `consulta_bitacora.py:125` |
-| V15 | Parámetro `{id}` que no es UUID | La fotografía del TESTER fija la respuesta (404 o 422) | La de Python | `revisiones.py`, `consultas.py` |
+| V15 | Parámetro `{id}` que no es UUID | 404 con el código propio del recurso (`REVISION_NO_ENCONTRADA`, `CONSULTA_NO_ENCONTRADA`). **Se aceptan las mismas formas de UUID que acepta `uuid.UUID` de Python** (sin guiones, con llaves, `urn:uuid:`, mayúsculas), con el mismo resultado (v1.1) | La de Python | `revisiones.py`, `consultas.py`; ESTADO DEV-B 2-dic (g) |
+| V16 | `HEAD` y `OPTIONS` sobre rutas que solo tienen `GET` | 405 `METODO_NO_PERMITIDO` con `Allow` (no 200) | La de Python | Starlette; ESTADO DEV-B 2-dic (a) (v1.1) |
+| V17 | Ruta con barra final (por ejemplo `/v1/salud/`) | La de Python (Starlette redirige con 307 a la ruta sin barra); el TESTER fotografía el código, la cabecera `Location` y si lleva `X-Id-Traza` y `no-store` | La de Python | Starlette; (b) (v1.1) |
+| V18 | `login`, `refresh` y `placa` con `Content-Type` que no es JSON (o sin `Content-Type`) | La de Python: 422 `SOLICITUD_INVALIDA` (sin `Content-Type` se lee como JSON). **Nunca 415 ni 500** | La de Python | FastAPI; (c) (v1.1) |
+| V19 | Parámetro de *query* repetido | **Gana el último** (no se juntan con coma) | La de Python | FastAPI; (d) (v1.1) |
+| V20 | Rutas que existen en Python sin estar en `openapi.json` (por ejemplo `/v1/bitacora/{x}`) | Las mismas respuestas que Python (`GET` 404 `NO_ENCONTRADO` sin pedir sesión; otros métodos 405 con `Allow: GET`) | La de Python | (e) (v1.1) |
+| V21 | JSON con `NaN`, `Infinity` o `-Infinity` | La de Python (el `json` de Python los acepta); el TESTER fotografía qué responde cada operación | La de Python | (f) (v1.1) |
 
 #### 3.2 `POST /v1/consultas/rostro` (multipart propio, en memoria)
 
@@ -178,13 +184,13 @@ El TESTER las escribe y **las corre primero contra Python**: lo que Python hace 
 
 | # | Qué comprueba | Origen |
 |---|---|---|
-| N1 | Cada fila V1 a V15 y R1 a R5 (la fotografía de §3.1 y §3.2) | ADR-0021, consecuencias |
+| N1 | Cada fila V1 a V21 y R1 a R5 (la fotografía de §3.1 y §3.2) | ADR-0021, consecuencias |
 | N2 | Después de una consulta de rostro sin candidato y con candidato, ningún archivo del contenedor `api` (incluidos `/tmp` y el directorio de *multipart*) tiene la marca del JPEG | R6 |
 | N3 | El motor recibe los mismos bytes que se mandaron (el `motor-doble` devuelve o registra el sha256 de lo que recibe) | R7 |
 | N4 | 401 y 403 de seguridad con el formato de error, `WWW-Authenticate`, `X-Id-Traza` y `no-store`; ninguna respuesta con HTML ni traza de la pila (URL mal codificada, cabecera inválida, `/error`) | §1.4 a 1.7 |
 | N5 | Nada de Actuator expuesto (`/actuator`, `/actuator/health` → 404 con el formato de error) | C7 |
 | N6 | Captura cifrada por Python se lee con Java y al revés (§3.3) | §3.3 |
-| N7 | El esquema que deja Flyway es igual al que deja Alembic: `pg_dump --schema-only` de las dos bases, normalizado, difiere **solo** en `alembic_version` / `flyway_schema_history`. Mismos `GRANT`/`REVOKE`, trigger y roles | ADR-0021 punto 4 |
+| N7 | El esquema que deja Flyway es igual al que deja Alembic: `pg_dump --schema-only` de las dos bases, normalizado, difiere **solo** en `alembic_version` / `flyway_schema_history`, **incluido su `GRANT SELECT … TO api_app`** (la V3 de Flyway lo da sobre `flyway_schema_history`, porque `alembic_version` no existe; v1.1). Mismos `GRANT`/`REVOKE`, trigger y roles | ADR-0021 punto 4 |
 | N8 | La imagen de `api` no tiene `python` ni `python3` | C1 |
 | N9 | Purga concurrente con una decisión en curso: la revisión termina `decidida` o `vencida`, nunca las dos ni ninguna, y la bitácora es coherente | evaluación §2.3 punto 5 |
 
@@ -271,15 +277,20 @@ Rostro y revisión (HU-05, HU-06) **se portan desde el commit con veredicto** de
 
 ## Fuera del contrato (decide DEV-B)
 
+**No se agrega** la comprobación de la versión del esquema en la API en marcha que menciona el ADR-0021 punto 4: la API en Python no la hace hoy (no hay lectura de `alembic_version` en `services/api/app/`), y este refactor no agrega comportamiento (v1.1). El ARCH lo precisa en el ADR.
+
+
 La estructura de paquetes y clases, `JdbcTemplate` o `JdbcClient`, cómo se convierte la URL `postgresql://` a JDBC, la herramienta del *healthcheck*, Maven (versiones fijas sin rangos, tomadas del BOM de Spring Boot 4.1.x, anotadas en su informe, incluida la de Flyway), cómo arma su base de desarrollo aislada. Todo respetando el ADR-0021: sin JPA, sin WebFlux, sin springdoc en marcha, SQL explícito, `STATELESS`, sin CSRF.
 
 ## Preguntas abiertas para el humano
 
 1. ~~¿Aprueba las decisiones propuestas 1 a 7?~~ Aprobadas (2-dic).
-2. **Hallazgo:** la purga de Python **ya** usa `FOR UPDATE SKIP LOCKED` (`captura.py:54-62`); el ADR-0021 punto 5 lo da como brecha "si alguna vez hay dos instancias". El contrato lo conserva (§1.13). Va al ARCH como precisión, sin acción del humano.
+2. **Hallazgo (al ARCH):** el ADR-0021 punto 4 dice que la API en marcha comprueba la versión del esquema en el VPS; la API en Python no lo hace (v1.1).
+3. **Hallazgo:** la purga de Python **ya** usa `FOR UPDATE SKIP LOCKED` (`captura.py:54-62`); el ADR-0021 punto 5 lo da como brecha "si alguna vez hay dos instancias". El contrato lo conserva (§1.13). Va al ARCH como precisión, sin acción del humano.
 
 ## Changelog
 
 | Versión | Fecha | Cambio | Motivo | Aprobado por |
 |---|---|---|---|---|
 | v1 | 2026-12-02 | Versión inicial | Encargo PM (PA #37, ADR-0021 aceptado `01dba10`) | Humano vía PM (2026-12-02), con las decisiones 1 a 7 |
+| v1.1 | 2026-12-02 | `AUTH_ADMIN_CLAVE` en 1.16; `GRANT` de V3 sobre `flyway_schema_history` (alcance y N7); V15 precisada y V16 a V21 nuevas (HEAD/OPTIONS, barra final, `Content-Type` no JSON, *query* repetida, rutas fuera de `openapi.json`, `NaN`); sin comprobación de versión del esquema | Dudas de DEV-B (ESTADO DEV-B, 2-dic). Todas aplican la regla de la §1 (la referencia es Python): sin decisión nueva | LEAD; se informa al humano vía PM |
