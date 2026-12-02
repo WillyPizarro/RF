@@ -618,3 +618,27 @@ Todo va como **k/n con el denominador a la vista**, más la cota superior por la
 - La corrida medida sigue el **miércoles 3-dic**, después de la sanidad y con mi aviso.
 
 **M-31, adenda 4 (2026-12-01): humo de B2 hecho, sin incidentes** (TESTER `3cbef21`). **Para H10 del 5-dic (DEV):** se excluyen las filas de la ventana **2026-12-02 03:46:17 a 03:46:50 UTC** (22:46:17 a 22:46:50 de Lima, 1-dic), de `agente1` y `agente2`: 28 consultas y 6 `LOGIN_OK`. También los 2 `LOGIN_OK` de `revisor1` justo antes y justo después de esa ventana. Además, las ventanas que deje la corrida medida del 3-dic, que el TESTER anota en `informes/TESTER-CARGA.md`.
+
+### M-32 (2026-12-01, noche): llegó el día 2, adelantado por el humano
+
+**Insumo:** en `consentidas\`, renombradas por el PM por orden de hora: `D2_P1_01` a `D2_P1_16` (16 fotos, 1-dic de 22:53:31 a 22:54:07) y `D2_P2_01` a `D2_P2_20` (20 fotos, de 22:55:06 a 22:57:38). Son del S26 Ultra con la cámara nativa.
+
+**Condiciones, que se registran en el informe y en la sanidad:**
+- interior, de noche y con luz artificial;
+- es el **mismo día que la galería** (`P1_GAL` y `P2_GAL`, de 21:39 a 21:40);
+- P1 tiene el **pelo suelto**;
+- P2 lleva **lentes** en `D2_P2_11` a `D2_P2_16` (6 de 20) y en el resto no;
+- **no hubo foto de control:** la distancia (28 a 30 %) se verifica con todas.
+
+**Decisión del LEAD sobre las fechas:**
+- El día 2 se **procesa esta noche**.
+- La sanidad **se adelanta** y corre **en cuanto el ARCH responda** cómo tratar "mismo día que la galería" y "con y sin lentes", siempre con mi aviso. Si el ARCH responde esta noche, corre esta noche; si no, el **martes 2-dic a la mañana**.
+- La corrida medida de B2 va **después** de la sanidad, con mi aviso (puede ser el 2-dic).
+
+**TESTER (ahora):**
+1. Procesa el día 2 en `consentidas\dia2-procesadas\`, con las marcadas aparte, como en el día 1. Mide la distancia en todas, porque no hubo control, y reporta cuáles quedan fuera de 1/4 a 1/3.
+2. **Chequeo de identidad**, solo scores: cada foto contra las válidas del día 1 de su persona, contra su foto de galería y contra la otra persona. **Separa P2 con lentes (11 a 16) de P2 sin lentes.** No reasignas nada.
+3. Agrega `--tomadas` del día 2 (`consentidas\` filtrado por `D2_`, o una carpeta de entrada) para la fila K1.
+4. **No corras la sanidad** hasta mi aviso. `ESTADO TESTER` al terminar.
+
+**ARCH:** decide si las genuinas del día 2 se reportan aparte o con una marca, dado que se tomaron el mismo día que la galería (un sesgo optimista posible). También decide cómo se separan con y sin lentes en las filas de la §6.1 (un subgrupo de P2 con k/n propio). Responde con `ESTADO ARCH`.
