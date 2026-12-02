@@ -28,6 +28,8 @@ const etiquetaTipo = {
   'CAPTURA_VISTA': 'Captura vista por el revisor',
   'CAPTURA_ELIMINADA': 'Captura eliminada',
   'REVISION_VENCIDA': 'Revisión vencida',
+  // CONTRATO-HU-09 §2 (provisional, como las de v7).
+  'AVISO_105_SIMULADO': 'Aviso simulado al 105',
 };
 
 const etiquetaResultado = {
@@ -657,6 +659,9 @@ class _DetalleRegistro extends StatelessWidget {
                   if (r.capturaId != null && r.capturaId!.isNotEmpty)
                     _Campo('ID de captura', r.capturaId!),
                   if (r.score != null) _Campo('Score', _numero(r.score!)),
+                  // HU-09 §2: solo si la ubicación estaba disponible; nunca coordenadas.
+                  if (r.tipoEvento == 'AVISO_105_SIMULADO' && r.ubicacionDisponible != null)
+                    _Campo('Ubicación disponible', r.ubicacionDisponible! ? 'sí' : 'no'),
                   const SizedBox(height: 20),
                   const Text(
                     'Origen: datos sintéticos',

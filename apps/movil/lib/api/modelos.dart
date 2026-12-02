@@ -104,7 +104,12 @@ class ResultadoPlaca {
     required this.motivoCodigo,
     required this.motivoTexto,
     required this.consultadoEn,
+    this.consultaId,
   });
+
+  /// `consulta_id`: lo usa el aviso simulado al 105 (HU-09). null si la respuesta no lo trae: PLA-05
+  /// muestra entonces el bloque de error en lugar del botón (CONTRATO-HU-09 A13), nunca lo oculta.
+  final String? consultaId;
 
   final String placa;
 
@@ -132,6 +137,7 @@ class ResultadoPlaca {
       motivoCodigo: codigo,
       motivoTexto: _texto(motivo['texto']),
       consultadoEn: consultado,
+      consultaId: _texto(json['consulta_id']),
     );
   }
 }
@@ -202,7 +208,11 @@ class RegistroBitacora {
     required this.score,
     required this.capturaId,
     required this.codigoError,
+    this.ubicacionDisponible,
   });
+
+  /// `parametros.ubicacion_disponible` de AVISO_105_SIMULADO (HU-09 §2), si es booleano.
+  final bool? ubicacionDisponible;
 
   final String id;
   final String ocurridoEn;
@@ -236,6 +246,9 @@ class RegistroBitacora {
       score: score is num ? score : null,
       capturaId: _texto(json['captura_id']),
       codigoError: _texto(json['codigo_error']),
+      ubicacionDisponible: parametros is Map && parametros['ubicacion_disponible'] is bool
+          ? parametros['ubicacion_disponible'] as bool
+          : null,
     );
   }
 }
@@ -257,5 +270,109 @@ class PaginaBitacora {
       registros.add(registro);
     }
     return PaginaBitacora(registros, _texto(json['siguiente_cursor']));
+  }
+}
+
+/// `mensaje.candidatos[]` de `VistaAviso105` (CONTRATO-HU-09 §1.1). Sin score, referencia ni foto.
+class CandidatoAviso105 {
+  const CandidatoAviso105({required this.orden, required this.codigoRequisitoria, required this.nombre});
+
+  final int orden;
+  final String codigoRequisitoria;
+  final String nombre;
+
+  static CandidatoAviso105? desde(Object? json) {
+    if (json is! Map) return null;
+    final orden = json['orden'];
+    final codigo = _texto(json['codigo_requisitoria']);
+    final nombre = _texto(json['nombre']);
+    if (orden is! int || codigo == null || nombre == null) return null;
+    return CandidatoAviso105(orden: orden, codigoRequisitoria: codigo, nombre: nombre);
+  }
+}
+
+/// Schema `VistaAviso105` (GET /v1/consultas/{id}/aviso-105, CONTRATO-HU-09 §1.1).
+class VistaAviso105 {
+  const VistaAviso105({
+    required this.consultaId,
+    required this.tipo,
+    required this.habilitado,
+    required this.registradoEn,
+    required this.placa,
+    required this.candidatos,
+  });
+
+  final String consultaId;
+
+  /// 'placa' | 'rostro'.
+  final String tipo;
+  final bool habilitado;
+  final String? registradoEn;
+
+  /// `mensaje.placa` (solo placa).
+  final String? placa;
+
+  /// `mensaje.candidatos` en su orden (solo rostro).
+  final List<CandidatoAviso105>? candidatos;
+
+  static VistaAviso105? desde(Object? json) {
+    if (json is! Map) return null;
+    final id = _texto(json['consulta_id']);
+    final tipo = _texto(json['tipo']);
+    final habilitado = json['habilitado'];
+    final registrado = json['registrado_en'];
+    if (id == null || tipo == null || habilitado is! bool) return null;
+    if (tipo != 'placa' && tipo != 'rostro') return null;
+    if (registrado != null && (registrado is! String || DateTime.tryParse(registrado) == null)) {
+      return null;
+    }
+    final mensaje = json['mensaje'];
+    String? placa;
+    List<CandidatoAviso105>? candidatos;
+    if (mensaje != null) {
+      if (mensaje is! Map) return null;
+      if (tipo == 'placa') {
+        placa = _texto(mensaje['placa']);
+        if (placa == null || mensaje['candidatos'] != null) return null;
+      } else {
+        final lista = mensaje['candidatos'];
+        if (lista is! List || lista.isEmpty || mensaje['placa'] != null) return null;
+        final leidos = <CandidatoAviso105>[];
+        for (final c in lista) {
+          final candidato = CandidatoAviso105.desde(c);
+          if (candidato == null) return null;
+          leidos.add(candidato);
+        }
+        leidos.sort((a, b) => a.orden.compareTo(b.orden));
+        candidatos = leidos;
+      }
+    } else if (habilitado || registrado != null) {
+      // Habilitada (o ya avisada) sin mensaje: forma inválida; nunca un AVI-01 con datos faltantes.
+      return null;
+    }
+    return VistaAviso105(
+      consultaId: id,
+      tipo: tipo,
+      habilitado: habilitado,
+      registradoEn: registrado as String?,
+      placa: placa,
+      candidatos: candidatos,
+    );
+  }
+}
+
+/// Schema `RespuestaAviso105` (201 de POST /v1/consultas/{id}/aviso-105).
+class RegistroAviso105 {
+  const RegistroAviso105(this.consultaId, this.registradoEn);
+
+  final String consultaId;
+  final String registradoEn;
+
+  static RegistroAviso105? desde(Object? json) {
+    if (json is! Map) return null;
+    final id = _texto(json['consulta_id']);
+    final registrado = _texto(json['registrado_en']);
+    if (id == null || registrado == null || DateTime.tryParse(registrado) == null) return null;
+    return RegistroAviso105(id, registrado);
   }
 }
