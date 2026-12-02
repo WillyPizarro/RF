@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:clock/clock.dart';
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/modelos.dart';
@@ -23,7 +24,7 @@ import 'comunes.dart';
 /// - No se llama, envía ni contacta nada fuera de la API.
 
 const textoBotonAviso = 'Avisar al 105 (simulado)';
-const _textoErrorVista = 'No se pudo completar la operación; intente nuevamente';
+const _textoErrorVista = 'No se pudo preparar el aviso simulado al 105; intente nuevamente';
 const _textoNoRegistrado = 'No se pudo registrar el aviso simulado; intente nuevamente.';
 const _sinUbicacion = 'Ubicación no disponible.';
 const _sinPermiso = 'Ubicación no disponible: la app no tiene permiso de ubicación.';
@@ -31,8 +32,8 @@ const _sinPermiso = 'Ubicación no disponible: la app no tiene permiso de ubicac
 /// Tiempo máximo de la lectura de ubicación (ADR-0016 punto 2, provisional; decisión 5).
 const tiempoMaximoUbicacion = Duration(seconds: 10);
 
-/// Tiempo máximo del POST del aviso: pasado, AVI-03 (A12). Igual que el envío de rostro.
-const _limiteRegistro = Duration(seconds: 15);
+/// Tiempo máximo del GET y del POST del aviso (A19): el GET va a A13 y el POST a A12.
+const _limite = Duration(seconds: 15);
 
 String _ruta(String consultaId) => '/v1/consultas/${Uri.encodeComponent(consultaId)}/aviso-105';
 
@@ -70,11 +71,26 @@ class _EstadoSeccionAviso105 extends State<SeccionAviso105> {
   VistaAviso105? _vista;
   bool _pidiendoPermiso = false;
 
+  /// A13 (v1.2): "Reintentar" en curso ("Comprobando…", botón desactivado).
+  bool _reintentando = false;
+
+  /// A13 (v1.2): el bloque se anuncia (`liveRegion`) solo si un "Reintentar" vuelve a fallar.
+  bool _anunciarError = false;
+
+  /// A13 (v1.2): si el reintento sale bien, el foco pasa al botón "Avisar al 105 (simulado)".
+  final _focoBoton = FocusNode(debugLabel: 'aviso-105');
+
   @override
   void initState() {
     super.initState();
     _sesion = AmbitoSesion.leer(context);
     unawaited(_cargar());
+  }
+
+  @override
+  void dispose() {
+    _focoBoton.dispose();
+    super.dispose();
   }
 
   void _poner(_EstadoSeccion estado, [VistaAviso105? vista]) {
@@ -86,31 +102,48 @@ class _EstadoSeccionAviso105 extends State<SeccionAviso105> {
   }
 
   /// GET de la vista previa (A1, A13). Cualquier falla es un error, nunca "sin botón".
-  Future<void> _cargar() async {
+  Future<void> _cargar({bool reintento = false}) async {
     final id = widget.consultaId;
-    _poner(_EstadoSeccion.cargando);
-    if (id == null) {
-      _poner(_EstadoSeccion.error);
+    if (reintento) {
+      setState(() => _reintentando = true); // el bloque se queda, con "Comprobando…"
+    } else {
+      _poner(_EstadoSeccion.cargando);
+    }
+    VistaAviso105? vista;
+    if (id != null) {
+      try {
+        final r = await _sesion.llamarAutenticado(_ruta(id)).timeout(_limite);
+        if (!mounted || r == null) return;
+        final leida = r.estado == 200 ? VistaAviso105.desde(r.cuerpo) : null;
+        if (leida != null && leida.consultaId == id) vista = leida;
+      } catch (_) {
+        // red caída o tiempo agotado: error (A13, A19)
+      }
+    }
+    if (!mounted) return;
+    if (vista == null) {
+      setState(() {
+        _reintentando = false;
+        _anunciarError = reintento;
+        _estado = _EstadoSeccion.error;
+        _vista = null;
+      });
       return;
     }
-    try {
-      final r = await _sesion.llamarAutenticado(_ruta(id)).timeout(_limiteRegistro);
-      if (!mounted || r == null) return;
-      final vista = r.estado == 200 ? VistaAviso105.desde(r.cuerpo) : null;
-      if (vista != null && vista.consultaId == id) {
-        if (vista.registradoEn != null) {
-          _poner(_EstadoSeccion.registrado, vista);
-        } else if (vista.habilitado) {
-          _poner(_EstadoSeccion.boton, vista);
-        } else {
-          _poner(_EstadoSeccion.oculto, vista);
-        }
-        return;
-      }
-    } catch (_) {
-      // red caída o tiempo agotado: error (A13)
+    final estado = vista.registradoEn != null
+        ? _EstadoSeccion.registrado
+        : (vista.habilitado ? _EstadoSeccion.boton : _EstadoSeccion.oculto);
+    setState(() {
+      _reintentando = false;
+      _anunciarError = false;
+      _estado = estado;
+      _vista = vista;
+    });
+    if (reintento && estado == _EstadoSeccion.boton) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _focoBoton.requestFocus();
+      });
     }
-    _poner(_EstadoSeccion.error);
   }
 
   /// A4 y A6: el permiso se pide solo al pulsar y a lo sumo una vez por consulta.
@@ -147,28 +180,42 @@ class _EstadoSeccionAviso105 extends State<SeccionAviso105> {
       case _EstadoSeccion.oculto:
         return const SizedBox.shrink();
       case _EstadoSeccion.error:
-        return _BloqueErrorVista(alReintentar: () => unawaited(_cargar()));
+        return _BloqueErrorVista(
+          anunciar: _anunciarError,
+          reintentando: _reintentando,
+          alReintentar: () => unawaited(_cargar(reintento: true)),
+        );
       case _EstadoSeccion.registrado:
         return Boton(
           texto: 'Aviso simulado registrado · ${hora(_vista!.registradoEn!)}',
           variante: VarianteBoton.secundario,
           deshabilitado: true,
+          colorTextoDeshabilitado: Colores.tenue, // contraste legible (revisión UX, M-5)
         );
       case _EstadoSeccion.boton:
         return Boton(
           texto: textoBotonAviso,
           variante: VarianteBoton.secundario,
           deshabilitado: _pidiendoPermiso,
+          focusNode: _focoBoton,
           alTocar: () => unawaited(_alPulsar()),
         );
     }
   }
 }
 
-/// A13 (CONTRATO-HU-09 v1.2, PROPUESTA): en lugar del botón, el bloque gris con "Reintentar".
+/// A13 (CONTRATO-HU-09 v1.2): en lugar del botón, el bloque gris con "Reintentar". El resultado de
+/// la consulta se sigue viendo igual.
 class _BloqueErrorVista extends StatelessWidget {
-  const _BloqueErrorVista({required this.alReintentar});
+  const _BloqueErrorVista({
+    required this.anunciar,
+    required this.reintentando,
+    required this.alReintentar,
+  });
 
+  /// `liveRegion` solo si un "Reintentar" volvió a fallar; en la carga inicial, no.
+  final bool anunciar;
+  final bool reintentando;
   final VoidCallback alReintentar;
 
   @override
@@ -177,7 +224,7 @@ class _BloqueErrorVista extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Semantics(
-          liveRegion: true,
+          liveRegion: anunciar,
           child: Container(
             padding: const EdgeInsets.all(14),
             margin: const EdgeInsets.only(bottom: 12),
@@ -193,7 +240,34 @@ class _BloqueErrorVista extends StatelessWidget {
             ),
           ),
         ),
-        Boton(texto: 'Reintentar', variante: VarianteBoton.secundario, alTocar: alReintentar),
+        if (reintentando)
+          Semantics(
+            liveRegion: true,
+            child: const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: Text(
+                'Comprobando…',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 16, color: Colores.texto),
+              ),
+            ),
+          ),
+        Semantics(
+          label: 'Reintentar, aviso al 105 (simulado)',
+          button: true,
+          enabled: !reintentando,
+          excludeSemantics: true,
+          onTap: reintentando ? null : alReintentar,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            child: Boton(
+              texto: 'Reintentar',
+              variante: VarianteBoton.secundario,
+              deshabilitado: reintentando,
+              alTocar: alReintentar,
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -294,7 +368,7 @@ class _EstadoPantallaAviso105 extends State<PantallaAviso105> {
             metodo: 'POST',
             cuerpo: {'ubicacion_disponible': disponible},
           )
-          .timeout(_limiteRegistro);
+          .timeout(_limite);
       if (!mounted || r == null) return;
       if (r.estado == 201) {
         final registro = RegistroAviso105.desde(r.cuerpo);
@@ -464,7 +538,8 @@ class _EstadoPantallaAviso105 extends State<PantallaAviso105> {
   }
 }
 
-/// "✕  Aviso al 105 (simulado)". El título es lo primero que se lee (A15).
+/// "✕  Aviso al 105 (simulado)": el ✕ a la izquierda (wireframe AVI-01). El título igual es lo
+/// primero que se lee (A15): orden de lectura título → ✕.
 class _EncabezadoAviso extends StatelessWidget {
   const _EncabezadoAviso({required this.alCerrar});
 
@@ -475,28 +550,36 @@ class _EncabezadoAviso extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Colores.borde))),
-      child: Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: const Padding(
-                padding: EdgeInsets.only(left: 8),
-                child: Text(
-                  'Aviso al 105 (simulado)',
-                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: Colores.texto),
+      child: Semantics(
+        container: true,
+        explicitChildNodes: true,
+        child: Row(
+          children: [
+            Semantics(
+              sortKey: const OrdinalSortKey(1),
+              child: BotonIcono(
+                etiqueta: 'Cerrar',
+                simbolo: '✕',
+                deshabilitado: alCerrar == null,
+                alTocar: alCerrar ?? () {},
+                estilo: const TextStyle(fontSize: 22, color: Colores.primario),
+              ),
+            ),
+            Expanded(
+              child: Semantics(
+                sortKey: const OrdinalSortKey(0),
+                header: true,
+                child: const Padding(
+                  padding: EdgeInsets.only(left: 4),
+                  child: Text(
+                    'Aviso al 105 (simulado)',
+                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: Colores.texto),
+                  ),
                 ),
               ),
             ),
-          ),
-          BotonIcono(
-            etiqueta: 'Cerrar',
-            simbolo: '✕',
-            deshabilitado: alCerrar == null,
-            alTocar: alCerrar ?? () {},
-            estilo: const TextStyle(fontSize: 22, color: Colores.primario),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

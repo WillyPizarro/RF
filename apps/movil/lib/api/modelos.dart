@@ -209,7 +209,15 @@ class RegistroBitacora {
     required this.capturaId,
     required this.codigoError,
     this.ubicacionDisponible,
+    this.consultaId,
+    this.tipoConsulta,
   });
+
+  /// `consulta_id` del registro, si es texto.
+  final String? consultaId;
+
+  /// `parametros.tipo` de AVISO_105_SIMULADO (HU-09 §2, v1.3): 'placa' | 'rostro' u otro valor.
+  final String? tipoConsulta;
 
   /// `parametros.ubicacion_disponible` de AVISO_105_SIMULADO (HU-09 §2), si es booleano.
   final bool? ubicacionDisponible;
@@ -249,6 +257,8 @@ class RegistroBitacora {
       ubicacionDisponible: parametros is Map && parametros['ubicacion_disponible'] is bool
           ? parametros['ubicacion_disponible'] as bool
           : null,
+      consultaId: _texto(json['consulta_id']),
+      tipoConsulta: parametros is Map ? _texto(parametros['tipo']) : null,
     );
   }
 }
