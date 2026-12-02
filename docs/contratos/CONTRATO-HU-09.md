@@ -1,7 +1,7 @@
 # CONTRATO — HU-09 Aviso simulado al 105
 
 **Tipo:** Feature
-**Versión:** v1.1
+**Versión:** v1.2 (PROPUESTA, pendiente del humano vía PM; A13 y cuándo va el `GET`)
 **Estado:** **Aprobado** · **v1.1 aprobada (humano vía PM, 2026-12-02):** la rama sale ya de `hu-05`, el borde de la ubicación (§3.1) y `flutter_test` ya · v1 (humano vía PM, 2026-12-02): P1 = no (solo la placa), P2 = A (todos los candidatos) y las decisiones 1 a 6
 **Origen:** encargo PM → LEAD (2026-12-02, aprobado por el humano): "el CONTRATO de HU-09, con el endpoint en Java según el ADR-0021 y la app a cargo del DEV-A". HU-09 aprobada el 2026-11-20 y dentro del MVP (PRD, decisión del humano del 2026-11-24). ADR-0016 (supuestos de trabajo del PA #32 y del PA #34). Wireframes aprobados (`docs/ux/wireframes/HU-09-aviso-simulado-105.md`)
 **Quién:** **DEV-A**, la app (Flutter) y `contratos/api/openapi.json` · **DEV-B**, el *endpoint* en Java · **TESTER**, las pruebas de la API y de la app y la sesión en el S23 · **UX**, la revisión de AVI-00 a AVI-03, PLA-05 y VER-02
@@ -112,7 +112,7 @@ Cualquier otra (sin requisitoria, placa no registrada, error, pendiente de revis
 | A10 | "Registrar aviso simulado" → 201 | AVI-02: "Aviso simulado registrado" · "No se envió nada a ninguna central. Quedó en la bitácora." · "<ID> · hh:mm" · "Volver al resultado" | Wireframe AVI-02 |
 | A11 | → 409 `AVISO_YA_REGISTRADO` | Como A3 (ya está registrado; no es un error) | E6 |
 | A12 | → 503, 5xx, sin red o tiempo agotado | AVI-03 (gris): "No se pudo registrar el aviso simulado; intente nuevamente." · "Reintentar" · "Volver". **Nunca** dice que se registró; la consulta no cuenta como avisada | E8; regla 7 |
-| A13 | Error en la vista previa (`GET` 502 o 503) | El error genérico de la app (ERR-01), sin abrir AVI-01 con datos faltantes | Regla 7 |
+| A13 | **(v1.2)** El `GET …/aviso-105` se hace **solo** al mostrar PLA-05 (`con_requisitoria`) y VER-02 con decisión "Confirmar" del propio agente; en ningún otro resultado ni para el revisor (A2). Al volver a abrir la consulta, se repite. AVI-01 usa el `mensaje` de ese mismo `GET`, sin un segundo pedido al pulsar. **Si ese `GET` falla** (502, 503, otro 5xx, 404, sin red, tiempo agotado o cuerpo con otra forma): el resultado de la consulta se sigue viendo igual; **en lugar del botón** va el bloque gris de la app "No se pudo completar la operación; intente nuevamente" con "Reintentar" (repite el `GET`), y AVI-01 no se abre. Nunca se oculta el botón en silencio ni se abre AVI-01 con datos faltantes | Regla 7; hallazgo del DEV-A (ERR-01 es la pantalla del 403 de HU-02, no un error genérico); texto de CONTRATO-HU-01 "Otro error" |
 | A14 | Coordenadas | **Solo en la memoria de la app** mientras AVI-01 está en pantalla. No se escriben en disco ni en logs, y no viajan en ninguna solicitud | ADR-0016 punto 4 |
 | A15 | Accesibilidad | El foco va al título; la tarjeta "SIMULACIÓN" se lee antes que el mensaje; botones de al menos 48 × 48 | Wireframes |
 
@@ -186,7 +186,7 @@ Este *endpoint* **no** puede entrar en `api-java` antes del veredicto de la API 
 
 ## Nombres que no se negocian
 
-`GET` / `POST /v1/consultas/{id}/aviso-105` · `UbicacionAviso` · `asegurarPermisoUbicacion` · `leerUnaVez` · `tiempoMaximo` · `PermisoUbicacion.concedido` / `.denegado` · `LecturaUbicacion` (`latitud`, `longitud`, `precisionM`, `hora`) · `Dependencias.ubicacion` · `apps/movil/lib/bordes/ubicacion.dart` · `ubicacion_disponible` · `habilitado` · `registrado_en` · `mensaje.placa` · `mensaje.candidatos[].orden`, `codigo_requisitoria`, `nombre` · `AVISO_105_SIMULADO` · `AVISO_YA_REGISTRADO` · `AVISO_NO_HABILITADO` · "Avisar al 105 (simulado)" · "Registrar aviso simulado" · "Cancelar" · "SIMULACIÓN" · "No incluye fotos." · "Posible coincidencia — requiere revisión" · "Ubicación no disponible." · "Ubicación no disponible: la app no tiene permiso de ubicación." · "Aviso simulado registrado" · "Aviso simulado registrado · hh:mm" · "No se pudo registrar el aviso simulado; intente nuevamente." · "Reintentar" · "Volver" · "Aviso simulado al 105" (etiqueta de la bitácora) · "Ubicación disponible: sí/no"
+`GET` / `POST /v1/consultas/{id}/aviso-105` · `UbicacionAviso` · `asegurarPermisoUbicacion` · `leerUnaVez` · `tiempoMaximo` · `PermisoUbicacion.concedido` / `.denegado` · `LecturaUbicacion` (`latitud`, `longitud`, `precisionM`, `hora`) · `Dependencias.ubicacion` · `apps/movil/lib/bordes/ubicacion.dart` · `ubicacion_disponible` · `habilitado` · `registrado_en` · `mensaje.placa` · `mensaje.candidatos[].orden`, `codigo_requisitoria`, `nombre` · `AVISO_105_SIMULADO` · `AVISO_YA_REGISTRADO` · `AVISO_NO_HABILITADO` · "Avisar al 105 (simulado)" · "Registrar aviso simulado" · "Cancelar" · "SIMULACIÓN" · "No incluye fotos." · "Posible coincidencia — requiere revisión" · "Ubicación no disponible." · "Ubicación no disponible: la app no tiene permiso de ubicación." · "Aviso simulado registrado" · "Aviso simulado registrado · hh:mm" · "No se pudo registrar el aviso simulado; intente nuevamente." · "Reintentar" · "Volver" · "Aviso simulado al 105" (etiqueta de la bitácora) · "No se pudo completar la operación; intente nuevamente" (A13, v1.2) · "Ubicación disponible: sí/no"
 
 ## Rutas de cada rol
 
@@ -224,5 +224,6 @@ Cómo se garantiza "un solo aviso" en la base (índice, bloqueo), cómo se lee l
 
 | Versión | Fecha | Cambio | Motivo | Aprobado por |
 |---|---|---|---|---|
+| v1.2 | 2026-12-02 | A13: cuándo va el `GET` de la vista previa y qué se ve si falla (bloque gris con "Reintentar" en lugar del botón; no ERR-01) | Hallazgo del DEV-A (`fe319e0`): la v1 mandaba a ERR-01, que en la app es "No tiene permiso…" (403, HU-02), y no decía cuándo se pide la vista previa. El contrato no lo decía | **PENDIENTE** (humano vía PM; UX revisa el bloque gris) |
 | v1.1 | 2026-12-02 | §8: `hu-09` sale ya de `hu-05` `89c7808`; sin contenedores hasta el *endpoint*. §3.1 nueva: borde `UbicacionAviso` (nombres fijos). §5: `flutter_test` ya; `integration_test` y S23 después | El humano autorizó adelantar HU-09 (PM, 2-dic). Sin un borde con nombre, el TESTER no puede escribir A4 a A7 y A14 sin ver el código del DEV | Humano vía PM (2026-12-02) |
 | v1 | 2026-12-02 | Versión inicial | Encargo PM (2-dic) | Humano vía PM (2026-12-02): P1 no, P2 A, decisiones 1 a 6 |

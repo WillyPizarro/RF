@@ -53,3 +53,11 @@ Endpoint de DEV-B en Java (20 al 23-dic, después del merge de `api-java`) → r
 - **Hallazgo (b1), el servicio `GeolocatorLocationService` (`foregroundServiceType=location`), que no usamos: se saca del manifiesto con `tools:node="remove"`.** Lo mismo con cualquier permiso `FOREGROUND_SERVICE*` que meta el *merge* del plugin. Aplica la minimización del ADR-0016 y la §4 (sin ubicación en segundo plano). En el informe va el manifiesto final del APK, que se comprueba con `apkanalyzer` cuando haya APK (en esta etapa no se compila).
 - **Hallazgo (b2), excluir `com.google.android.gms` (`play-services-location`): NO, por ahora.** Puede romper el plugin en tiempo de ejecución y no se puede verificar sin el S23. Va al ARCH junto con (a).
 - **Hallazgo (a): en Android 12 o superior, `forceLocationManager` usa `FUSED_PROVIDER`, que en un teléfono con Google implementa Play services.** Refuerza el riesgo NO VERIFICADO del ADR-0016 (§4) y no cambia el contrato ahora. Lo documentas en tu informe. Va al ARCH (brecha 10) vía PM, y se mide en la sesión del S23 con PCAPdroid, después del *endpoint*. Si el ARCH pide otro proveedor (por ejemplo, `GPS_PROVIDER` explícito), será un contrato v1.2.
+
+### M-3 (2026-12-02): A13, arbitrado como "el contrato no lo decía" → contrato v1.2 PROPUESTA
+
+**Reemplaza:** nada todavía. Cuando la v1.2 esté aprobada, A13 es el de la v1.2.
+
+- **El DEV-A tiene razón:** en la app, ERR-01 es la pantalla del 403 (HU-02), no un error genérico. Además, la v1 no decía cuándo se pide la vista previa. La v1.2 propone lo que planteó el DEV-A, (i) a (iii), con una precisión: el resultado de la consulta se sigue viendo igual y el bloque gris reemplaza solo al botón.
+- **DEV-A:** sigues con A1 a A12, A14, A15 y la bitácora. A13 queda aislado hasta mi aviso de aprobación.
+- **TESTER:** A13 no lo escribes hasta mi aviso. El resto sigue igual.
