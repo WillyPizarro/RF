@@ -211,7 +211,7 @@
 - PA 2: botón posterior en ROS-05. La variante A (revisor separado) es la de ADR-0003; la variante B requiere reabrir ADR-0003.
 - PA 15 / PA 22: datos y número de candidatos visibles para el agente. Por defecto no se ven.
 - PA 21: motivo (provisional, ADR-0011: catálogo + "Otro").
-- PA 25: aviso a la persona fotografiada (zona reservada en ROS-02).
+- PA 25: aviso a la persona fotografiada. Sigue abierto; no va en el MVP: ni la app ni el prototipo tienen una zona reservada en ROS-02 (CONTRATO-HU-05 §6). Si se decide que el aviso es un paso previo, iría entre ROS-01 y ROS-02.
 - PA 4 y PA 16: umbrales y conservación de imágenes. Sin impacto visual hoy.
 
 ## Fuera de alcance respetado
