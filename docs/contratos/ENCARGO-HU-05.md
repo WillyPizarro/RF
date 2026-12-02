@@ -444,6 +444,7 @@ El **día 1 es el lunes 1-dic**, con la cámara en 9:16, la misma luz y **la dis
 | 2026-11-30 15:49:20 -05:00 | TESTER | `consentidas\piloto-procesadas\` (6 recortes) | `Remove-Item` definitivo. Listado de verificación: 0 archivos del primer piloto | `informes/TESTER-HU-05.md`, "Registro de borrado" (`6fe8876`) |
 
 **Pendiente de borrar (con acta, cuando corresponda):** el mini piloto y los controles en `consentidas\` (después del día 2), y las fotos de los días 1 y 2 y la galería de P1/P2 al cierre del proyecto, según el instructivo.
+**Galería (M-30, 2026-12-01):** al cierre se borran los originales `P1_GAL.jpg` y `P2_GAL.jpg`, la copia en `consentidas\galeria-entrada\`, `consentidas\galeria-procesadas\` y `SIM-P-0019__1.jpg` y `SIM-P-0020__1.jpg` de `SIM_FOTOS_ORIGEN` (y después se recarga el motor). En el **S26 Ultra**, las 2 tomas del 1-dic (21:39-21:40) se borran de la Galería y de la Papelera, con confirmación del humano vía PM.
 
 **Decisión del humano (2026-11-30):** el acta formal de borrado se arma **al cierre**, sobre la plantilla OSIGP **FR-10** (Acta de Conformidad), y la hace el PM con todos los borrados juntos. Las fuentes son esta sección y `informes/TESTER-HU-05.md`, "Registro de borrado". **Las dos se siguen llenando** con cada borrado: fecha y hora, quién, qué (nombres y cantidades), método, verificación y fuente.
 
