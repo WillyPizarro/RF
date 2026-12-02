@@ -81,7 +81,7 @@ La M-31 del LEAD (`8d2a96c`, encargo del PM aprobado por el humano) reemplaza el
 **Reglas comunes:**
 
 - Siempre **k/n** con el denominador a la vista, **por persona (P1, P2) y por día**, y además el total de los 2 días.
-- **Regla de 3** solo cuando k = 0: cota ≈ 3/n (95 %), marcada **"nominal: las comparaciones no son independientes (las mismas 2 personas)"**. Con k > 0 va solo k/n, sin intervalo.
+- **Regla de 3** solo cuando k = 0 **y n ≥ 30**: cota ≈ 3/n (95 %), marcada **"nominal: las comparaciones no son independientes (las mismas 2 personas)"**. Con k > 0 va solo k/n, sin intervalo. Con n < 30 va solo k/n con la nota "n < 30, sin cota" (precisado el 2026-12-01, M-32: con n = 6 la cota sería 50 % y no dice nada).
 - **Nunca se suman** en una misma tasa comparaciones contra personas reales y contra SFHQ, ni comparaciones por par con búsquedas 1:N: cada una es su propia fila.
 
 **Definiciones:**
@@ -95,6 +95,24 @@ La M-31 del LEAD (`8d2a96c`, encargo del PM aprobado por el humano) reemplaza el
 | **Falsa aceptación por par — sintéticos** | Comparaciones de P1 o P2 contra cada SFHQ de fuera de la galería con **≥ 0,363** | Esas comparaciones | Fila aparte, con la leyenda "contra sintéticos; los sintéticos de un mismo generador sesgan al alza (sección 4)" |
 | **Falsa aceptación por búsqueda 1:N** | Búsquedas en las que **alguno de los hasta 3 candidatos** (score ≥ 0,363) **no es la persona** | Búsquedas hechas | Por galería: completa (20), y **sin la persona que se busca** (las búsquedas de A, contra la galería sin A; las de B, contra la galería sin B; nunca sin las dos a la vez). En la galería sin la persona, **cualquier** candidato es falso |
 | **No concluyente de una persona ausente** | Búsquedas con la galería sin esa persona cuyo máximo cae entre 0,28 y 0,363 | Ídem | **Agregado.** Es el dato que dice si conviene subir el 0,28 (sección 3, fila 3) |
+
+### 6.2 Día 2 y subgrupo con lentes (M-32, 2026-12-01)
+
+Hechos (M-32 del LEAD, `b0a2c16`): el día 2 se tomó el 1-dic de 22:53 a 22:57, **el mismo día que la galería** (`P1_GAL` y `P2_GAL`, 21:39 a 21:40), de noche y con luz artificial. P1, con el pelo suelto. P2, con **lentes** en `D2_P2_11` a `D2_P2_16` (6 de 20).
+
+**(a) Mismo día que la galería: aparte y marcado.**
+
+- Las genuinas del día 2 van en **su propia columna** (ya se reporta por día) con la marca **"mismo día que la galería (unos 75 min después): posible sesgo optimista"**. Cuando difieran, la columna lleva también las condiciones: "noche, luz artificial; P1 con el pelo suelto".
+- El **total de los 2 días** se sigue mostrando, con la misma marca.
+- **Para decidir el umbral bajo (sección 3) manda el día 1**, que es de otro día que la galería. El día 2 solo **suma** casos: si un genuino del día 2 da menos de 0,28, cuenta igual (un falso negativo con sesgo optimista es todavía más fuerte como señal). Si el día 2 sale mejor que el día 1, **no** se usa para justificar el 0,28.
+- Las filas de impostores (por par y 1:N) no llevan esta marca: el sesgo de mismo día es de los genuinos.
+
+**(b) Con y sin lentes: subgrupo de P2 con k/n propio.**
+
+- En **todas** las filas de la §6.1 donde entra P2 del día 2 (falla de captura, falso rechazo, falso negativo, falsa aceptación por par reales y SFHQ, y 1:N), la columna "P2, día 2" se parte en **"P2 sin lentes" (14)** y **"P2 con lentes" (6, `D2_P2_11` a `D2_P2_16`)**, cada una con su k/n, y además el total de P2 del día 2.
+- Las de P1 no se parten.
+- El informe dice si la foto de galería `P2_GAL` es **con o sin lentes**: cambia la lectura (con lentes contra una galería sin lentes es el caso difícil).
+- Con 6 fotos no se saca ninguna tasa: se reporta k/6, el score mínimo y el máximo, con la nota "n < 30, sin cota". Es un dato para la recomendación, no una conclusión.
 
 ## 7. Quién hace qué
 
