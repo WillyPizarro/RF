@@ -674,3 +674,8 @@ Todo va como **k/n con el denominador a la vista**, más la cota superior por la
 
    Se borran de forma definitiva, sin Papelera. Antes y después va un listado de verificación con nombres y cantidades, que no muestre otros archivos. Se anota la fecha y la hora en "Registro de borrado" de `informes/TESTER-HU-05.md`. **No se toca** nada del día 1, del día 2, de la galería, de `sanidad-2026-12-01\` ni de `SIM_FOTOS_ORIGEN`. Si una salida de la sanidad depende de algún archivo a borrar, me avisas antes de borrar.
 3. **`P2_GAL` no tiene lentes** (adenda 3 de la M-32).
+
+**M-33, adenda (2026-12-01, noche): la corrida medida de B2 está hecha** (TESTER `934124b`).
+- **Resultado:** 1093 pedidos, todos 200. p95: placa 71 ms, rostro 140 ms y login 190 ms, muy por debajo de los supuestos de la PA #4 (es la PC local, no el VPS). La regla 7 tiene 0 violaciones, y hubo 0 candidatos y 0 respuestas 401 o 423. El compose quedó limpio.
+- **Arbitraje de las 9 discrepancias de `carga_026`:** dio `captura_rechazada` donde se esperaba `sin_coincidencia`. **Se apartó el dato de la prueba**, no el código: la API llama a `/calidad` antes de comparar y la rechaza por exposición, que es la regla 3 de AGENTS.md. Ya está corregido en `preparar_rostros_carga.py`. **No se repite la corrida:** el resultado vale y en el informe se aclara que 9 de las 358 consultas de rostro siguieron el camino de rechazo.
+- **Para H10 del 5-dic (DEV):** se excluye además la ventana **2026-12-02 de 04:08:23 a 04:14:28 UTC** (de 23:08:23 a 23:14:28 de Lima, 1-dic), de `agente1` y `agente2`: 908 consultas y 192 `LOGIN_OK`, más 2 de `revisor1`.
