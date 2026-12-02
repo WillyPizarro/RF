@@ -237,6 +237,25 @@ El motor real da la banda y el máximo de cada búsqueda. Las comparaciones suel
 
 Se probó con un ensayo **sin personas reales**: dos caras SFHQ de la galería hicieron de A y B. Salieron las cinco secciones y la validación contra el motor (mediana 0,0054, máximo 0,0083). Esos números no son la sanidad y no se informan.
 
+### M-31 B3 y su adenda (2026-12-01): tasas por persona y día, SIN CORRER
+
+La adenda de la M-31 (definiciones del ARCH, `2918cc4`) reemplaza el "sin FMR ni FNMR" de la M-4 punto 5 y las definiciones B3 de la M-31. `sanidad_personas.py` suma la **sección 6** y el **encabezado literal** del ARCH (también como primera línea de la salida). Las filas van **por persona, por día y en total** (por persona y de las dos juntas), cada una por separado y sin sumarse entre ellas:
+- **Pérdida del procesamiento K1:** las tomadas que no salen del procesado de la PC (necesita `--tomadas P dia <carpeta de entrada>`).
+- **Falla de captura:** rechazos del motor por calidad (`422 CAPTURA_NO_COMPARABLE`) **sobre las tomadas**. Cualquier otro error del motor no entra en ninguna tasa y se lista aparte (regla 7).
+- **Falso rechazo (< 0,363) y falso negativo (< 0,28):** contra la propia foto de galería (PC) y en la búsqueda 1:N (motor real: la persona no está entre los candidatos / banda `sin_coincidencia`).
+- **Falsa aceptación:**
+  - por par entre las personas reales;
+  - por par contra SFHQ (sus fotos contra las 18 de la galería, y las 70 de fuera contra su galería), con la leyenda "los sintéticos sesgan al alza";
+  - por búsqueda 1:N con la galería completa (motor real) y sin la persona (PC; alguno de los 3 primeros ≥ 0,363).
+- **No concluyente de persona ausente:** galería sin la persona (PC), con el máximo en [0,28; 0,363).
+- **Regla de 3:** solo con k = 0, marcada "nominal: comparaciones no independientes". Con k > 0 va solo k/n.
+
+**Interpretaciones del TESTER, para que el ARCH las confirme:**
+- El denominador de la falla de captura son las fotos **tomadas**, como dice la adenda; incluye las que se perdieron en la PC.
+- "Sin A y sin B" se aplica como la galería **sin la persona que se busca**.
+
+Se ensayó **sin el motor real y sin personas reales**: un motor falso con la cadena local y caras SFHQ de `dispositivo\` hicieron de A y B, en dos días. Esos números no se informan.
+
 ## Piloto de las fotos de las 2 personas (M-21, 2026-11-30)
 
 > **Corrección 2026-11-30 (M-27):** las fotos de esta sección se tomaron con un **Samsung Galaxy S26 Ultra**, no con el S23. El campo `Model` del EXIF de los originales que quedan lo confirma. El S23 es el teléfono de desarrollo, donde el DEV midió la resolución (1280 × 720) y el recorte de la app. El procesado imita la app del S23 sobre fotos del S26 Ultra (4000 × 2252); la app en el S26 Ultra queda **NO VERIFICADA**. Los números de esta sección no cambian.
