@@ -703,3 +703,13 @@ Todo va como **k/n con el denominador a la vista**, más la cota superior por la
    - **Controles:** se reconstruye solo el motor. Antes y después, `GET /salud` y `docker inspect` deben dar lo mismo: 20 personas, `g-99503df178596f0b`, `demo-nocal-2026-11-26`. Como el `.env` ya pasa esos valores, la sesión ve exactamente el mismo motor.
    - **TESTER:** corre `services/motor/tests` contra el motor reconstruido y agrega una prueba de que, sin las tres variables, el motor arranca con 0.363, 0.28 y `demo-nocal-2026-11-26`. Si hay rojo, el cambio se revierte y el bloque sigue con el motor de hoy.
    - **Por qué antes del bloque y no después:** así el bloque prueba el código que se entrega y no hace falta otra vuelta de motor después del veredicto. **Salida alternativa** (si el humano no quiere tocar el motor en la víspera): solo los controles de `docker inspect` del punto 2, y el cambio entra como arreglo del bloque antes de la suite completa.
+
+### M-35 (2026-12-02, noche): arranque en w5 para el bloque del viernes 4-dic (DEV y TESTER)
+
+**Reemplaza:** nada; ordena la M-25 (filas del 3 y el 4-dic) y la M-34.
+
+- **Equipo en herdr w5:** pm `w5:p1`, arch `w5:p2`, lead `w5:p3`, más dev (DEV-A), tester y dev-b en paneles nuevos. **DEV-B** es un segundo DEV, solo para la API en Java, en la rama `api-java` (worktree `-java`) y solo en `services/api-java/` (`CONTRATO-API-JAVA.md` v1, aprobado). DEV-A y el TESTER **no** trabajan para API-JAVA hasta mi aviso. DEV-B no toca el compose del proyecto, y el 4-dic tampoco corre contenedores.
+- **DEV (DEV-A), jueves 3-dic:** la preparación de la M-25 y la M-34, puntos 2 y 3. Empiezas por el motor por defecto (0.28 y `demo-nocal-2026-11-26`), con `GET /salud` y `docker inspect` antes y después, y después avisas al TESTER. Para el adb, me pides por `ESTADO DEV` que el humano conecte el S23. Si en tus archivos de la sesión (`resultados-sesion.md`, notas de preparación) aparece "viernes 5-dic", lo corriges a **viernes 4-dic**.
+- **TESTER, jueves 3-dic:** el guion del bloque con la fecha **viernes 4-dic** (corriges cualquier "5-dic" en tus archivos) y la prueba de la M-34 punto 3 (sin las tres variables, el motor arranca con 0.363, 0.28 y `demo-nocal-2026-11-26`), más `services/motor/tests` contra el motor reconstruido, después del aviso de DEV-A.
+- **Viernes 4-dic:** la sesión del bloque (H1 a H10), como dicen la M-25 y la M-28/M-29. El DEV corre los adb y excluye en H10 las ventanas de carga (M-31 adenda 4 y M-33 adenda).
+- Aviso de vuelta, como siempre: `ESTADO <ROL>` o `ENTREGA <ROL>` a `lead`.
