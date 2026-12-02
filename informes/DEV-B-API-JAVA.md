@@ -1,6 +1,6 @@
 # DEV-B — API en Java 21 + Spring Boot 4.1.x (avance)
 
-Contrato: `docs/contratos/CONTRATO-API-JAVA.md` v1.1 (api-java 6c93d08). Encargo: `ENCARGO-API-JAVA.md` (M-2 c68f05a, M-3 fe4950d).
+Contrato: `docs/contratos/CONTRATO-API-JAVA.md` v1.2 (api-java 97175f6). Encargo: `ENCARGO-API-JAVA.md` (M-2 c68f05a, M-3 fe4950d).
 Rama `api-java`, solo `services/api-java/` y este informe. Sin push.
 
 ## Bloque 1 (M-2): base, Flyway V1 a V4 y sesión
@@ -108,7 +108,60 @@ La versión final de C1 a C7 queda para la ENTREGA, con la imagen completa.
 
 Antes de escribir código leí sin querer las líneas 1 a 60 de `services/api/tests/conftest.py`, y unas líneas sueltas por grep, al buscar cómo se arma el entorno. Son archivos del TESTER y el playbook pide no leerlos. No usé nada de eso en el código.
 
+## Bloque 2: placa y bitácora (HU-03, HU-07)
+
+### Qué hay
+
+- `GET /v1/motivos` y `POST /v1/consultas/placa`, como `app/placas.py`:
+  - orden motivo → formato → fuente;
+  - los 422 no consultan la fuente ni dejan evento;
+  - la consulta y su evento (CONSULTA_PLACA o ERROR_FUENTE) van en una sola transacción;
+  - si falla el registro, 503.
+- Adaptador de la fuente de placas, como `app/fuente_placas.py`:
+  - un reintento tras unos 200 ms ante 5xx, timeout o caída;
+  - sin reintento si la respuesta está fuera de contrato (502);
+  - nunca convierte un error en "sin requisitoria".
+- La respuesta de la fuente se valida con las reglas de pydantic 2.14 en modo estricto:
+  - JSON leído como jiter: solo UTF-8, sin BOM, sin surrogados sueltos;
+  - `es_sintetico` acepta `true`, `1` y `1.0`, igual que `Literal[True]`;
+  - `fecha_emision` se valida como `date.fromisoformat` de Python 3.12.
+- `GET /v1/bitacora`, como `app/consulta_bitacora.py`:
+  - filtros, orden y cursor keyset;
+  - CONSULTA_BITACORA con los filtros, en la misma transacción y después de leer;
+  - `score` siempre null.
+- La query se lee como Starlette (`parse_qsl`, gana el último, V19). Cada parámetro se valida como FastAPI con pydantic en modo laxo:
+  - `datetime` de speedate (fecha sola, instantes Unix en segundos o milisegundos, zonas hasta ±23:59);
+  - `int` con espacios, `+`, guiones bajos y `.0`;
+  - `Literal` para `tipo`.
+- El cursor se lee como Python: `urlsafe_b64decode` no estricto, `json.loads`, desempaque de 2 elementos y `datetime.fromisoformat` de Python 3.12 (C).
+- `GET /v1/bitacora/{x}` da 404 sin sesión; otros métodos dan 405 `Allow: GET` (V20).
+- Los números con decimales se escriben en las respuestas como `repr(float)` de Python. Hoy solo afecta a valores dentro de `parametros`.
+
+### Casos de Python que copié a propósito
+
+| Caso | Python | Java |
+|---|---|---|
+| `desde`/`hasta` con zona que, pasada a UTC, sale del año 1..9999 (p. ej. `0001-01-01T00:00:00+05:00`) | OverflowError sin atrapar: 500 | 500 |
+| Cursor válido en fecha pero con id que no es texto ni null (p. ej. `["2026-12-02", 123]`) | AttributeError sin atrapar: 500 | 500 |
+| Cursor con id null, fecha inválida, base64 roto o JSON roto | 422 | 422 |
+| Error en la query y además sin token | 401 primero (la sesión se resuelve antes que la query) | 401 |
+
+Los dos 500 son defectos menores de Python; los copio porque el contrato manda copiar Python. Si prefieres 422 ahí, es un cambio de una línea en cada lado.
+
+### Comprobación del bloque
+
+- **Prueba diferencial propia** (`src/test/.../DiferencialPythonTest.java`, no cuenta para el veredicto). Los esperados se generaron corriendo Python 3.12.16 + pydantic 2.14.4 + FastAPI 0.165.0 dentro de la imagen de la API en Python, en un contenedor sin red:
+  - **3.975 entradas** de utilidades, fijas y aleatorias: `datetime` de pydantic, `fromisoformat` + `_utc`, base64 de Python, `int` de pydantic, `repr(float)` y el cursor completo;
+  - **286 respuestas de fuente**, juzgadas con la propia `app.fuente_placas._interpretar`: tipos, faltantes, JSON raro, códigos HTTP.
+  - Resultado: **0 diferencias**.
+- **Humo en el entorno aislado `devb`** (ya bajado):
+  - motivos con agente (200) y con supervisor (403 con ACCESO_DENEGADO);
+  - placa: 401 sin token; 422 de JSON roto antes de la sesión; los tres MOTIVO_REQUERIDO; PLACA_FORMATO_INVALIDO; placa numérica (422); supervisor (403);
+  - placa normalizada (` abc-123 ` → `ABC-123`) y resultados con, sin y no registrada;
+  - fuente malformada → 502 y fuente con 500 → 503, con los dos intentos en el log y ERROR_FUENTE en la bitácora;
+  - bitácora: 403 para agente; paginación con cursor; filtros, incluido un parámetro repetido; `desde`/`hasta`; los 422 de la query y el cursor; `limite=5.0` (200); el desborde (500); 405 en PUT/DELETE; 404 en GET `/v1/bitacora/x`.
+
 ### Pendiente
 
-- Placa y bitácora (HU-03/HU-07), con la ruta de V20 ya en la tabla.
+- Las consultas del agente (`GET /v1/consultas` y `/v1/consultas/{id}`) son de HU-06: van con rostro y revisión.
 - Rostro y revisión, solo con una M-n del LEAD.

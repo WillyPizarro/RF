@@ -260,4 +260,56 @@ public final class Py {
             return Optional.empty();
         }
     }
+
+    /**
+     * Un {@code int} de pydantic 2.14 en modo laxo desde texto: espacios alrededor, signo, ceros a la
+     * izquierda, guiones bajos entre digitos y una parte decimal hecha solo de ceros ("5.0").
+     */
+    public static Optional<BigInteger> enteroPydantic(String texto) {
+        String t = strip(texto);
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("([+-]?)([0-9]+(?:_[0-9]+)*)(?:[.](0+))?").matcher(t);
+        if (!m.matches()) {
+            return Optional.empty();
+        }
+        BigInteger v = new BigInteger(m.group(2).replace("_", ""));
+        return Optional.of(m.group(1).equals("-") ? v.negate() : v);
+    }
+
+    /** {@code repr(float)} de Python (lo que escribe json.dumps para un float). */
+    public static String reprFloat(double d) {
+        if (Double.isNaN(d) || Double.isInfinite(d)) {
+            throw new IllegalArgumentException("JSON sin NaN ni Infinity (allow_nan=False)");
+        }
+        if (d == 0) {
+            return (1 / d < 0) ? "-0.0" : "0.0";
+        }
+        // Los digitos mas cortos que vuelven al mismo double, como repr: el redondeo mas cercano con
+        // 1, 2, ... 17 digitos.
+        java.math.BigDecimal exacto = new java.math.BigDecimal(d);
+        java.math.BigDecimal bd = exacto;
+        for (int p = 1; p <= 17; p++) {
+            java.math.BigDecimal r = exacto.round(new java.math.MathContext(p, java.math.RoundingMode.HALF_EVEN));
+            if (r.doubleValue() == d) {
+                bd = r;
+                break;
+            }
+        }
+        bd = bd.stripTrailingZeros();
+        String signo = bd.signum() < 0 ? "-" : "";
+        String digitos = bd.unscaledValue().abs().toString();
+        int punto = digitos.length() - bd.scale(); // valor = 0.digitos x 10^punto
+        if (punto > 16 || punto < -3) {
+            String mantisa = digitos.length() > 1 ? digitos.charAt(0) + "." + digitos.substring(1) : digitos;
+            int exp = punto - 1;
+            return signo + mantisa + "e" + (exp < 0 ? "-" : "+") + String.format(Locale.ROOT, "%02d", Math.abs(exp));
+        }
+        if (punto <= 0) {
+            return signo + "0." + "0".repeat(-punto) + digitos;
+        }
+        if (punto >= digitos.length()) {
+            return signo + digitos + "0".repeat(punto - digitos.length()) + ".0";
+        }
+        return signo + digitos.substring(0, punto) + "." + digitos.substring(punto);
+    }
 }
