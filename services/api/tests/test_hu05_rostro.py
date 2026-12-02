@@ -3,7 +3,7 @@ palabra prohibida), contra la API con el **doble del motor** (§3 "Reemplazable"
 
 La API se recrea con un override de compose (fuera del repositorio, `ayudas_rostro.override_compose`)
 que agrega `motor-doble` a la red interna y pone `MOTOR_URL=http://motor-doble:8002`. Los pedidos
-salen desde dentro del contenedor `api` (`red_interna.Sistema`). Al terminar, `api` vuelve a
+salen del contenedor de pruebas de la red interna (`red_interna.Sistema`, CONTRATO-API-JAVA §4.2). Al terminar, `api` vuelve a
 `infra/.env` sin el override y el doble se borra.
 
 Las bandas las decide la orden que va en el JPEG (`motor_doble.py`), así que estas pruebas **no
@@ -500,27 +500,10 @@ def test_bitacora_caida(sin_insert):
 
 # =========================================================== §4 Retención de la captura
 
-_BUSCAR = r'''
-import os, sys
-marca = sys.argv[1].encode("ascii")
-fuera = ("/proc", "/sys", "/dev", "/app/tests")
-hallados = []
-for raiz, dirs, archivos in os.walk("/", followlinks=False):
-    if raiz.startswith(fuera):
-        dirs[:] = []
-        continue
-    for a in archivos:
-        p = os.path.join(raiz, a)
-        try:
-            if os.path.islink(p) or not os.path.isfile(p) or os.path.getsize(p) > 50_000_000:
-                continue
-            with open(p, "rb") as f:
-                if marca in f.read():
-                    hallados.append(p)
-        except OSError:
-            pass
-print("\n".join(hallados))
-'''
+# CONTRATO-API-JAVA §4.2: la búsqueda se hace en el anfitrión sobre una copia del sistema de
+# archivos de `api` (`docker export`), no con `python` dentro de `api`. Mismo recorrido de
+# antes: se saltan estas carpetas, los enlaces y los archivos de más de 50 MB.
+_FUERA = ("/proc", "/sys", "/dev", "/app/tests")
 
 
 def test_no_candidato_no_deja_nada(api, agente):
@@ -536,11 +519,10 @@ def test_no_candidato_no_deja_nada(api, agente):
         if r.estado == 200:
             sin_filas_de_candidato(api, r.json()["consulta_id"])
         marcas.append(ident)
+    hallados = api.buscar_marcas("api", marcas, _FUERA, timeout=600)
     for ident in marcas:
-        b = api.compose("exec", "-T", "api", "python", "-c", _BUSCAR, ident, timeout=600)
-        assert b.returncode == 0, b.stderr[-2000:]
-        assert not [ln for ln in b.stdout.splitlines() if ln.strip()], \
-            f"la imagen ({ident}) quedó en el contenedor api: {b.stdout}"
+        assert not hallados[ident], \
+            f"la imagen ({ident}) quedó en el contenedor api: {hallados[ident]}"
 
 
 def test_candidato_cifrada(api, agente):

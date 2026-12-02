@@ -84,9 +84,10 @@ def test_simuladores_no_responde_desde_el_anfitrion(cliente):
 
 
 def test_api_alcanza_simuladores_por_la_red_interna(compose):
-    """Contraparte: dentro de la red, http://simuladores:8001/salud sí responde (M-1 E)."""
+    """Contraparte: dentro de la red, http://simuladores:8001/salud sí responde (M-1 E). El
+    pedido sale del contenedor de pruebas de la red interna, no de `api` (CONTRATO-API-JAVA §4.2)."""
     from conftest import URL_SIMULADORES_INTERNA
 
-    r = compose.get_en_red(f"{URL_SIMULADORES_INTERNA}/salud", desde="api")
+    r = compose.get_en_red(f"{URL_SIMULADORES_INTERNA}/salud")
     assert r.estado == 200
     assert r.json() == {"estado": "ok"}

@@ -2,15 +2,18 @@
 
 ENCARGO-HU-01-02, regla 8: el puerto 80 lo ocupa http.sys de Windows y el proxy puede no
 arrancar. Lo que se puede probar dentro de la red interna se prueba ahí, en `http://api:8000`:
-- HTTP: los pedidos se ejecutan DENTRO del contenedor `api` (`docker compose exec -T api python`),
-  en lote, en el orden dado.
+- HTTP: los pedidos se ejecutan desde el contenedor de pruebas del arnés, en la red `interna`
+  (`arnes_api.ContenedorPruebas`, `compose.pruebas.yml`), en lote, en el orden dado. Antes de
+  CONTRATO-API-JAVA §4.2 salían de dentro de `api` (`exec -T api python`): la API en Java no
+  tiene `python`.
 - Bitácora: `psql` dentro del contenedor `db` (CONTRATO-HU-01, decisión 2: las pruebas leen la
   tabla directamente).
 - Configuración (CONTRATO-HU-01 §6): se recrea SOLO el contenedor `api` (`--no-deps`) con un
   archivo de entorno temporal, fuera del repositorio, para probar que cambiar los parámetros no
   exige tocar código. Al final de la sesión se vuelve a `infra/.env`.
 
-Regla 7 del encargo: siempre con `infra/docker-compose.yml` + `infra/docker-compose.fotos.yml`.
+Regla 7 del encargo: siempre con `infra/docker-compose.yml` + `infra/docker-compose.fotos.yml`
+(y, con `--api-java`, el override de CONTRATO-API-JAVA §5).
 Solo biblioteca estándar más pytest.
 """
 
@@ -25,6 +28,11 @@ import time
 from pathlib import Path
 
 import pytest
+
+from arnes_api import (
+    ContenedorPruebas, archivos_compose, buscar_marcas, comando_api, entorno_contenedor,
+    id_contenedor,
+)
 
 URL_API = "http://api:8000"
 CABECERA_TRAZA = "X-Id-Traza"
@@ -99,9 +107,11 @@ def leer_env(ruta: Path) -> dict[str, str]:
 class Sistema:
     """Acceso a la API (red interna), a la bitácora y a la configuración de la API."""
 
-    def __init__(self, raiz: Path, espera_max: float) -> None:
+    def __init__(self, raiz: Path, espera_max: float, api_java: bool = False) -> None:
         self.raiz = raiz
         self.espera_max = espera_max
+        self.api_java = api_java
+        self._pruebas: ContenedorPruebas | None = None
         self.env_base = raiz / "infra" / ".env"
         self.env_actual = self.env_base
         self.overrides_actuales: dict[str, str] = {}
@@ -110,10 +120,7 @@ class Sistema:
 
     # ---------------------------------------------------------------- compose
     def _base(self, env: Path | None = None) -> list[str]:
-        cmd = ["docker", "compose", "-f", str(self.raiz / "infra" / "docker-compose.yml")]
-        fotos = self.raiz / "infra" / "docker-compose.fotos.yml"
-        if fotos.is_file():
-            cmd += ["-f", str(fotos)]
+        cmd = ["docker", "compose"] + archivos_compose(self.raiz, self.api_java)
         env = env or self.env_actual
         if env.is_file():
             cmd += ["--env-file", str(env)]
@@ -126,9 +133,31 @@ class Sistema:
             text=True, encoding="utf-8", errors="replace", timeout=timeout,
         )
 
+    def comando(self, nombre: str) -> list[str]:
+        """Comando de la imagen de `api` para `run --rm api …` (CONTRATO-API-JAVA §3.6)."""
+        return comando_api(nombre, self.api_java)
+
+    def id_contenedor(self, servicio: str) -> str | None:
+        return id_contenedor(self._base(self.env_base), servicio, self.raiz)
+
+    def buscar_marcas(self, servicio: str, marcas: list[str], fuera: tuple[str, ...],
+                      timeout: float = 600) -> dict[str, list[str]]:
+        """Archivos del contenedor del servicio que contienen cada marca, sobre una copia de su
+        sistema de archivos (`docker export`, CONTRATO-API-JAVA §4.2)."""
+        id_ = self.id_contenedor(servicio)
+        assert id_, f"el contenedor {servicio} no está en marcha"
+        return buscar_marcas(id_, marcas, fuera, timeout=timeout)
+
     # ------------------------------------------------------------------- HTTP
+    def en_red(self, script: str, entrada: str | None = None, timeout: float = 300
+               ) -> subprocess.CompletedProcess:
+        """`python -c script` en el contenedor de pruebas de la red interna."""
+        if self._pruebas is None:
+            self._pruebas = ContenedorPruebas(self._base(self.env_base), self.raiz)
+        return self._pruebas.python(script, entrada=entrada, timeout=timeout)
+
     def lote(self, peticiones: list[dict]) -> list[RespuestaApi]:
-        """Ejecuta las peticiones en orden dentro del contenedor api. Cada una:
+        """Ejecuta las peticiones en orden desde la red interna. Cada una:
         {metodo, ruta, json?, crudo(bytes)?, token?, cabeceras?, esperar_s?}."""
         ps = []
         for p in peticiones:
@@ -139,9 +168,8 @@ class Sistema:
                 q["crudo"] = base64.b64encode(q["crudo"]).decode("ascii")
             ps.append(q)
         timeout = 120 + sum(float(p.get("esperar_s") or 0) for p in ps)
-        r = self.compose("exec", "-T", "api", "python", "-c", _TRABAJADOR,
-                         entrada=json.dumps(ps), timeout=timeout)
-        assert r.returncode == 0, f"No se pudo ejecutar en api:\n{r.stderr[-2000:]}"
+        r = self.en_red(_TRABAJADOR, entrada=json.dumps(ps), timeout=timeout)
+        assert r.returncode == 0, f"No se pudo ejecutar en la red interna:\n{r.stderr[-2000:]}"
         return [RespuestaApi(d) for d in json.loads(r.stdout)]
 
     def pedir(self, metodo: str, ruta: str, **kw) -> RespuestaApi:
@@ -166,13 +194,13 @@ class Sistema:
         # en el contenedor llega un solo `$`.
         esperado = {k: (v.replace("$$", "$") if isinstance(v, str) else v) for k, v in esperado.items()}
         claves = sorted(claves)
-        r = self.compose("exec", "-T", "api", "python", "-c",
-                         "import json,os,sys; print(json.dumps({k: os.environ.get(k) "
-                         "for k in sys.argv[1:]}))", *claves)
-        if r.returncode != 0:  # api no está en marcha: la levanta configurar al recrearla
+        # El entorno del contenedor se lee con `docker inspect` (CONTRATO-API-JAVA §4.2).
+        id_api = self.id_contenedor("api")
+        if id_api is None:  # api no está en marcha: la levanta configurar al recrearla
             actual = {}
         else:
-            actual = json.loads(r.stdout.strip().splitlines()[-1])
+            entorno = entorno_contenedor(id_api)
+            actual = {k: entorno.get(k) for k in claves}
         distintas = [k for k in claves
                      if (None if esperado.get(k) is None else str(esperado.get(k))) != actual.get(k)]
         if distintas:
@@ -190,7 +218,7 @@ class Sistema:
                 ultima = self.pedir("GET", "/v1/salud")
                 if ultima.estado == 200:
                     return
-            except AssertionError as e:  # el contenedor todavía no acepta exec
+            except AssertionError as e:  # el contenedor de pruebas todavía no responde
                 ultima = e
             time.sleep(2)
         pytest.fail(f"La API no respondió /v1/salud 200 en {self.espera_max}s: {ultima}")
@@ -251,7 +279,8 @@ class Sistema:
         return r.json()["token_acceso"]
 
     def modo_placas(self, modo: str, latencia_ms: int | None = None) -> None:
-        """CONTRATO-HU-08 §5: PUT http://simuladores:8001/control/modos/placas (desde api)."""
+        """CONTRATO-HU-08 §5: PUT http://simuladores:8001/control/modos/placas (desde la red
+        interna)."""
         cuerpo: dict = {"modo": modo}
         if latencia_ms is not None:
             cuerpo["latencia_ms"] = latencia_ms
