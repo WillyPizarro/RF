@@ -1,7 +1,7 @@
 # Entorno AISLADO de DEV-B (proyecto "devb"): sin puertos publicados, volumenes propios, red interna.
 # No toca el compose del proyecto ni sus volumenes (CONTRATO-API-JAVA §5, M-2).
 # Las variables salen de un .env propio, fuera del repositorio, con valores aleatorios (ver README.md).
-# Uso: docker compose -p devb --env-file <ruta>/.env -f services/api-java/diferencial/compose-aislado.yml ...
+# Perfil py: apipy (la API en Python con el mismo entorno que api) y doble (motor y fuente de personas).
 name: devb
 services:
   db:
@@ -77,6 +77,12 @@ services:
       BLOQUEO_INTENTOS: ${BLOQUEO_INTENTOS:-5}
       BLOQUEO_DURACION_S: ${BLOQUEO_DURACION_S:-900}
       JAVA_TOOL_OPTIONS: "-Xmx512m -XX:+ExitOnOutOfMemoryError"
+      MOTOR_URL: http://doble:8002
+      FUENTE_REQUISITORIAS_URL: http://doble:8002
+      MOTOR_TIMEOUT_S: "2"
+      FUENTE_TIMEOUT_S: "2"
+      SIMULADORES_URL: http://simuladores:8001
+      CAPTURA_PURGA_CADA_S: ${PURGA_S:-300}
     tmpfs: [/tmp]
     depends_on:
       db: {condition: service_healthy}
@@ -86,9 +92,31 @@ services:
     image: movil-buscador-api:latest
     entrypoint: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
     environment:
-      DATABASE_URL: postgresql+asyncpg://nadie:nada@db:5432/movil
+      DATABASE_URL: ${DATABASE_URL}
+      API_APP_CLAVE: ${API_APP_CLAVE}
+      AUTH_URL: http://auth:9999
+      AUTH_JWT_SECRETO: ${AUTH_JWT_SECRETO}
       JWT_SECRETO: ${JWT_SECRETO}
+      CLAVE_USUARIOS_PRUEBA: ${CLAVE_USUARIOS_PRUEBA}
       CAPTURA_LLAVE: ${CAPTURA_LLAVE}
+      SESION_INACTIVIDAD_S: ${SESION_INACTIVIDAD_S:-600}
+      BLOQUEO_INTENTOS: ${BLOQUEO_INTENTOS:-5}
+      BLOQUEO_DURACION_S: ${BLOQUEO_DURACION_S:-900}
+      MOTOR_URL: http://doble:8002
+      FUENTE_REQUISITORIAS_URL: http://doble:8002
+      MOTOR_TIMEOUT_S: "2"
+      FUENTE_TIMEOUT_S: "2"
+      SIMULADORES_URL: http://simuladores:8001
+      CAPTURA_PURGA_CADA_S: ${PURGA_S:-300}
+    depends_on:
+      db: {condition: service_healthy}
+      auth: {condition: service_healthy}
+    networks: [interna]
+    profiles: [py]
+  doble:
+    image: movil-buscador-api:latest
+    entrypoint: ["uvicorn", "doble:app", "--host", "0.0.0.0", "--port", "8002", "--app-dir", "/doble"]
+    volumes: ["./doble:/doble:ro"]
     networks: [interna]
     profiles: [py]
   cliente:

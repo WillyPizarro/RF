@@ -3,6 +3,10 @@
 #   docker compose -f infra/docker-compose.yml -f services/api-java/docker-compose.java.yml ...
 # Las rutas son relativas a infra/ (el directorio del primer archivo). El nombre del servicio, el
 # puerto 8000, las redes y las variables de entorno no cambian.
+#
+# Base propia hasta el corte (§5): db usa el volumen datos-bd-java en lugar de datos-bd, asi Flyway
+# nunca migra la base de Python, que guarda la evidencia del bloque (H10/K2). La primera vez arranca
+# vacia: auth-preparar y GoTrue la preparan como siempre y la API en Java la migra al arrancar.
 services:
   api:
     build:
@@ -17,3 +21,10 @@ services:
       - /tmp
     # Sin el montaje de las pruebas (C5).
     volumes: !reset []
+
+  db:
+    volumes: !override
+      - datos-bd-java:/var/lib/postgresql/data
+
+volumes:
+  datos-bd-java:

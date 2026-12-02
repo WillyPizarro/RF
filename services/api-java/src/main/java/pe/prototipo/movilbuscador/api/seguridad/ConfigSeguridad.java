@@ -1,5 +1,7 @@
 package pe.prototipo.movilbuscador.api.seguridad;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -10,7 +12,8 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.firewall.StrictHttpFirewall;
+import org.springframework.security.web.firewall.FirewalledRequest;
+import org.springframework.security.web.firewall.HttpFirewall;
 
 /**
  * Spring Security (ADR-0021 punto 3): sin sesion HTTP (STATELESS), sin CSRF (no hay cookies), sin
@@ -38,30 +41,31 @@ public class ConfigSeguridad {
     }
 
     /**
-     * Los caminos raros no se rechazan en el cortafuegos de Spring Security (que responderia distinto
-     * que la API en Python): siguen hasta el enrutador y reciben su 404 o 405 con el formato del contrato.
+     * Sin cortafuegos de Spring Security. El {@code StrictHttpFirewall} rechaza siempre una URI que no
+     * esta normalizada (p. ej. {@code /v1/revisiones/../captura}), y eso no se puede apagar; la API en
+     * Python la enruta tal cual (el {@code {id}} es {@code ..}) y responde 401 o 404. Aqui no hace
+     * falta: el camino lo decide {@code Desvio} como Starlette, no hay recursos estaticos, y la sesion y
+     * el rol los controla {@link Acceso} en cada ruta (no hay reglas de autorizacion por patron de URL
+     * que un camino raro pudiera saltarse).
      */
     @Bean
     public WebSecurityCustomizer cortafuegos() {
-        StrictHttpFirewall f = new StrictHttpFirewall();
-        f.setUnsafeAllowAnyHttpMethod(true);
-        f.setAllowSemicolon(true);
-        f.setAllowUrlEncodedSlash(true);
-        f.setAllowUrlEncodedDoubleSlash(true);
-        f.setAllowUrlEncodedPeriod(true);
-        f.setAllowUrlEncodedPercent(true);
-        f.setAllowBackSlash(true);
-        f.setAllowNull(true);
-        f.setAllowUrlEncodedCarriageReturn(true);
-        f.setAllowUrlEncodedLineFeed(true);
-        f.setAllowUrlEncodedParagraphSeparator(true);
-        f.setAllowUrlEncodedLineSeparator(true);
-        f.setAllowedHeaderNames(n -> true);
-        f.setAllowedHeaderValues(v -> true);
-        f.setAllowedParameterNames(n -> true);
-        f.setAllowedParameterValues(v -> true);
-        f.setAllowedHostnames(h -> true);
-        return web -> web.httpFirewall(f);
+        HttpFirewall ninguno = new HttpFirewall() {
+            @Override
+            public FirewalledRequest getFirewalledRequest(HttpServletRequest request) {
+                return new FirewalledRequest(request) {
+                    @Override
+                    public void reset() {
+                    }
+                };
+            }
+
+            @Override
+            public HttpServletResponse getFirewalledResponse(HttpServletResponse response) {
+                return response;
+            }
+        };
+        return web -> web.httpFirewall(ninguno);
     }
 
     /**

@@ -195,6 +195,63 @@ Ahora van **42 de 44 iguales**. Las dos diferencias que quedan (`GET /v1/revisio
 
 Los humos de los bloques 1 y 2 se repitieron sin regresiones.
 
+## Bloque 4 (M-5): rostro y revisión (HU-05, HU-06 y `GET /v1/consultas`)
+
+Base: hu-05 89c7808. Su `services/api/` sin `tests/` es igual a la copia de mi rama, y de ahí porté. Contrato v1.6: 3.2 a 3.4, 1.12, 1.13 y N2, N3, N6 y N9.
+
+### Qué hay
+
+| Archivo | Qué hace |
+|---|---|
+| `rostro/RostroControlador.java` | `POST /v1/consultas/rostro`. Orden de Python: rol, cuerpo (413 por `Content-Length` o por los bytes leídos), multipart, motivo, controles de la captura, motor y transacción. |
+| `rostro/Multipart.java` | `_partes` de `app/rostro.py`. Lee el multipart en memoria, nunca con el del servlet, así nada de la captura toca el disco. Si un nombre se repite, gana la primera parte. El nombre se decodifica UTF-8 con reemplazo como CPython. |
+| `rostro/ClienteMotor.java` | Cliente del motor con un plazo total y las mismas cabeceras (`image/jpeg`, `Accept`, `X-Id-Traza`). Valida `calidad`, `comparacion` y los errores en modo estricto, como pydantic. Excepciones: rechazada, no válida, no disponible y respuesta inválida. Un `DecodingError` de httpx en Python no se atrapa (500), y aquí tampoco. |
+| `rostro/Captura.java` | AES-GCM con etiqueta de 128 bits y la AAD `consulta_id`, como en Python. Una llave válida es exactamente `[A-Za-z0-9+/]{43}=` (`b64decode(validate=True)` de 3.12). N6 cruzado: cada API lee la captura que cifró la otra. |
+| `rostro/Purga.java` | Purga a las 24 h (1.13). Corre al arrancar y luego cada `max(1, CAPTURA_PURGA_CADA_S)` s, con el mismo SQL que Python. |
+| `revision/RevisionControlador.java` | Cola, detalle, captura (`CAPTURA_VISTA`, 410), referencia (`isdigit` e `int()` de Python, 404 `CANDIDATO_NO_ENCONTRADO`, 503 con `ERROR_FUENTE`) y decisión (`DECISION_REQUERIDA`, `MOTIVO_REQUERIDO`, 403 si es su propia consulta, 409, `CAPTURA_ELIMINADA`). |
+| `revision/FuentePersonas.java` | Foto de referencia. Escapa el camino y la consulta como httpx 0.28.1 y aplica `normalize_path`. Decodifica el cuerpo y llama a `raise_for_status`. Solo acepta `image/jpeg` o `image/png`. |
+| `revision/ConsultasControlador.java` | `GET /v1/consultas?tipo=rostro` (422 si el tipo es otro) y `GET /v1/consultas/{id}` (404 `CONSULTA_NO_ENCONTRADA`). |
+| `util/HttpxCuerpo.java` | `Content-Encoding` como httpx: gzip y deflate en orden inverso, y los demás valores se ignoran (la imagen no trae brotli ni zstd). Se comporta como zlib en flujo: un cuerpo truncado no es error. |
+| `util/PyTexto.java` | `str.isdigit`, `int()` (con el tope de 4300 dígitos) y `str`/`repr` de valores JSON como Python. Lo usa la referencia. |
+| `util/Py.java` | `utf8Reemplazo` (subpartes máximas de Unicode, como `decode("utf-8", "replace")`) y `comoAsyncpg`, que rechaza un surrogado suelto como asyncpg. |
+
+### Casos de Python que medí y copié
+
+- **Surrogado suelto en un texto que va a la base** (motivo, decisión): asyncpg no lo puede codificar y Python da 503. El driver JDBC guardaría `?` sin avisar, así que `Py.comoAsyncpg` falla antes. Esto también corrige placa: `PlacaControlador` ya lo usa.
+- **JSON:**
+  - Un entero de más de 4300 dígitos da `ValueError` en `json.loads`: 500 en el cuerpo de FastAPI y `{}` en la decisión, que usa `request.json()`.
+  - `-0.0` se conserva. Antes se perdía en `BigDecimal`, y lo corregí también para placa.
+  - Anidamiento: medí el límite real dentro de uvicorn por búsqueda binaria (`diferencial/profundidad.py`), en login y en decisión, con listas y con objetos. Python acepta 9986 y con 9987 da 500. Java quedó igual (`LIMITE_PROFUNDIDAD = 9986`). Para no desbordar la pila, lo muy anidado se analiza en un hilo con pila de 64 MB.
+- **`/v1/revisiones/{id}/referencia/{orden}`:** `str.isdigit` acepta 20 rangos de dígitos que no son decimales (`²`, `①`…). Con ellos `int()` falla y Python da 500. Java da lo mismo.
+- **UTF-8 con reemplazo:** `ED A0 80` da tres U+FFFD en Python y uno en Java. `Py.utf8Reemplazo` lo hace como CPython, y lo usan `unquote`, el motivo multipart y el nombre de la parte.
+- **Cuerpos comprimidos de la fuente o del motor:** `diferencial-cuerpos.tsv` tiene 668 casos sacados de los decodificadores de httpx: válidos, truncados en cada largo, con un bit cambiado, con cola y basura. Los 668 dan igual. Un solo byte con `gzip` da contenido vacío y luego 502 `MOTOR_RESPUESTA_INVALIDA`, no 500.
+- **Escape de la URL de la fuente:** se escapa como httpx. Un carácter de control da `InvalidURL`, que no es `HTTPError` (500). Un surrogado da `UnicodeEncodeError` (503).
+
+### Cambios en lo ya entregado
+
+- **`ConfigSeguridad`:** quité el `StrictHttpFirewall`. Rechaza siempre una URI no normalizada (`/v1/revisiones/../captura`) y eso no se puede apagar. Python la enruta tal cual (`{id}` = `..`) y da 401. Ya no se necesita: el camino lo decide `Desvio` como Starlette, no hay recursos estáticos y no hay reglas de autorización por patrón de URL que un camino raro pudiera saltarse, porque la sesión y el rol se controlan en cada ruta.
+- **`Desvio`:** responde 404 o 307 a todo camino que no es ruta, antes de Spring.
+- **`ConfigWeb`:** el conector usa `URIEncoding=ISO-8859-1`, así Tomcat nunca rechaza bytes que no son UTF-8 (`%E9`, `%FF%FE`). El camino lo decodifica `FiltroTraza` como Starlette.
+- **`docker-compose.java.yml`:** `db` usa el volumen `datos-bd-java`, así Flyway nunca migra `datos-bd` (§5). Lo comprobé solo con `docker compose config` y valores ficticios, sin levantar nada: con el override, `db` usa `datos-bd-java`; sin él, `datos-bd`.
+
+### Comprobación del bloque
+
+Todo en el entorno aislado `devb` (compose propio, sin puertos publicados). La API en Python corre con el mismo entorno que la Java, y un doble (`diferencial/doble/doble.py`) hace de motor y de fuente de personas; cada caso se elige con `CASO=x;` en el motivo.
+
+| Prueba | Resultado |
+|---|---|
+| JUnit (utilidades, fuente de placas, referencia: 1533 casos de `isdigit`/`int`/`repr`; cuerpos: 668 casos) | verde |
+| `diferencial/rostro.py`: HU-05 y HU-06 en vivo contra las dos API (estado, cuerpo normalizado, cabeceras y filas de la base) | **139 iguales, 0 distintos** |
+| N3: el motor recibe los mismos bytes (sha256 en el doble) | igual en las dos |
+| N6: captura cifrada por una API y leída por la otra | 200 en los dos sentidos |
+| N2: archivos con la marca `CASO=` en el contenedor Java, fuera de `/proc`, `/sys` y `/dev`, después de toda la corrida | 0 |
+| 1.13: purga al arrancar (`diferencial/purga.py`): revisión vencida y captura huérfana vencida | filas y bitácora iguales en Python y en Java (`CAPTURA_ELIMINADA` + `REVISION_VENCIDA`, consulta y revisión `vencida`) |
+| N9: purga cada 1 s en carrera con 40 decisiones (`diferencial/carrera.py`) | Java 15 decididas y 25 vencidas; Python 14 y 26. En las dos, 0 incoherentes: cada una quedó decidida (200) o vencida (409), sin captura y con un solo `CAPTURA_ELIMINADA` |
+| `rutas.sh` (ahora 65 pedidos, con 21 nuevos de HU-05/06: `%E9`, `%2F`, `..`, `;`, `²`, métodos) | **65 de 65 iguales**. Las dos diferencias del bloque 3 se cerraron |
+| Humos de los bloques 1 y 2 | sin regresiones |
+
+V22 y V23 quedan como están, sin cambios ni en Java ni en Python.
+
 ### Pendiente
 
-- M-5: rostro y revisión (HU-05 y HU-06, incluido `GET /v1/consultas`), desde la base hu-05 89c7808.
+- El diff de HU-05/06 que mande el LEAD después del veredicto.

@@ -89,6 +89,32 @@ public final class Py {
                 + h.substring(16, 20) + "-" + h.substring(20));
     }
 
+    /**
+     * Hay un surrogado suelto (de un escape barra-u-D800 de {@code json.loads}). asyncpg no lo puede
+     * codificar en UTF-8 y la escritura falla; el driver JDBC lo cambiaria por '?' sin avisar.
+     */
+    public static boolean surrogadoSuelto(String s) {
+        if (s == null) {
+            return false;
+        }
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (Character.isHighSurrogate(c) && i + 1 < s.length() && Character.isLowSurrogate(s.charAt(i + 1))) {
+                i++;
+            } else if (Character.isSurrogate(c)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Lo que asyncpg no puede escribir: un surrogado suelto (UnicodeEncodeError). */
+    public static void comoAsyncpg(String s) {
+        if (surrogadoSuelto(s)) {
+            throw new IllegalArgumentException("UnicodeEncodeError");
+        }
+    }
+
     /** {@code str.strip(chars)}. */
     public static String stripCaracteres(String s, String chars) {
         int inicio = 0;
@@ -233,20 +259,87 @@ public final class Py {
                 continue;
             }
             if (bytes.size() > 0) {
-                salida.append(new String(bytes.toByteArray(), StandardCharsets.UTF_8));
+                salida.append(utf8Reemplazo(bytes.toByteArray()));
                 bytes.reset();
             }
             salida.append(c);
             i++;
         }
         if (bytes.size() > 0) {
-            salida.append(new String(bytes.toByteArray(), StandardCharsets.UTF_8));
+            salida.append(utf8Reemplazo(bytes.toByteArray()));
         }
         return salida.toString();
     }
 
     private static boolean esHex(char c) {
         return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+    }
+
+    /**
+     * {@code bytes.decode("utf-8", "replace")} de CPython: un U+FFFD por cada "subparte maxima" mal
+     * formada (Unicode, tabla 3-7). El decodificador de Java junta en un solo U+FFFD algunas secuencias
+     * que Python cuenta aparte (p. ej. ED A0 80, un surrogado codificado: Python da tres).
+     */
+    public static String utf8Reemplazo(byte[] b) {
+        StringBuilder sb = new StringBuilder(b.length);
+        int i = 0;
+        while (i < b.length) {
+            int c = b[i] & 0xFF;
+            if (c < 0x80) {
+                sb.append((char) c);
+                i++;
+                continue;
+            }
+            int largo;
+            int min2 = 0x80;
+            int max2 = 0xBF;
+            if (c >= 0xC2 && c <= 0xDF) {
+                largo = 2;
+            } else if (c >= 0xE0 && c <= 0xEF) {
+                largo = 3;
+                if (c == 0xE0) {
+                    min2 = 0xA0;
+                } else if (c == 0xED) {
+                    max2 = 0x9F;
+                }
+            } else if (c >= 0xF0 && c <= 0xF4) {
+                largo = 4;
+                if (c == 0xF0) {
+                    min2 = 0x90;
+                } else if (c == 0xF4) {
+                    max2 = 0x8F;
+                }
+            } else {
+                sb.append('�');
+                i++;
+                continue;
+            }
+            int cp = c & (largo == 2 ? 0x1F : largo == 3 ? 0x0F : 0x07);
+            int j = 1;
+            boolean bien = true;
+            for (; j < largo; j++) {
+                if (i + j >= b.length) {
+                    bien = false;
+                    break;
+                }
+                int d = b[i + j] & 0xFF;
+                int lo = j == 1 ? min2 : 0x80;
+                int hi = j == 1 ? max2 : 0xBF;
+                if (d < lo || d > hi) {
+                    bien = false;
+                    break;
+                }
+                cp = (cp << 6) | (d & 0x3F);
+            }
+            if (bien) {
+                sb.appendCodePoint(cp);
+                i += largo;
+            } else {
+                sb.append('�');
+                i += j; // el lider y las continuaciones validas forman una sola subparte
+            }
+        }
+        return sb.toString();
     }
 
     /** Decodificacion estricta; vacio si los bytes no son validos en ese juego de caracteres. */

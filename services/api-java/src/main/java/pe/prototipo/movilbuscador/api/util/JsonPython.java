@@ -48,9 +48,35 @@ public final class JsonPython {
         }
     }
 
+    /**
+     * {@code int} de mas de 4300 digitos: {@code json.loads} lanza ValueError (no JSONDecodeError) por
+     * el tope de conversion de Python 3.12. jiter no tiene ese tope.
+     */
+    public static final class ErrorValor extends RuntimeException {
+        ErrorValor() {
+            super("entero de mas de 4300 digitos", null, false, false);
+        }
+    }
+
+    /**
+     * Anidamiento mas profundo que el tope de recursion de C de Python 3.12 ({@code RecursionError}),
+     * que nadie atrapa: 500. En modo jiter es un error de sintaxis (jiter tiene su propio tope).
+     */
+    public static final class ErrorProfundidad extends RuntimeException {
+        ErrorProfundidad() {
+            super("anidamiento demasiado profundo", null, false, false);
+        }
+    }
+
+    /** Mayor profundidad que acepta {@code json.loads} dentro de la API en Python (uvicorn), medida: ver informe. */
+    static final int LIMITE_PROFUNDIDAD = 9986;
+    private static final int LIMITE_DIGITOS = 4300;
+    private static final int JIT_PROFUNDIDAD = 200;
+
     private final String texto;
     private final boolean comoJiter;
     private int pos;
+    private int profundidad;
 
     private JsonPython(String texto, boolean comoJiter) {
         this.texto = texto;
@@ -101,6 +127,54 @@ public final class JsonPython {
     }
 
     private static Object leer(String texto, boolean comoJiter) throws ErrorSintaxis {
+        if (muyAnidado(texto)) {
+            return enPilaGrande(texto, comoJiter);
+        }
+        return leerAqui(texto, comoJiter);
+    }
+
+    /** Con miles de niveles la recursion necesita mas pila que la de un hilo de Tomcat. */
+    private static boolean muyAnidado(String texto) {
+        int abiertos = 0;
+        for (int i = 0; i < texto.length(); i++) {
+            char c = texto.charAt(i);
+            if ((c == '[' || c == '{') && ++abiertos > 500) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static Object enPilaGrande(String texto, boolean comoJiter) throws ErrorSintaxis {
+        Object[] salida = new Object[1];
+        Throwable[] falla = new Throwable[1];
+        Thread hilo = new Thread(null, () -> {
+            try {
+                salida[0] = leerAqui(texto, comoJiter);
+            } catch (Throwable t) {
+                falla[0] = t;
+            }
+        }, "json-profundo", 64L * 1024 * 1024);
+        hilo.start();
+        try {
+            hilo.join();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("interrumpido", e);
+        }
+        if (falla[0] instanceof ErrorSintaxis e) {
+            throw e;
+        }
+        if (falla[0] instanceof RuntimeException e) {
+            throw e;
+        }
+        if (falla[0] != null) {
+            throw new IllegalStateException(falla[0]);
+        }
+        return salida[0];
+    }
+
+    private static Object leerAqui(String texto, boolean comoJiter) throws ErrorSintaxis {
         if (texto.startsWith("﻿")) {
             throw new ErrorSintaxis("BOM");
         }
@@ -253,7 +327,12 @@ public final class JsonPython {
         }
         String literal = texto.substring(inicio, pos);
         if (real) {
-            return new BigDecimal(literal).doubleValue();
+            double d = new BigDecimal(literal).doubleValue();
+            // BigDecimal no tiene cero negativo; float("-0.0") si (y "-1e-400" tambien da -0.0).
+            return d == 0 && literal.startsWith("-") ? -0.0 : d;
+        }
+        if (!comoJiter && literal.length() - (literal.startsWith("-") ? 1 : 0) > LIMITE_DIGITOS) {
+            throw new ErrorValor();
         }
         return new BigInteger(literal);
     }
@@ -338,7 +417,31 @@ public final class JsonPython {
         return (char) v;
     }
 
+    private void entrar() throws ErrorSintaxis {
+        profundidad++;
+        if (comoJiter && profundidad > JIT_PROFUNDIDAD) {
+            throw new ErrorSintaxis("recursion");
+        }
+        if (!comoJiter && profundidad > LIMITE_PROFUNDIDAD) {
+            throw new ErrorProfundidad();
+        }
+    }
+
     private Map<String, Object> objeto() throws ErrorSintaxis {
+        entrar();
+        Map<String, Object> m = objetoAdentro();
+        profundidad--;
+        return m;
+    }
+
+    private List<Object> lista() throws ErrorSintaxis {
+        entrar();
+        List<Object> l = listaAdentro();
+        profundidad--;
+        return l;
+    }
+
+    private Map<String, Object> objetoAdentro() throws ErrorSintaxis {
         pos++; // {
         Map<String, Object> mapa = new LinkedHashMap<>();
         espacios();
@@ -374,7 +477,7 @@ public final class JsonPython {
         }
     }
 
-    private List<Object> lista() throws ErrorSintaxis {
+    private List<Object> listaAdentro() throws ErrorSintaxis {
         pos++; // [
         List<Object> lista = new ArrayList<>();
         espacios();

@@ -42,6 +42,10 @@ public class ConfigWeb implements WebMvcConfigurer {
     public TomcatConnectorCustomizer conectorComoUvicorn() {
         return conector -> {
             conector.setEncodedSolidusHandling("decode");
+            // Bytes que no son UTF-8 en el camino (/v1/revisiones/%E9): uvicorn los deja pasar y la ruta
+            // responde (401, 404...). Con ISO-8859-1 Tomcat no los rechaza; el camino de Starlette sale
+            // de FiltroTraza.camino (UTF-8 con reemplazo), no de Tomcat.
+            conector.setURIEncoding("ISO-8859-1");
             conector.setAllowBackslash(true);
             conector.setAllowTrace(true);
         };
