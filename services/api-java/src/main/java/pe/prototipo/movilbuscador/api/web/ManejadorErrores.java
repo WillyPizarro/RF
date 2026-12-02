@@ -47,7 +47,7 @@ public class ManejadorErrores {
     public ResponseEntity<Object> noEncontrado(Exception e, HttpServletRequest request) {
         // Camino de la tabla de rutas sin controlador para este metodo (p. ej. /v1/bitacora/{x}, V20): 405.
         Set<String> metodos = Rutas.metodos(FiltroTraza.camino(request)).orElse(Set.of());
-        if (!metodos.isEmpty() && !metodos.contains(request.getMethod())) {
+        if (!metodos.isEmpty() && !Rutas.completa(FiltroTraza.camino(request), request.getMethod())) {
             return metodoNoPermitido(request);
         }
         return Redireccion.barraFinal(request).orElseGet(() -> Respuestas.porEstado(404, request));

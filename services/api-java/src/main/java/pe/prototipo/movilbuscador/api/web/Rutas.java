@@ -60,6 +60,20 @@ public final class Rutas {
         return Optional.empty();
     }
 
+    /**
+     * Coincidencia completa de Starlette: alguna ruta acepta ese camino con ese metodo. Starlette la
+     * prefiere a una coincidencia parcial anterior (p. ej. GET /v1/consultas/placa va a
+     * /v1/consultas/{id} y no da 405 por POST /v1/consultas/placa).
+     */
+    public static boolean completa(String camino, String metodo) {
+        for (Ruta r : RUTAS) {
+            if (r.metodos().contains(metodo) && r.camino().matcher(camino).matches()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Hay alguna ruta (con cualquier metodo) para ese camino. */
     public static boolean existe(String camino) {
         return metodos(camino).isPresent();

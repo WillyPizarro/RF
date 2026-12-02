@@ -2,6 +2,7 @@ package pe.prototipo.movilbuscador.api.web;
 
 import jakarta.servlet.DispatcherType;
 import org.apache.catalina.core.StandardHost;
+import org.springframework.boot.tomcat.TomcatConnectorCustomizer;
 import org.springframework.boot.tomcat.TomcatContextCustomizer;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -29,6 +30,20 @@ public class ConfigWeb implements WebMvcConfigurer {
             if (contexto.getParent() instanceof StandardHost host) {
                 host.setErrorReportValveClass(ValvulaErrores.class.getName());
             }
+        };
+    }
+
+    /**
+     * El conector deja pasar lo que uvicorn deja pasar, para que la API responda como Starlette: %2F
+     * se decodifica, la barra invertida no se rechaza (Desvio da 404) y TRACE llega a Spring (405 con el
+     * Allow de la ruta, no el de Tomcat).
+     */
+    @Bean
+    public TomcatConnectorCustomizer conectorComoUvicorn() {
+        return conector -> {
+            conector.setEncodedSolidusHandling("decode");
+            conector.setAllowBackslash(true);
+            conector.setAllowTrace(true);
         };
     }
 
