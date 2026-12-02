@@ -111,7 +111,7 @@ def pedido_rostro(token: str | None, captura: bytes | None, motivo: str | None =
 
 
 class Doble:
-    """El doble en marcha, controlado desde la red interna (dentro del contenedor api)."""
+    """El doble en marcha, controlado desde la red interna (contenedor de pruebas del arnés)."""
 
     def __init__(self, sistema) -> None:
         self.s = sistema

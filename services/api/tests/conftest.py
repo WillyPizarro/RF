@@ -84,6 +84,13 @@ def pytest_addoption(parser: pytest.Parser) -> None:
              "PROXY_PUERTO_HTTPS de infra/.env si está definido (ENCARGO-HU-03-07, puerto alterno).",
     )
     grupo.addoption(
+        "--api-java",
+        action="store_true",
+        default=False,
+        help="Corre contra la API en Java: agrega -f services/api-java/docker-compose.java.yml "
+             "(CONTRATO-API-JAVA §5). Sin la opción, contra la API en Python.",
+    )
+    grupo.addoption(
         "--espera-max",
         type=float,
         default=90.0,
@@ -215,16 +222,18 @@ def cliente(pytestconfig: pytest.Config, proxy_disponible: bool) -> ClienteHttp:
 
 
 class Compose:
-    def __init__(self, espera_max: float) -> None:
+    def __init__(self, espera_max: float, api_java: bool = False) -> None:
         self.espera_max = espera_max
+        self.api_java = api_java
+        self._pruebas = None
 
     def _base(self) -> list[str]:
-        cmd = ["docker", "compose", "-f", str(COMPOSE_FILE)]
+        from arnes_api import archivos_compose
+
         # ENCARGO-HU-01-02 regla 7: siempre con el montaje de fotos, para no recrear
-        # `simuladores` sin él (lección del veredicto de HU-08).
-        fotos = COMPOSE_FILE.parent / "docker-compose.fotos.yml"
-        if fotos.is_file():
-            cmd += ["-f", str(fotos)]
+        # `simuladores` sin él (lección del veredicto de HU-08). Con --api-java, además el
+        # override de CONTRATO-API-JAVA §5.
+        cmd = ["docker", "compose"] + archivos_compose(RAIZ_REPO, self.api_java)
         if ENV_FILE is not None and ENV_FILE.exists():
             cmd += ["--env-file", str(ENV_FILE)]
         return cmd
@@ -253,8 +262,13 @@ class Compose:
         r = self.correr("start", servicio)
         assert r.returncode == 0, f"No se pudo iniciar {servicio}:\n{r.stderr}"
 
-    def get_en_red(self, url: str, desde: str = "api") -> Respuesta:
-        """GET dentro de la red de Docker, ejecutado en el contenedor `desde` con su Python."""
+    def get_en_red(self, url: str) -> Respuesta:
+        """GET dentro de la red interna, desde el contenedor de pruebas del arnés
+        (CONTRATO-API-JAVA §4.2: nada corre `python` dentro de `api`)."""
+        from arnes_api import ContenedorPruebas
+
+        if self._pruebas is None:
+            self._pruebas = ContenedorPruebas(self._base(), RAIZ_REPO)
         script = (
             "import json,sys,urllib.request,urllib.error\n"
             "try:\n"
@@ -263,8 +277,8 @@ class Compose:
             "    s,h,b=e.code,dict(e.headers),e.read()\n"
             "sys.stdout.write(json.dumps({'s':s,'h':h,'b':b.decode('utf-8')}))\n"
         )
-        r = self.correr("exec", "-T", desde, "python", "-c", script)
-        assert r.returncode == 0, f"No se pudo hacer GET {url} desde {desde}:\n{r.stderr}"
+        r = self._pruebas.python(script, timeout=120)
+        assert r.returncode == 0, f"No se pudo hacer GET {url} desde la red interna:\n{r.stderr}"
         datos = json.loads(r.stdout)
         return Respuesta(datos["s"], datos["h"], datos["b"])
 
@@ -281,7 +295,14 @@ def compose(pytestconfig: pytest.Config) -> Compose:
             "No se encontró infra/docker-compose.yml subiendo desde services/api/tests: "
             "correr desde el repositorio en el anfitrión"
         )
-    return Compose(pytestconfig.getoption("--espera-max"))
+    return Compose(pytestconfig.getoption("--espera-max"), pytestconfig.getoption("--api-java"))
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    """Baja el contenedor de pruebas del arnés si esta sesión lo levantó."""
+    from arnes_api import bajar_contenedores_pruebas
+
+    bajar_contenedores_pruebas()
 
 
 def esperar_salud_ok(cliente: ClienteHttp, espera_max: float) -> Respuesta:
@@ -395,7 +416,8 @@ def sistema(pytestconfig: pytest.Config):
 
     if RAIZ_REPO is None:
         pytest.fail("Correr desde el anfitrión: pytest services/api/tests --integracion")
-    s = Sistema(RAIZ_REPO, pytestconfig.getoption("--espera-max"))
+    s = Sistema(RAIZ_REPO, pytestconfig.getoption("--espera-max"),
+                api_java=pytestconfig.getoption("--api-java"))
     # Veredicto B1 (LEAD, hallazgo 1): una sesión cortada dejó la api con BLOQUEO_INTENTOS=1000
     # y la siguiente la dio por infra/.env. Se comprueba al empezar y, si difiere, se recrea.
     distintas = s.asegurar_config_base(CLAVES_CONFIGURABLES)
