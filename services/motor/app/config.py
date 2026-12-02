@@ -42,8 +42,10 @@ def cargar() -> Config:
         fuente_timeout_s=_num("FUENTE_TIMEOUT_S", 3),
         # SFace, coseno: 0.363 es el umbral de referencia de opencv_zoo. PROVISIONAL.
         umbral_alto=_num("MOTOR_UMBRAL_ALTO", 0.363),
-        umbral_bajo=_num("MOTOR_UMBRAL_BAJO", 0.25),
-        umbral_version=_txt("MOTOR_UMBRAL_VERSION", "provisional-1"),
+        # Bajo 0.28 (arbitrario) y version de demo por defecto: ENCARGO-HU-05 M-34 p.3, aprobado 2-dic.
+        # Si cambia un umbral, cambia tambien la version (ADR-0019 p.5). NO CALIBRADOS.
+        umbral_bajo=_num("MOTOR_UMBRAL_BAJO", 0.28),
+        umbral_version=_txt("MOTOR_UMBRAL_VERSION", "demo-nocal-2026-11-26"),
         captura_max_bytes=int(_num("CAPTURA_MAX_BYTES", 1_048_576)),
         # Calidad del servidor (ADR-0004 §3; "Fuera del contrato": valores del DEV). PROVISIONALES.
         nitidez_min=_num("MOTOR_NITIDEZ_MIN", 40.0),
