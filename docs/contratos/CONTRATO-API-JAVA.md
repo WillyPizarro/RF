@@ -1,8 +1,8 @@
 # CONTRATO — API-JAVA Reescritura de la API en Java 21 con Spring Boot 4.1.x
 
 **Tipo:** Refactor. La API hace lo mismo que hoy, con el mismo contrato HTTP; cambian el lenguaje, el framework y la herramienta de migraciones.
-**Versión:** v1.8
-**Estado:** **Aprobado** (humano vía PM, 2026-12-02), con las 7 decisiones propuestas · **v1.8 (2026-12-02): el arnés se adelanta, aprobado por el humano vía PM (§9)** · v1.7 (2026-12-02): V26 **aprobada por el humano** (`%XX` inválido o `%00` dentro de un parámetro de ruta) · v1.6 (2026-12-02): V25 **aprobada por el humano** (versión de HTTP desconocida) y el orden de `Allow` · v1.5 (2026-12-02): pedido HTTP mal formado (V24) · **v1.4 aprobada (humano vía PM, 2026-12-02): rostro y revisión se portan ya, desde `hu-05` `89c7808` (opción B)** · v1.3 (2026-12-02): dos 500 raros de la bitácora que se conservan · v1.2 (2026-12-02): hallazgos de DEV-B contra Python (V18, orden del 1.9, HEAD de `/openapi.json`) · v1.1 (2026-12-02): precisiones del LEAD que aplican la regla de la §1 (la referencia es Python), sin decisiones nuevas; se informan al humano
+**Versión:** v1.9
+**Estado:** **Aprobado** (humano vía PM, 2026-12-02), con las 7 decisiones propuestas · v1.9 (2026-12-02): precisiones del arnés (conteo 375, búsqueda de la marca que ve los `tmpfs`, suites de motor y simuladores) · **v1.8 (2026-12-02): el arnés se adelanta, aprobado por el humano vía PM (§9)** · v1.7 (2026-12-02): V26 **aprobada por el humano** (`%XX` inválido o `%00` dentro de un parámetro de ruta) · v1.6 (2026-12-02): V25 **aprobada por el humano** (versión de HTTP desconocida) y el orden de `Allow` · v1.5 (2026-12-02): pedido HTTP mal formado (V24) · **v1.4 aprobada (humano vía PM, 2026-12-02): rostro y revisión se portan ya, desde `hu-05` `89c7808` (opción B)** · v1.3 (2026-12-02): dos 500 raros de la bitácora que se conservan · v1.2 (2026-12-02): hallazgos de DEV-B contra Python (V18, orden del 1.9, HEAD de `/openapi.json`) · v1.1 (2026-12-02): precisiones del LEAD que aplican la regla de la §1 (la referencia es Python), sin decisiones nuevas; se informan al humano
 **Origen:** encargo PM → LEAD (2026-12-02); PRD PA #37 (`7fa61e1`, adenda `e0cc4f3`); ADR-0021 **Aceptado** (rama `arch-api-java`, `01dba10`), con las decisiones D1 a D4 del humano; evaluación `docs/arch/evaluaciones/PA-37-api-java-reestimacion.md` (`01dba10`), §1, §2, §3, §4.4 y §5
 **Rama de trabajo:** `api-java`, desde `hu-05` `e0cc4f3`. Worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-java`. Sin push ni merge. Cuando `hu-05` se mergee a `main`, el LEAD la rebasa sobre `main` (§9)
 **Quién trabaja:** **DEV-B** (segundo DEV, solo Java), **DEV-A** (el DEV de siempre: bloque, HU-09 en la app, VPS) y **el TESTER**. Las rutas de cada uno están en la §10
@@ -21,7 +21,7 @@
 | ADR-0003, ADR-0007, ADR-0008, ADR-0012 (reglas de fondo), ADR-0014, ADR-0019 punto 5 | Sesión y rol desde el servidor; contrato *contract-first*; borrado de la captura; SQL explícito y bitácora blindada; ningún error es un negativo; recalibrar solo si cambia el preprocesamiento |
 | `contratos/api/openapi.json` (último cambio `96e07e7`) | **La interfaz observable.** 16 operaciones (§2) |
 | `services/api/app/` en `e0cc4f3` (Python, 2.817 líneas) | **La referencia ejecutable** del comportamiento que no cambia. Las líneas citadas en este contrato son de ese commit |
-| `services/api/tests/` en `e0cc4f3` (204 pruebas) | **El criterio de equivalencia** (§4) |
+| `services/api/tests/` en `e0cc4f3` (375 pruebas recogidas, último cambio `791c15f`; v1.9) | **El criterio de equivalencia** (§4) |
 | CONTRATO-HU-01 a HU-08, HU-05 v1.8, HU-06 v1.2 | Los comportamientos que la suite comprueba. **Ninguno cambia de versión** por esta reescritura |
 | CONTRATO-DESPLIEGUE-01 v2.1 | Lo que cambia en el VPS va en una versión nueva de ese contrato, después del corte (§8) |
 
@@ -177,11 +177,12 @@ Lo mismo para `services/motor/tests` y `services/simuladores/tests`, que no debe
 
 El TESTER adapta el arnés antes de que cuente ningún rojo de Java (evaluación §2.1, puntos 1 a 7):
 
-- Nada del arnés corre `python` dentro del contenedor `api`: los pedidos desde la red interna salen de un contenedor de pruebas propio en la red `interna`; el entorno se lee con `docker inspect`; la búsqueda de la marca del JPEG se hace sobre una copia del sistema de archivos del contenedor (`docker export` o `docker cp`).
+- Nada del arnés corre `python` dentro del contenedor `api`: los pedidos desde la red interna salen de un contenedor de pruebas propio en la red `interna`; el entorno se lee con `docker inspect`. **La búsqueda de la marca del JPEG tiene que ver todo lo que ve un proceso de `api`, incluidos los `tmpfs` y los volúmenes** (N2: `/tmp` y el directorio de *multipart*). Por eso se hace desde un contenedor auxiliar de pruebas que comparte el espacio de procesos de `api` (`--pid=container:<api>`, con `CAP_SYS_PTRACE` solo en ese auxiliar) y recorre `/proc/<pid de api>/root`, con las mismas exclusiones de hoy. `docker export` y `docker cp` no alcanzan: no ven los `tmpfs` (v1.9). El mismo mecanismo corre contra Python y contra Java.
+- Lo mismo vale para `services/motor/tests/` y `services/simuladores/tests/` (§4.1): sus `conftest` dejan de correr `python` en `api` y aceptan `--api-java` (v1.9).
 - Las pruebas de HU-01 (`cargar_usuarios`) y HU-07 (`alembic upgrade head`) usan los comandos de la §3.6 cuando corren contra Java, y los de hoy contra Python.
 - La opción `--api-java` agrega el *override* de la §5. Sin la opción, el arnés corre contra Python como hoy.
 - **Ninguna aserción se quita ni se afloja.** El veredicto lo comprueba con `git diff` de las pruebas.
-- **Gate:** el arnés adaptado da contra Python el mismo resultado que el arnés de hoy (204 pruebas, mismos verdes, mismas omitidas). El TESTER lo informa con el commit del arnés. Hasta ese gate, un rojo de Java no se arbitra.
+- **Gate:** el arnés adaptado da contra Python el mismo resultado que el arnés de hoy (las mismas pruebas recogidas, 375 en `services/api/tests/` más las de motor y simuladores, con los mismos verdes y las mismas omitidas; v1.9). El TESTER lo informa con el commit del arnés. Hasta ese gate, un rojo de Java no se arbitra.
 
 ### 4.3 Pruebas nuevas (riesgos propios de Java)
 
@@ -204,7 +205,7 @@ El TESTER las escribe y **las corre primero contra Python**: lo que Python hace 
 | Qué se mide | Hoy | Esperado | Cómo se comprueba |
 |---|---|---|---|
 | Lenguaje de la API | Python | Ningún `.py` en `services/api/` fuera de `tests/` después del corte | `git ls-files services/api ':!services/api/tests' \| grep -c '\.py$'` → 0 |
-| Suite contra Java | — | El mismo resultado que contra Python en el mismo commit de pruebas (204 + nuevas) | §4.1 |
+| Suite contra Java | — | El mismo resultado que contra Python en el mismo commit de pruebas (375 + nuevas, más motor y simuladores) | §4.1 |
 | Esquema | Alembic | Igual al de Alembic | N7 |
 | Desempeño (B2) | Python `934124b`: p95 placa 71 ms, rostro 140 ms, login 190 ms; 1.093 pedidos 200 | **Se informa** con el mismo guion. **Decisión propuesta 5:** si algún p95 pasa del doble del de Python, o la memoria de `api` pasa de 768 MB, se escala | `pruebas/carga/`, `docker stats` |
 | Umbrales | 0,363 / 0,28 | Sin cambios, sin recalibrar (si R7 se cumple) | ADR-0021 punto 9 |
@@ -298,6 +299,7 @@ La estructura de paquetes y clases, `JdbcTemplate` o `JdbcClient`, cómo se conv
 | Versión | Fecha | Cambio | Motivo | Aprobado por |
 |---|---|---|---|---|
 | v1 | 2026-12-02 | Versión inicial | Encargo PM (PA #37, ADR-0021 aceptado `01dba10`) | Humano vía PM (2026-12-02), con las decisiones 1 a 7 |
+| v1.9 | 2026-12-02 | Conteo del gate: 375, no 204. §4.2: la búsqueda de la marca ve los `tmpfs` y los volúmenes (auxiliar con `--pid=container:<api>` sobre `/proc/<pid>/root`), porque `docker export` y `docker cp` no los ven. Los `conftest` de motor y simuladores se adaptan igual | Dudas del TESTER 1, 2 y 4 (`9786608`). El 204 era un dato errado del contrato. Con `docker export`, N2 daría verde contra Java aunque quedara una marca en el `tmpfs`, y eso contradice N2. La §4.1 ya pedía que motor y simuladores corran igual | LEAD (mecanismo de prueba, más estricto, sin cambio de lo observable); se informa al humano vía PM |
 | v1.8 | 2026-12-02 | §9: el arnés se adapta desde ya, sin esperar el rebase; la corrida del gate va con turno del compose después de la sesión del 4-dic, y se repite contra Python después del rebase | El humano autorizó adelantar trabajo que no depende del S23, del VPS ni de él (PM, 2-dic). `services/api/tests/` no cambió entre `e0cc4f3` y `89c7808` | Humano vía PM (2026-12-02) |
 | v1.7 | 2026-12-02 | V26 (`%XX` inválido en un parámetro de ruta: 400 como V24). Precisión de §1: **ningún pedido llega en Java a un *handler* distinto del que alcanza en Python** (por ejemplo, `POST …/placa;x` da 405 como en Python, no la consulta) | Hallazgos de DEV-B (`b09eed3`). V26 se aparta de Python y por eso va al humano; lo de `;x` es un apartamiento del código frente a la §1 y se corrige sin cambiar el contrato (`79c93bf`) | V26: humano vía PM (2026-12-02) |
 | v1.6 | 2026-12-02 | V25 (HTTP/9.9: diferencia admitida, 500 en el formato del contrato). Orden de `Allow` fuera del contrato | Hallazgos de DEV-B (`ce4faf0`). V25 se aparta de Python, así que va al humano | V25: humano vía PM (2026-12-02). `Allow`: LEAD (Python no es determinista) |
