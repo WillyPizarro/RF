@@ -138,3 +138,12 @@ El PRD deja el mínimo del VPS (2 vCPU y 4 GB) como **no verificado con la JVM**
 5. **Duda 5 (el arnés de hoy en el turno): vale tu propuesta.** Haces un `git archive` de `c575c35` (`services/api/tests`, `services/motor/tests`, `services/simuladores/tests` y lo que importen) en una carpeta temporal **dentro** del worktree, sin versionarla. La borras al terminar y lo anotas en el informe. Nunca `git add` de esa carpeta.
 6. **Para el turno (lo resuelvo yo en la M-n del gate, no tú):** `infra/` y `services/motor/` de `api-java` todavía no tienen el motor por defecto 0,28 de `hu-05` (`75948c6`), y en `-java` no hay `infra/.env`. Antes del gate decido desde qué árbol se levanta el compose y cómo queda restaurado para la suite de HU-05/06.
 7. **Aviso:** `ESTADO TESTER: arnés API-JAVA v1.9 listo para gate <commit>`, sin correrlo.
+
+### M-8 (2026-12-02): arnés v1.9 aceptado para el gate (TESTER `132cd9d`)
+
+**Reemplaza:** nada.
+
+- **Revisado por el LEAD:** solo rutas del TESTER. Las aserciones que se fueron (`docker export`, pedidos desde `api`) eran del mecanismo y tienen su reemplazo en el mecanismo nuevo (auxiliar, contenedor de pruebas). Ya no queda ningún `exec` en `api`. Los IDs no cambiaron: api 375, motor 12, simuladores 147.
+- **NO VERIFICADO hasta el turno:** que el auxiliar pueda leer `/proc/1/root` en Docker Desktop. Si falla, la prueba falla y no da verde: lo arbitro en el turno. Los enlaces simbólicos quedan sin ensayar en Windows (esa parte del recorrido es la de antes).
+- **Rojos de antes, fuera del gate:** `services/simuladores/tests/test_aislamiento.py::test_caddyfile_no_enruta_a_simuladores` y `::test_app_no_conoce_el_simulador`. Ya fallan sin `--integracion` con el arnés de hoy. **No se tocan antes del gate**, para que las dos corridas sean comparables. Después del gate los arbitro aparte (el proxy pasó de Caddy a NGINX; la app es Flutter).
+- **TESTER: en espera.** El gate va con mi M-n de turno, después de la sesión del viernes 4-dic. Hasta entonces, nada de API-JAVA.
