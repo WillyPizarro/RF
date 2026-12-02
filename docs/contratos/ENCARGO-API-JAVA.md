@@ -1,0 +1,67 @@
+# ENCARGO — API-JAVA (DEV-B, TESTER y DEV-A)
+
+**Contrato:** `docs/contratos/CONTRATO-API-JAVA.md` **v1** (pendiente de aprobación del humano). **Nadie empieza antes de la aprobación.**
+**Rama:** `api-java` (worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-java`), desde `hu-05` `e0cc4f3`. Sin push ni merge.
+**LEAD:** herdr `w5:p3`. **PM:** `w5:p1`.
+
+## Reglas
+
+1. Cada uno toca solo sus rutas (contrato §10 y `AGENTS.md`). Commits solo de sus rutas, con `git add` de archivos explícitos y prefijo `[DEV-B]`, `[TESTER]` o `[DEV]`. Sin `Co-Authored-By`.
+2. Nadie hace push ni merge. Nadie pregunta al humano: las dudas van al LEAD.
+3. **El compose del proyecto lo usa uno a la vez**, con el turno que da el LEAD en una M-n (contrato §5). DEV-B no toca el compose, los volúmenes ni los puertos del proyecto sin turno.
+4. La suite completa (~10 min) va en segundo plano. Si se corta, se avisa: la `api` puede quedar con una configuración de prueba.
+5. Ningún secreto en la consola, en un log ni en un archivo versionado (`JWT_SECRETO`, `CAPTURA_LLAVE`, claves). Las longitudes se comprueban sin imprimir el valor.
+6. La palabra prohibida de la regla 1 no aparece en ningún lado.
+7. DEV-B y el TESTER no se pasan trabajo entre ellos: lo que no dice el contrato se pregunta al LEAD, y si hace falta hay contrato v2.
+
+## Qué entrega cada uno
+
+**DEV-B** (`informes/DEV-B-API-JAVA.md`):
+- La API en Java en `services/api-java/` por bloques (Plan), con el *override* `services/api-java/docker-compose.java.yml` y los comandos `migrar` y `cargar-usuarios`.
+- En su informe: las versiones fijadas (Temurin, Spring Boot, Flyway del BOM, driver), cómo se cumple cada fila C1 a C7, la longitud de `JWT_SECRETO` ≥ 32 bytes (sin el valor) y cada diferencia de validación que haya encontrado.
+- Rostro y revisión, **solo después** del veredicto de HU-05/06 y del rebase (M-n del LEAD).
+- Aviso de cada bloque terminado: `ESTADO DEV-B: <bloque> <commit>`. Al final: `ENTREGA DEV-B`.
+
+**TESTER** (`informes/TESTER-API-JAVA.md`):
+- Después de la entrega del bloque HU-05/06 y del rebase: arnés adaptado (contrato §4.2) y **gate contra Python**.
+- La fotografía de V1 a V15 y R1 a R5 contra Python, y las pruebas nuevas N1 a N9 (contrato §4.3), corridas primero contra Python.
+- Corridas contra Java cuando el LEAD dé el turno. Carga B2 con Java.
+
+**DEV-A** (encargos propios: `ENCARGO-HU-05.md`, HU-09, DESPLIEGUE-01):
+- Para esta reescritura: congelar `services/api/` (Python) desde el veredicto de HU-05/06, y en la ventana de corte el compose base, `herramientas`, `scripts/desplegar.ps1` y el manual (contrato §7).
+
+## Aviso de vuelta
+
+`herdr agent prompt lead "ENTREGA <ROL>: <resumen + commit + ruta del informe>"` (o `ESTADO <ROL>: …` para un avance). El nombre del LEAD se confirma con `herdr agent list`.
+
+## Plan (base: evaluación §4.4 del ARCH; días corridos)
+
+La entrega es el **30-dic**. El **31-dic al 2-ene es solo reserva** (R4) y no se usa en el plan. **La demo al MININTER va con la API en Java**, después del veredicto de Java y con el VPS (adendas del humano del 2-dic).
+
+| Fechas | DEV-A | DEV-B (Java) | TESTER | LEAD |
+|---|---|---|---|---|
+| 2-dic | — | — | — | Contrato v1, este encargo, `AGENTS.md` → **gate humano** |
+| 3-dic | — | (si aprobado) se levanta; lee el contrato y la API en Python | — | Aprobación; ARCH revisa el contrato contra el ADR-0021; levanta a DEV-B |
+| 4-dic | Preparación del bloque (M-34 de HU-05) | Base y migraciones (Flyway V1 a V4), **sin el compose del proyecto** | Guion del bloque | Revisa la preparación |
+| 5-dic | **Sesión del bloque en el S23 (Python)** | Sesión y acceso (HU-01, HU-02), sin contenedores durante la sesión | Sesión | Sesión |
+| 6 y 7-dic | Arreglos del bloque en Python, si hay | Sesión y acceso; placa (HU-03) | Informe del bloque; **suite completa en Python** (con mi orden) | **Veredicto HU-05/06** y PR (push y merge solo con OK del humano) |
+| 8-dic | HU-09 en la app (con su contrato) | Placa y bitácora (HU-03, HU-07) | — | Rebase de `api-java` sobre `main` (si ya se mergeó); contrato de HU-09 (gate) |
+| 8 al 11-dic | HU-09 en la app | Placa y bitácora; turnos del compose para Java desde que el arnés pase el gate | **Arnés adaptado + gate contra Python** (contrato §4.2); fotografía V/R | Turnos del compose; contrato de HU-09 |
+| 12 al 16-dic | VPS, fase B de DESPLIEGUE-01, cuando exista (en Python) | **Rostro y revisión** (HU-05, HU-06), desde el commit con veredicto | Pruebas nuevas N1 a N9 y de HU-09; corridas con Java | Arbitra los rojos |
+| 17 y 18-dic | Apoyo y arreglos | *Endpoint* de HU-09 en Java (0,5); cierre con la suite en verde con `--api-java` (2) → **ENTREGA DEV-B ~18-dic** | Corridas con Java | — |
+| 19-dic | Ventana de corte: compose, `herramientas`, `desplegar.ps1`, manual | Ventana de corte: Java pasa a `services/api/` | — | Etiqueta `api-python-referencia`; M-n de la ventana |
+| 19 y 20-dic | — | — | **Una sola suite completa** sobre el commit de corte; carga B2 con Java | **Veredicto de la API en Java** y PR; después, veredicto de HU-09 |
+| 21 al 28-dic | Despliegue de `api` y `herramientas` en Java en el VPS (sin tocar el motor ni la galería); K3 y aceptación (cuando exista el VPS). **Demo al MININTER con Java**, después del veredicto y del VPS | Arreglos | Pruebas de aceptación | DESPLIEGUE-01 v3; cierre |
+| 29 y 30-dic | Documentos de entrega, Keycloak documentado, borrado y acta. **Entrega el 30-dic** | | | |
+
+**Margen:**
+
+- **Estimación central** (14 días de DEV-B): ENTREGA hacia el 18-dic y veredicto el 19 y 20-dic. Quedan unos 3 días antes del 21-dic, el hito del cliente.
+- **Estimación pesimista** (+3 días): ENTREGA el 21-dic, veredicto el 22 y 23-dic. Consume el margen, pero entra antes del 30-dic. **El 2-ene sigue siendo solo reserva.**
+- **Ruta crítica:** el veredicto de HU-05/06 del 6 y 7-dic (de él dependen el rebase, el arnés y el rostro en Java) y la fecha del VPS (la demo y K3).
+
+**Gates del humano en el plan** (vía PM): el contrato el 3-dic, el push y el merge de `hu-05` hacia el 7-dic, el contrato de HU-09 hacia el 8-dic, y el push y el merge de `api-java` hacia el 20-dic. Si un gate se atrasa, se corre lo que depende de él.
+
+## Instrucciones del ciclo (M-n)
+
+*(Vacío hasta la aprobación del contrato.)*
