@@ -1,6 +1,6 @@
 # ENCARGO — HU-09 Aviso simulado al 105 (DEV-A y TESTER), parte app
 
-**Contrato:** `docs/contratos/CONTRATO-HU-09.md` **v1.1 (PROPUESTA, pendiente del humano vía PM)**. La v1 está aprobada. **Nadie codea antes de que la v1.1 esté aprobada.**
+**Contrato:** `docs/contratos/CONTRATO-HU-09.md` **v1.1, aprobado** (humano vía PM, 2026-12-02). Este encargo también está aprobado.
 **Rama:** `hu-09`, desde `hu-05` `89c7808`. Worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-hu09`. Sin push ni merge.
 **LEAD:** herdr `w5:pA`, nombre `lead` (confírmalo con `herdr agent list`). **PM:** `w5:p1`.
 
@@ -38,7 +38,7 @@ Endpoint de DEV-B en Java (20 al 23-dic, después del merge de `api-java`) → r
 
 ## Instrucciones del ciclo (M-n)
 
-### M-1 (2026-12-02): arranque, en cuanto se apruebe la v1.1
+### M-1 (2026-12-02): arranque (v1.1 aprobada, 2-dic)
 
 - **DEV-A:** lees el contrato v1.1 y empiezas por el borde de la §3.1 y `openapi.json`. Me avisas con `ESTADO DEV: borde + openapi <commit>` antes de las pantallas.
 - **TESTER:** lees el contrato v1.1 y escribes A1 a A15 contra las interfaces de la §3.1 y la §1. Mientras el DEV-A no tenga el borde, tus pruebas pueden no compilar: no inventes la implementación, me avisas.
