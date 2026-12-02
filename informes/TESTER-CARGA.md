@@ -62,6 +62,29 @@ Para la corrida de humo se agrega `--humo` (2 agentes durante 30 s, sin rampa). 
 
 Las filas de bitácora y de consulta **no se borran**. Se identifican por agente (`agente1` y `agente2`) y por la ventana `inicio_utc`–`fin_utc` del resumen JSON. La ventana incluye las 3 consultas de placa en calma del principio. Todavía no hay ventana: se completa con la corrida.
 
+## Corrida de humo (M-31 adenda 3, 1-dic). NO es resultado de B2
+
+Solo ensayo: sus números no van como resultado de B2. Se corrió `--humo` (2 agentes, 30 s) con el freno de la adenda 3: un 401 o un 423, un candidato o una violación de la regla 7 detienen la corrida sin reintentar.
+
+**Ventana de la carga para excluirla en H10:** **2026-12-02 03:46:17 a 03:46:50 UTC** (1-dic, 22:46:17 a 22:46:50, hora de Lima). Va de `inicio_utc` 03:46:18,77 a `fin_utc` 03:46:49,02, con un margen de 1 s antes para el login en calma, que esta versión hacía antes de anotar el inicio; ya está corregido para el 3-dic. Agentes: `agente1` y `agente2`.
+
+| Qué dejó en la base | Cantidad |
+|---|---|
+| `LOGIN_OK` de `agente1`/`agente2` | 6 (1 en calma y 5 en la carga) |
+| Consultas de placa | 19 (3 en calma: ZZA-101, ZZB-201 y ZZZ-999; 16 en la carga) |
+| Consultas de rostro | 9 |
+| **Total de consultas** | **28** |
+| `LOGIN_OK` de `revisor1` (de `estado_carga.py`, justo antes y justo después de la ventana; solo leyó la cola) | 2 |
+
+**Comprobaciones:**
+- Los 30 pedidos de la carga dieron 200 (login 5, placa 16, rostro 9) y 0 errores.
+- **Regla 7: 0 violaciones y 0 discrepancias.** Placas: 4 `con_requisitoria`, 7 `sin_requisitoria` y 5 `placa_no_registrada`, cada una igual a la que dio en calma. Rostros: 5 `no_concluyente` y 4 `sin_coincidencia`, cada uno igual al esperado.
+- **0 candidatos** y 0 logins fallidos. La corrida no se detuvo: terminó por tiempo.
+- **`estado_carga.py`, antes y después:** `motor/salud` igual a la línea base (20 personas, `g-99503df178596f0b`, la misma `version_modelo` y la misma `version_umbral`); `/v1/salud` 200; **0 revisiones pendientes antes y 0 después**. Ningún contenedor se recreó: los instantes de creación son los mismos.
+- Los tiempos (todos por debajo de 0,2 s) son de un ensayo con 2 agentes y **no se informan como resultado**.
+
+Los CSV, el HTML y el resumen JSON están en `PRUEBAS_ROSTROS_DIR\carga\humo-2026-12-01\`, fuera del repositorio.
+
 ## Resultados
 
 Pendientes. La corrida medida es el miércoles 3-dic.

@@ -15,7 +15,8 @@ Regla 7 (AGENTS.md) bajo carga: cada respuesta se compara con el resultado esper
     ("sin_requisitoria", "placa_no_registrada" o "sin_coincidencia") es una VIOLACIÓN;
   - un candidato que aparezca se cuenta y se reporta con su consulta_id; NO se decide por la API: se deja vencer.
 
-Login: un login que falla con 401 o 423 NO se reintenta: la corrida se detiene (bloqueo de HU-01).
+Freno (M-31 adenda 3): un 401 o un 423 en cualquier operación, un candidato o una violación de la regla 7 detienen
+la corrida sin reintentar (bloqueo de HU-01; un candidato deja revisión y captura). Las discrepancias solo se cuentan.
 
 Correr (desde la raíz del repositorio, con venv-pruebas):
   locust -f pruebas/carga/locustfile.py --headless --csv <dir fuera del repo>/carga --html <...>/carga.html \
@@ -53,6 +54,16 @@ ESTADO: dict = {
     "resultados": {}, "logins_fallidos": [], "esperado_placa": {}, "detenida": None,
 }
 ROSTROS: list[tuple[str, bytes, str]] = []
+ENTORNO: dict = {}
+
+
+def _detener(motivo: str) -> None:
+    with _lock:
+        if ESTADO["detenida"] is None:
+            ESTADO["detenida"] = motivo
+    print(f"DETENIDA: {motivo}")
+    ENTORNO["env"].runner.quit()
+    raise StopUser()
 
 
 @events.init_command_line_parser.add_listener
@@ -79,6 +90,7 @@ def _regla7(op: str, clave: str, codigo, cuerpo: dict | None, esperado: str | No
     if cuerpo is None or "resultado" not in cuerpo:
         return
     r = cuerpo["resultado"]
+    n_v = len(ESTADO["violaciones_regla7"])
     with _lock:
         if codigo != 200:
             ESTADO["violaciones_regla7"].append({"op": op, "dato": clave, "http": codigo, "resultado": r, "en": ahora})
@@ -88,6 +100,10 @@ def _regla7(op: str, clave: str, codigo, cuerpo: dict | None, esperado: str | No
             (ESTADO["violaciones_regla7"] if r in NEGATIVOS else ESTADO["discrepancias"]).append(x)
         if op == "rostro" and r == "candidato":
             ESTADO["candidatos"].append({"dato": clave, "consulta_id": cuerpo.get("consulta_id"), "en": ahora})
+    if len(ESTADO["violaciones_regla7"]) > n_v:
+        _detener(f"violación de la regla 7 en {op} {clave}")
+    if op == "rostro" and r == "candidato":
+        _detener(f"candidato con {clave} (consulta {cuerpo.get('consulta_id')}); no se decide, se deja vencer")
 
 
 def _json(resp) -> dict | None:
@@ -100,6 +116,7 @@ def _json(resp) -> dict | None:
 
 @events.test_start.add_listener
 def _inicio(environment, **_):
+    ENTORNO["env"] = environment
     o = environment.parsed_options
     carpeta = comun.fuera_del_repo(Path(o.rostros))
     with open(carpeta / "manifiesto.csv", encoding="utf-8") as fh:
@@ -111,6 +128,7 @@ def _inicio(environment, **_):
         raise SystemExit("no hay caras preparadas")
     # Resultado esperado de cada placa, en calma, antes de la rampa (1 consulta por placa con agente1).
     import requests
+    ESTADO["inicio_utc"] = datetime.now(timezone.utc).isoformat()  # antes del login en calma
     s = requests.Session()
     s.verify = False
     r = s.post(environment.host + comun.LOGIN, json={"usuario": comun.AGENTES[0], "clave": comun.clave()},
@@ -119,7 +137,6 @@ def _inicio(environment, **_):
         environment.runner.quit()
         raise SystemExit(f"login inicial {r.status_code}: no se reintenta (HU-01)")
     tok = r.json()["token_acceso"]
-    ESTADO["inicio_utc"] = datetime.now(timezone.utc).isoformat()
     for p in comun.PLACAS:
         r = s.post(environment.host + comun.PLACA, headers={"Authorization": f"Bearer {tok}"},
                    json={"placa": p, "motivo_codigo": comun.MOTIVO_PLACA, "motivo_texto": None}, timeout=TIMEOUT_S)
@@ -166,9 +183,7 @@ class Agente(HttpUser):
             if r.status_code in (401, 423):
                 with _lock:
                     ESTADO["logins_fallidos"].append({"usuario": self.usuario, "http": r.status_code})
-                    ESTADO["detenida"] = f"login {self.usuario} {r.status_code}: no se reintenta (HU-01)"
-                self.environment.runner.quit()
-                raise StopUser()
+                _detener(f"login {self.usuario} {r.status_code}: no se reintenta (HU-01)")
 
     def _cab(self):
         return {"Authorization": f"Bearer {self.token}"}
@@ -189,8 +204,8 @@ class Agente(HttpUser):
             _anotar("placa", r.status_code, d)
             _regla7("placa", p, r.status_code, d, ESTADO["esperado_placa"].get(p))
             r.success() if r.status_code == 200 else r.failure(f"HTTP {r.status_code}")
-            if r.status_code == 401:
-                self.token = None
+            if r.status_code in (401, 423):
+                _detener(f"{r.status_code} en una consulta de {self.usuario}: no se reintenta")
 
     @task(2)
     def rostro(self):
@@ -204,8 +219,8 @@ class Agente(HttpUser):
             _anotar("rostro", r.status_code, d)
             _regla7("rostro", nombre, r.status_code, d, esperado)
             r.success() if r.status_code == 200 else r.failure(f"HTTP {r.status_code}")
-            if r.status_code == 401:
-                self.token = None
+            if r.status_code in (401, 423):
+                _detener(f"{r.status_code} en una consulta de {self.usuario}: no se reintenta")
             if d and d.get("resultado") == "candidato":
                 with _lock:  # una cara que dio candidato sale del juego (no debería pasar)
                     ROSTROS[:] = [x for x in ROSTROS if x[0] != nombre] or ROSTROS
