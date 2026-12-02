@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
  */
 public final class Rutas {
 
-    record Ruta(Pattern camino, Set<String> metodos) {
+    record Ruta(String plantilla, Pattern camino, Set<String> metodos) {
     }
 
     // Parametro de camino de Starlette: [^/]+
@@ -47,7 +47,7 @@ public final class Rutas {
 
     private static Ruta ruta(String plantilla, String... metodos) {
         String regex = "^" + Pattern.quote(plantilla).replaceAll("\\{[a-z]+}", "\\\\E[^/]+\\\\Q") + "$";
-        return new Ruta(Pattern.compile(regex, Pattern.DOTALL), Set.of(metodos));
+        return new Ruta(plantilla, Pattern.compile(regex, Pattern.DOTALL), Set.of(metodos));
     }
 
     /** Metodos de la primera ruta cuyo camino coincide (lo que Starlette pone en Allow). */
@@ -72,6 +72,19 @@ public final class Rutas {
             }
         }
         return false;
+    }
+
+    /**
+     * Plantilla de la ruta que Starlette elige para ese camino y ese metodo: la primera que coincide
+     * completa. Es la misma cadena que el {@code @GetMapping}/{@code @PostMapping} del handler en Java.
+     */
+    public static Optional<String> plantilla(String camino, String metodo) {
+        for (Ruta r : RUTAS) {
+            if (r.metodos().contains(metodo) && r.camino().matcher(camino).matches()) {
+                return Optional.of(r.plantilla());
+            }
+        }
+        return Optional.empty();
     }
 
     /** Hay alguna ruta (con cualquier metodo) para ese camino. */

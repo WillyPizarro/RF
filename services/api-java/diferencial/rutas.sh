@@ -14,6 +14,14 @@ casos=(
 "GET /v1/revisiones//captura" "GET /v1/revisiones/x/referencia/" "GET /v1/consultas/" "POST /v1/consultas"
 "DELETE /v1/consultas/x" "GET /v1/consultas/rostro" "PUT /v1/consultas/rostro" "HEAD /v1/revisiones/x"
 "GET /v1/revisiones/%FF%FE/referencia/1" "GET /v1/revisiones/x/referencia/1/" "GET /v1/consultas/x%3Fy"
+"POST /v1/consultas/placa;" "POST /v1/consultas/placa;x" "POST /v1/consultas/placa;x=1" "POST /v1/consultas/placa%3B"
+"POST /v1/consultas/placa%3Bx" "POST /v1/consultas/rostro;" "POST /v1/consultas/rostro;x" "POST /v1/consultas/rostro;x=1"
+"POST /v1/consultas/rostro%3B" "POST /v1/consultas/rostro%3Bx" "POST /v1/consultas;x/placa" "POST /v1;x/consultas/rostro"
+"POST /v1/revisiones/x/decision;" "POST /v1/revisiones/x/decision;x" "POST /v1/revisiones/x/decision;x=1"
+"POST /v1/revisiones/x/decision%3B" "POST /v1/revisiones/x;y/decision" "POST /v1/revisiones;x/y/decision"
+"POST /v1/auth/login;" "POST /v1/auth/login;x" "POST /v1/auth/login;x=1" "POST /v1/auth/login%3B" "POST /v1/auth;x/login"
+"POST /v1/auth/refresh;x" "POST /v1/auth/logout;x" "POST /v1/auth/logout%3Bx" "GET /v1/consultas/placa;x"
+"PUT /v1/consultas/rostro;x" "GET /v1/revisiones;x" "GET /v1/bitacora;x" "TRACE /v1/consultas/placa;x"
 )
 for c in "${casos[@]}"; do
   m=${c%% *}; p=${c#* }
