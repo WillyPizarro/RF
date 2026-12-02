@@ -1245,7 +1245,8 @@
                     "CAPTURA_ELIMINADA",
                     "ERROR_FUENTE",
                     "CONSULTA_BITACORA",
-                    "CAPTURA_VISTA"
+                    "CAPTURA_VISTA",
+                    "AVISO_105_SIMULADO"
                   ],
                   "type": "string"
                 },
@@ -1354,6 +1355,200 @@
           }
         }
       }
+    },
+    "/v1/consultas/{id}/aviso-105": {
+      "get": {
+        "tags": [
+          "consultas"
+        ],
+        "summary": "Vista Aviso 105",
+        "description": "Vista previa del aviso simulado al 105 (HU-09). No registra nada en la bitacora. No llama ni envia nada fuera del sistema.",
+        "operationId": "vista_aviso_105_v1_consultas__id__aviso_105_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VistaAviso105"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado, credenciales invalidas o sesion vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SIN_PERMISO: el rol no es agente (deja ACCESO_DENEGADO en la bitacora)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CONSULTA_NO_ENCONTRADA: no existe, es ajena o el id no es valido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "FUENTE_RESPUESTA_INVALIDA: la fuente de personas respondio fuera de su contrato",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "FUENTE_NO_DISPONIBLE (fuente de personas) o SERVICIO_NO_DISPONIBLE (base)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "consultas"
+        ],
+        "summary": "Registrar Aviso 105",
+        "description": "Registra el aviso simulado al 105 (HU-09): un evento AVISO_105_SIMULADO en la bitacora, a lo sumo uno por consulta. No llama ni envia nada fuera del sistema y no cambia la consulta ni la revision.",
+        "operationId": "registrar_aviso_105_v1_consultas__id__aviso_105_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SolicitudAviso105"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Aviso simulado registrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaAviso105"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado, credenciales invalidas o sesion vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SIN_PERMISO: el rol no es agente (deja ACCESO_DENEGADO en la bitacora)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CONSULTA_NO_ENCONTRADA: no existe, es ajena o el id no es valido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "AVISO_YA_REGISTRADO: la consulta ya tiene un aviso simulado; AVISO_NO_HABILITADO: la consulta no permite el aviso simulado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "SOLICITUD_INVALIDA: cuerpo invalido o con campos de mas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SERVICIO_NO_DISPONIBLE: no se pudo escribir la bitacora; no queda aviso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1370,6 +1565,31 @@
           "nombre"
         ],
         "title": "Agente"
+      },
+      "CandidatoAviso105": {
+        "properties": {
+          "orden": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3,
+            "title": "Orden"
+          },
+          "codigo_requisitoria": {
+            "type": "string",
+            "title": "Codigo Requisitoria"
+          },
+          "nombre": {
+            "type": "string",
+            "title": "Nombre"
+          }
+        },
+        "type": "object",
+        "required": [
+          "orden",
+          "codigo_requisitoria",
+          "nombre"
+        ],
+        "title": "CandidatoAviso105"
       },
       "CandidatoOrden": {
         "properties": {
@@ -1601,6 +1821,42 @@
           "candidatos"
         ],
         "title": "ItemCola"
+      },
+      "MensajeAviso105": {
+        "properties": {
+          "placa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Placa"
+          },
+          "candidatos": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CandidatoAviso105"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Candidatos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "placa",
+          "candidatos"
+        ],
+        "title": "MensajeAviso105",
+        "description": "Placa: placa con texto y candidatos null. Rostro: placa null y los candidatos de la consulta en su orden."
       },
       "Motivo": {
         "properties": {
@@ -1861,6 +2117,24 @@
           "es_sintetico"
         ],
         "title": "Registro"
+      },
+      "RespuestaAviso105": {
+        "properties": {
+          "consulta_id": {
+            "type": "string",
+            "title": "Consulta Id"
+          },
+          "registrado_en": {
+            "type": "string",
+            "title": "Registrado En"
+          }
+        },
+        "type": "object",
+        "required": [
+          "consulta_id",
+          "registrado_en"
+        ],
+        "title": "RespuestaAviso105"
       },
       "RespuestaBitacora": {
         "properties": {
@@ -2178,6 +2452,20 @@
         ],
         "title": "SaludRespuesta"
       },
+      "SolicitudAviso105": {
+        "properties": {
+          "ubicacion_disponible": {
+            "type": "boolean",
+            "title": "Ubicacion Disponible"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ubicacion_disponible"
+        ],
+        "additionalProperties": false,
+        "title": "SolicitudAviso105"
+      },
       "SolicitudConsultaPlaca": {
         "properties": {
           "placa": {
@@ -2289,6 +2577,57 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VistaAviso105": {
+        "properties": {
+          "consulta_id": {
+            "type": "string",
+            "title": "Consulta Id"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "placa",
+              "rostro"
+            ],
+            "title": "Tipo"
+          },
+          "habilitado": {
+            "type": "boolean",
+            "title": "Habilitado"
+          },
+          "registrado_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registrado En"
+          },
+          "mensaje": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MensajeAviso105"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mensaje"
+          }
+        },
+        "type": "object",
+        "required": [
+          "consulta_id",
+          "tipo",
+          "habilitado",
+          "registrado_en",
+          "mensaje"
+        ],
+        "title": "VistaAviso105"
       }
     },
     "securitySchemes": {
