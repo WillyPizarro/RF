@@ -1,6 +1,6 @@
 # Wireframes — HU-09: Avisar al 105 (simulado)
 
-> **Estado: aprobado por el humano el 2026-11-20 (vía PM)**, junto con HU-09 y la propuesta de UX: vista previa con confirmación, fecha y hora en el mensaje, tarjeta "SIMULACIÓN" con "No incluye fotos", precisión y hora de la ubicación, y AVI-03. Base: `docs/hus/HU-09-aviso-simulado-105.md` (BA, `4b2f009` y `0f96761`, escenarios E1 a E7) y ADR-0016. Supuestos de trabajo del humano del 2026-11-20, hasta que responda el MININTER, para PA 34: a) solo el agente que hizo la consulta; b) coordenadas sin geocodificar; c) la bitácora guarda solo si la ubicación estaba disponible, sin coordenadas; d) un solo aviso por consulta; e) ubicación leída al pulsar. **No se desarrolla** hasta nueva orden del PM (sin contrato, código ni pruebas).
+> **Estado: aprobado por el humano el 2026-11-20 (vía PM)**, junto con HU-09 y la propuesta de UX: vista previa con confirmación, fecha y hora en el mensaje, tarjeta "SIMULACIÓN" con "No incluye fotos", precisión y hora de la ubicación, y AVI-03. Base: `docs/hus/HU-09-aviso-simulado-105.md` (BA, `4b2f009` y `0f96761`, escenarios E1 a E7) y ADR-0016. Supuestos de trabajo del humano del 2026-11-20, hasta que responda el MININTER, para PA 34: a) solo el agente que hizo la consulta; b) coordenadas sin geocodificar; c) la bitácora guarda solo si la ubicación estaba disponible, sin coordenadas; d) un solo aviso por consulta; e) ubicación leída al pulsar. **Alineado con `docs/contratos/CONTRATO-HU-09.md` v1** (aprobado por el humano el 2026-12-02): **P1** = el mensaje de una placa lleva **solo la placa**, sin código de requisitoria; **P2 = A** = en la coincidencia facial confirmada, el mensaje lleva **todos los candidatos de la consulta** (hasta 3), en su orden, cada uno con código de requisitoria y nombre sintético, bajo "Posible coincidencia — requiere revisión".
 
 ## Proyecto / herramienta
 - Herramienta: texto estructurado + prototipo local `../prototipo/index.html`.
@@ -84,9 +84,7 @@
 │ │ Ubicación del dispositivo│ │
 │ │ -12.04637, -77.04279     │ │
 │ │ (± 15 m) · 14:32 [PA 34b]│ │
-│ │ Placa: ABC-123           │ │  ← caso placa
-│ │ Código de requisitoria:  │ │
-│ │ REQ-SINT-0001  [PA 15]   │ │
+│ │ Placa: ABC-123           │ │  ← caso placa: solo la placa (P1)
 │ │ ID de la consulta: C-0118│ │
 │ │ Fecha y hora: 20/11 14:32│ │
 │ │ No incluye fotos.        │ │
@@ -95,18 +93,25 @@
 │ [ Cancelar ]                 │
 └──────────────────────────────┘
 ```
-Caso facial (E2): el bloque cambia a
+Caso facial (E2): en lugar de la placa va este bloque, con **todos** los candidatos de la consulta en su orden (P2 = A)
 ```
-│ │ Código de requisitoria:  │ │
-│ │ REQ-SINT-0007            │ │
-│ │ Persona: Nombre Sintético│ │
-│ │ Cinco                    │ │
-│ │ Posible coincidencia —   │ │  ← redacción fija, aunque el
-│ │ requiere revisión        │ │     revisor haya confirmado
+│ │ Posible coincidencia —   │ │  ← redacción fija, una vez, aunque
+│ │ requiere revisión        │ │     el revisor haya confirmado
+│ │ ┃ Candidato 1 de 3       │ │
+│ │ ┃ Código de requisitoria:│ │
+│ │ ┃ REQ-SINT-0051          │ │
+│ │ ┃ Persona: Persona       │ │
+│ │ ┃ Sintética 05-1         │ │
+│ │ ┃ Candidato 2 de 3       │ │
+│ │ ┃ … (código y persona)   │ │
+│ │ ┃ Candidato 3 de 3       │ │
+│ │ ┃ … (código y persona)   │ │
 │ │ ID de la consulta: V-0005│ │
 ```
+- Con un solo candidato no se muestra "Candidato 1 de 1": solo el código y la persona (es exactamente la HU).
+- Hasta 3 candidatos (PA 22, provisional). Ninguno lleva score, referencia interna ni foto (contrato §1.1).
 - **Nunca** la captura ni la foto de referencia (no hay ninguna imagen en la pantalla), ni la palabra prohibida.
-- Para la placa no se muestra nombre de persona (supuesto de la HU).
+- Para la placa no se muestra nombre de persona (supuesto de la HU) **ni código de requisitoria** (contrato P1).
 - Mientras se obtiene la ubicación, el bloque dice "Obteniendo ubicación…" y "Registrar aviso simulado" queda desactivado. Si el GPS está apagado o no responde a tiempo, pasa a "Ubicación no disponible.", nunca a una ubicación anterior.
 - La ubicación se lee **al pulsar** el aviso (PA 34 e), no al capturar; se muestra en coordenadas con su precisión, sin dirección (PA 34 b, ADR-0016).
 
@@ -154,6 +159,7 @@ Caso facial (E2): el bloque cambia a
 ## Decisiones de diseño aplicadas
 - Vista previa + "Registrar aviso simulado" (paso de confirmación) y la fecha y hora en el mensaje: propuesta de UX **aprobada por el humano el 2026-11-20**.
 - Coordenadas con precisión y hora de la lectura, sin dirección (PA 34 b, ADR-0016).
+- Caso facial con varios candidatos: la línea "Posible coincidencia — requiere revisión" va **una vez**, arriba, y cada candidato en su propio bloque con "Candidato N de M" (el mismo rótulo que el revisor ve en REV-02). Es una decisión de interfaz; el contenido lo fija el contrato (P2 = A, A8).
 - La ubicación es la del momento en que se pulsa el aviso (PA 34 e).
 - El permiso de ubicación se pide la primera vez que se pulsa el aviso, no al iniciar la app.
 
@@ -169,10 +175,15 @@ El estado "Aviso simulado registrado · hh:mm" ya no está en esta lista: lo pid
 ## Puntos abiertos que afectan el diseño
 - PA 32: aceptación del MININTER, redacción y datos; GPS o ubicación escrita a mano (supuesto: GPS del dispositivo con permiso).
 - PA 34 a–e: resueltos como supuestos de trabajo del humano (ver "Estado"). Siguen abiertos ante el MININTER; si cambian, cambian el botón de VER-02 (a), el bloque de ubicación (b, e), el evento de la bitácora (c) o el estado del botón tras registrar (d).
-- PA 15: el código de requisitoria y el nombre aparecen aquí aunque el resultado no los muestre.
+- PA 15: en el caso facial, el código de requisitoria y el nombre de cada candidato aparecen aquí aunque el resultado no los muestre. En la placa no hay código (contrato P1).
 - PA 28: redacción de la coincidencia confirmada.
 
 ## Fuera de alcance respetado
 - Ninguna llamada, SMS, notificación ni envío de red a una central; ninguna "app del 105".
 - Ninguna foto en el mensaje.
 - Ningún aviso antes de la revisión humana en el caso facial.
+
+## Changelog
+| Fecha | Cambio | Origen |
+|---|---|---|
+| 2026-12-02 | AVI-01 alineado con CONTRATO-HU-09 v1: placa sin código de requisitoria (P1); rostro con todos los candidatos en su orden, cada uno con código y persona, bajo "Posible coincidencia — requiere revisión" (P2 = A). Estado actualizado (ya tiene contrato) | Encargo PM → UX (2-dic) |
