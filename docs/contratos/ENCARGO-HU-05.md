@@ -593,3 +593,15 @@ Encargo del PM aprobado por el humano. **Reemplaza en parte la M-4 punto 5:** do
 - **Falsa aceptación:** comparaciones de impostores en 0,363 o más, sobre el total de comparaciones de impostores: la otra persona y las SFHQ contra cada persona, y la búsqueda 1:N que daría un candidato que no es la persona.
 
 Todo va como **k/n con el denominador a la vista**, más la cota superior por la regla de 3 cuando k = 0. El encabezado dice, literal: **"Tasas observadas en una muestra de 2 personas. No son FMR ni FNMR calibrados. Los umbrales de la demo NO ESTÁN CALIBRADOS."** El **ARCH** confirma o ajusta estas definiciones y el encabezado **antes del 2-dic a la tarde**. Si las cambia, el TESTER aplica lo que diga el ARCH. Si el ARCH no responde a tiempo, la sanidad corre con estas definiciones y el ARCH las revisa el 3-dic.
+
+**M-31, adenda (2026-12-01): el ARCH confirma B3 con ajustes** (plan §6.1, `2918cc4`, rama `arch-sanidad-sfhq`). **Reemplaza las definiciones de B3 de arriba.** El TESTER aplica esto:
+1. **Encabezado literal:** "Tasas observadas en una muestra de 2 personas. No son FMR ni FNMR calibrados. Los umbrales de la demo NO ESTÁN CALIBRADOS. El alto (0,363) es la referencia de OpenCV y el bajo (0,28) es arbitrario. Fotos del S26 Ultra con la cámara nativa, procesadas en la PC (K1): no miden la app ni otros teléfonos, y no valen fuera de esta demo."
+2. **Falla de captura:** rechazos **del motor** por calidad sobre fotos tomadas. Lo que se pierde en el procesado de la PC (el recorte b o el EXIF; por ejemplo D1_P1_10 y D1_P2_11) va en una fila aparte, "pérdida del procesamiento K1".
+3. **Falso rechazo:** por debajo de 0,363, por separado contra su propia foto de galería y en la búsqueda 1:N. **Se suma el "falso negativo":** por debajo de 0,28, el caso que daría "Sin coincidencia".
+4. **Falsa aceptación:** en filas separadas que **nunca se suman**:
+   - por par entre las personas reales: P1 contra la galería de P2 y al revés;
+   - por par contra SFHQ, con la leyenda "los sintéticos sesgan al alza";
+   - por búsqueda 1:N: algún candidato, de hasta 3, con 0,363 o más que no es la persona. Se hace con la galería completa, sin A y sin B.
+5. **Se suma el "no concluyente de persona ausente":** búsquedas sin esa persona en la galería cuyo máximo cae entre 0,28 y 0,363.
+6. **Regla de 3:** solo cuando k = 0, marcada "nominal: comparaciones no independientes". Con k > 0, solo k/n.
+7. Todo va como k/n **por persona, por día y en total**. Lo demás de la M-31 y del plan §6 (mínimo, máximo, mediana y bandas) sigue igual.
