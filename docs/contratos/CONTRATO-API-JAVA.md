@@ -1,8 +1,8 @@
 # CONTRATO — API-JAVA Reescritura de la API en Java 21 con Spring Boot 4.1.x
 
 **Tipo:** Refactor. La API hace lo mismo que hoy, con el mismo contrato HTTP; cambian el lenguaje, el framework y la herramienta de migraciones.
-**Versión:** v1.2
-**Estado:** **Aprobado** (humano vía PM, 2026-12-02), con las 7 decisiones propuestas · v1.2 (2026-12-02): hallazgos de DEV-B contra Python (V18, orden del 1.9, HEAD de `/openapi.json`) · v1.1 (2026-12-02): precisiones del LEAD que aplican la regla de la §1 (la referencia es Python), sin decisiones nuevas; se informan al humano
+**Versión:** v1.3
+**Estado:** **Aprobado** (humano vía PM, 2026-12-02), con las 7 decisiones propuestas · v1.3 (2026-12-02): dos 500 raros de la bitácora que se conservan · v1.2 (2026-12-02): hallazgos de DEV-B contra Python (V18, orden del 1.9, HEAD de `/openapi.json`) · v1.1 (2026-12-02): precisiones del LEAD que aplican la regla de la §1 (la referencia es Python), sin decisiones nuevas; se informan al humano
 **Origen:** encargo PM → LEAD (2026-12-02); PRD PA #37 (`7fa61e1`, adenda `e0cc4f3`); ADR-0021 **Aceptado** (rama `arch-api-java`, `01dba10`), con las decisiones D1 a D4 del humano; evaluación `docs/arch/evaluaciones/PA-37-api-java-reestimacion.md` (`01dba10`), §1, §2, §3, §4.4 y §5
 **Rama de trabajo:** `api-java`, desde `hu-05` `e0cc4f3`. Worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-java`. Sin push ni merge. Cuando `hu-05` se mergee a `main`, el LEAD la rebasa sobre `main` (§9)
 **Quién trabaja:** **DEV-B** (segundo DEV, solo Java), **DEV-A** (el DEV de siempre: bloque, HU-09 en la app, VPS) y **el TESTER**. Las rutas de cada uno están en la §10
@@ -102,6 +102,8 @@ Valores de Python en `e0cc4f3`. **El TESTER fotografía cada fila contra Python 
 | V18 | `login`, `refresh` y `placa` con `Content-Type` que no es JSON (o sin `Content-Type`) | La de Python: 422 `SOLICITUD_INVALIDA`, **después** de mirar la sesión. El cuerpo **no** se lee como JSON (FastAPI 0.165, `strict_content_type`; v1.2 corrige la v1.1). **Nunca 415 ni 500** | La de Python | FastAPI; (c) (v1.1) |
 | V19 | Parámetro de *query* repetido | **Gana el último** (no se juntan con coma) | La de Python | FastAPI; (d) (v1.1) |
 | V20 | Rutas que existen en Python sin estar en `openapi.json` (por ejemplo `/v1/bitacora/{x}`) | Las mismas respuestas que Python (`GET` 404 `NO_ENCONTRADO` sin pedir sesión; otros métodos 405 con `Allow: GET`) | La de Python | (e) (v1.1) |
+| V22 | `bitacora`: `desde` o `hasta` con zona horaria que, al pasar a UTC, cae fuera de los años 1 a 9999 (por ejemplo `0001-01-01T00:00:00+05:00`) | **500 `ERROR_INTERNO`** con el formato de error, como en Python (excepción no atrapada). **Se conserva aunque sea raro**: corregirlo a 422 es un cambio de comportamiento y queda como deuda para después del corte (v1.3) | La de Python | ESTADO DEV-B bloque 2, `92f6b50` |
+| V23 | `bitacora`: `cursor` con fecha válida e `id` que no es texto ni `null` | **500 `ERROR_INTERNO`**, como en Python. Se conserva; misma deuda (v1.3) | La de Python | ESTADO DEV-B bloque 2 |
 | V21 | JSON con `NaN`, `Infinity` o `-Infinity` | La de Python (el `json` de Python los acepta); el TESTER fotografía qué responde cada operación | La de Python | (f) (v1.1) |
 
 #### 3.2 `POST /v1/consultas/rostro` (multipart propio, en memoria)
@@ -184,7 +186,7 @@ El TESTER las escribe y **las corre primero contra Python**: lo que Python hace 
 
 | # | Qué comprueba | Origen |
 |---|---|---|
-| N1 | Cada fila V1 a V21 y R1 a R5 (la fotografía de §3.1 y §3.2) | ADR-0021, consecuencias |
+| N1 | Cada fila V1 a V23 y R1 a R5 (la fotografía de §3.1 y §3.2) | ADR-0021, consecuencias |
 | N2 | Después de una consulta de rostro sin candidato y con candidato, ningún archivo del contenedor `api` (incluidos `/tmp` y el directorio de *multipart*) tiene la marca del JPEG | R6 |
 | N3 | El motor recibe los mismos bytes que se mandaron (el `motor-doble` devuelve o registra el sha256 de lo que recibe) | R7 |
 | N4 | 401 y 403 de seguridad con el formato de error, `WWW-Authenticate`, `X-Id-Traza` y `no-store`; ninguna respuesta con HTML ni traza de la pila (URL mal codificada, cabecera inválida, `/error`) | §1.4 a 1.7 |
@@ -293,5 +295,6 @@ La estructura de paquetes y clases, `JdbcTemplate` o `JdbcClient`, cómo se conv
 | Versión | Fecha | Cambio | Motivo | Aprobado por |
 |---|---|---|---|---|
 | v1 | 2026-12-02 | Versión inicial | Encargo PM (PA #37, ADR-0021 aceptado `01dba10`) | Humano vía PM (2026-12-02), con las decisiones 1 a 7 |
+| v1.3 | 2026-12-02 | V22 y V23: dos casos de la bitácora en que Python da 500; se conservan y quedan como deuda | Hallazgo de DEV-B (bloque 2, `92f6b50`). Regla de la §1 (refactor: no se arregla lo observable) | LEAD; se informa al humano vía PM |
 | v1.2 | 2026-12-02 | 1.9 con las dos excepciones de orden de Python; V18 corregida (sin `Content-Type` JSON el cuerpo no se lee como JSON); V16 con la excepción de `HEAD /openapi.json` | Hallazgos de DEV-B contra Python (ESTADO DEV-B bloque 1, `84a19b9`). Aplican la regla de la §1: sin decisión nueva | LEAD; se informa al humano vía PM |
 | v1.1 | 2026-12-02 | `AUTH_ADMIN_CLAVE` en 1.16; `GRANT` de V3 sobre `flyway_schema_history` (alcance y N7); V15 precisada y V16 a V21 nuevas (HEAD/OPTIONS, barra final, `Content-Type` no JSON, *query* repetida, rutas fuera de `openapi.json`, `NaN`); sin comprobación de versión del esquema | Dudas de DEV-B (ESTADO DEV-B, 2-dic). Todas aplican la regla de la §1 (la referencia es Python): sin decisión nueva | LEAD; se informa al humano vía PM |
