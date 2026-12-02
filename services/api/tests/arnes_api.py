@@ -1,5 +1,6 @@
-"""Arnés común para correr la suite contra la API en Python o en Java (CONTRATO-API-JAVA v1.8
-§4.2, §5 y §3.6; ENCARGO-API-JAVA M-6).
+"""Arnés común para correr las suites contra la API en Python o en Java (CONTRATO-API-JAVA v1.9
+§4.2, §5 y §3.6; ENCARGO-API-JAVA M-6 y M-7). Lo usan `services/api/tests`,
+`services/motor/tests` y `services/simuladores/tests`.
 
 Solo mecanismo; no cambia nada de lo que comparan las pruebas:
 
@@ -12,8 +13,10 @@ Solo mecanismo; no cambia nada de lo que comparan las pruebas:
   (`compose.pruebas.yml`). Los pedidos desde la red interna salen de él: nada del arnés corre
   `python` dentro de `api`.
 - `entorno_contenedor`: el entorno de un contenedor con `docker inspect`.
-- `buscar_marcas`: busca marcas en una copia del sistema de archivos de un contenedor
-  (`docker export`), en el anfitrión.
+- `buscar_marcas`: busca marcas en todo lo que ve un proceso del contenedor, incluidos los
+  `tmpfs` y los volúmenes, desde un contenedor auxiliar que comparte su espacio de procesos
+  (`--pid=container:<id>`, con `CAP_SYS_PTRACE` solo en el auxiliar) y recorre
+  `/proc/1/root` (v1.9; `docker export` y `docker cp` no ven los `tmpfs`).
 
 Solo biblioteca estándar más pytest.
 """
@@ -22,9 +25,7 @@ from __future__ import annotations
 
 import json
 import os
-import posixpath
 import subprocess
-import tarfile
 from pathlib import Path
 
 import pytest
@@ -32,6 +33,7 @@ import pytest
 AQUI = Path(__file__).resolve().parent
 COMPOSE_PRUEBAS = AQUI / "compose.pruebas.yml"
 SERVICIO_PRUEBAS = "pruebas"
+IMAGEN_PRUEBAS = "python:3.12.8-slim"  # la misma de compose.pruebas.yml y de motor-doble
 RUTA_OVERRIDE_JAVA = Path("services") / "api-java" / "docker-compose.java.yml"  # §5
 
 # §3.6: (Python, Java). Contra Python, exactamente los comandos de antes de la M-6.
@@ -54,12 +56,14 @@ def override_java(raiz: Path) -> Path:
     return raiz / RUTA_OVERRIDE_JAVA
 
 
-def archivos_compose(raiz: Path, api_java: bool) -> list[str]:
-    """Los `-f` del proyecto: base, fotos (si existe) y, con `--api-java`, el override de §5.
-    Si se pidió Java y el override no existe, falla: nunca corre contra Python sin decirlo."""
+def archivos_compose(raiz: Path, api_java: bool, con_fotos: bool = True) -> list[str]:
+    """Los `-f` del proyecto: base, fotos (si existe y `con_fotos`) y, con `--api-java`, el
+    override de §5. `con_fotos=False` conserva el comando de las suites que hoy no lo usan
+    (simuladores). Si se pidió Java y el override no existe, falla: nunca corre contra Python
+    sin decirlo."""
     args = ["-f", str(raiz / "infra" / "docker-compose.yml")]
     fotos = raiz / "infra" / "docker-compose.fotos.yml"
-    if fotos.is_file():
+    if con_fotos and fotos.is_file():
         args += ["-f", str(fotos)]
     if api_java:
         ov = override_java(raiz)
@@ -68,6 +72,18 @@ def archivos_compose(raiz: Path, api_java: bool) -> list[str]:
                         "(CONTRATO-API-JAVA §5)")
         args += ["-f", str(ov)]
     return args
+
+
+def agregar_opcion_api_java(parser: pytest.Parser, grupo: str) -> None:
+    """`--api-java` en el conftest de cada suite (si ya existe, por correr suites juntas, no
+    se agrega de nuevo)."""
+    try:
+        parser.getgroup(grupo).addoption(
+            "--api-java", action="store_true", default=False,
+            help="Corre contra la API en Java: agrega -f services/api-java/docker-compose.java.yml "
+                 "(CONTRATO-API-JAVA §5). Sin la opción, contra la API en Python.")
+    except ValueError:
+        pass
 
 
 def comando_api(nombre: str, api_java: bool) -> list[str]:
@@ -99,38 +115,57 @@ def entorno_contenedor(id_: str) -> dict[str, str]:
 
 # ------------------------------------------------------- búsqueda en el sistema de archivos
 
+# Corre en el auxiliar. argv: raíz a recorrer, exclusiones (JSON), tope en bytes, marcas…
+# Mismo recorrido que la búsqueda de antes dentro de `api` (os.walk sin seguir enlaces; se
+# saltan las carpetas cuya ruta empieza con una exclusión, los enlaces, lo que no es archivo
+# regular y lo que pasa del tope), con las rutas relativas a la raíz del contenedor.
+BUSCAR_MARCAS = r'''
+import json, os, sys
+raiz = sys.argv[1].rstrip("/")
+fuera = tuple(json.loads(sys.argv[2]))
+tope = int(sys.argv[3])
+marcas = sys.argv[4:]
+bm = {m: m.encode("ascii") for m in marcas}
+hallados = {m: [] for m in marcas}
+for actual, dirs, archivos in os.walk(raiz + "/", followlinks=False):
+    rel = actual[len(raiz):].replace(os.sep, "/").rstrip("/") or "/"
+    if rel.startswith(fuera):
+        dirs[:] = []
+        continue
+    for a in archivos:
+        p = os.path.join(actual, a)
+        try:
+            if os.path.islink(p) or not os.path.isfile(p) or os.path.getsize(p) > tope:
+                continue
+            with open(p, "rb") as f:
+                datos = f.read()
+        except OSError:
+            continue
+        for m, b in bm.items():
+            if b in datos:
+                hallados[m].append(rel.rstrip("/") + "/" + a)
+sys.stdout.write(json.dumps(hallados))
+'''
+
+
+def comando_auxiliar(id_: str, marcas: list[str], fuera: tuple[str, ...], tope_bytes: int
+                     ) -> list[str]:
+    """`docker run` del auxiliar: comparte el espacio de procesos del contenedor `id_` (su PID 1
+    es el proceso principal del contenedor) y recorre `/proc/1/root`, que es el sistema de
+    archivos tal como lo ve ese proceso, con sus `tmpfs` y volúmenes. Sin red, solo lectura."""
+    return ["docker", "run", "--rm", "--pid", f"container:{id_}", "--cap-add", "SYS_PTRACE",
+            "--network", "none", "--read-only", "--user", "0", IMAGEN_PRUEBAS,
+            "python", "-c", BUSCAR_MARCAS, "/proc/1/root", json.dumps(list(fuera)),
+            str(tope_bytes), *marcas]
+
+
 def buscar_marcas(id_: str, marcas: list[str], fuera: tuple[str, ...],
                   tope_bytes: int = 50_000_000, timeout: float = 600) -> dict[str, list[str]]:
-    """Archivos del contenedor que contienen cada marca, sobre una copia de su sistema de archivos
-    (`docker export`, leída en el anfitrión). Mismo recorrido que la búsqueda de antes dentro del
-    contenedor: se saltan las carpetas que empiezan con `fuera`, los enlaces, lo que no es un
-    archivo regular y lo que pasa de `tope_bytes`."""
-    hallados: dict[str, list[str]] = {m: [] for m in marcas}
-    bytes_marcas = {m: m.encode("ascii") for m in marcas}
-    proc = subprocess.Popen(["docker", "export", id_], stdout=subprocess.PIPE,
-                            stderr=subprocess.PIPE)
-    try:
-        with tarfile.open(fileobj=proc.stdout, mode="r|") as tar:
-            for m in tar:
-                if not m.isreg() or m.size > tope_bytes:
-                    continue
-                nombre = m.name[2:] if m.name.startswith("./") else m.name
-                ruta = "/" + nombre.lstrip("/")
-                if posixpath.dirname(ruta).startswith(fuera):
-                    continue
-                f = tar.extractfile(m)
-                if f is None:
-                    continue
-                datos = f.read()
-                for marca, b in bytes_marcas.items():
-                    if b in datos:
-                        hallados[marca].append(ruta)
-        error = proc.stderr.read().decode("utf-8", errors="replace")
-        codigo = proc.wait(timeout=timeout)
-    finally:
-        if proc.poll() is None:
-            proc.kill()
-    assert codigo == 0, f"docker export falló:\n{error[-2000:]}"
+    """Archivos del contenedor `id_` que contienen cada marca (ruta dentro del contenedor)."""
+    r = _correr(comando_auxiliar(id_, marcas, fuera, tope_bytes), timeout=timeout)
+    assert r.returncode == 0, f"la búsqueda con el auxiliar falló:\n{r.stderr[-2000:]}"
+    hallados = json.loads(r.stdout)
+    assert set(hallados) == set(marcas), hallados
     return hallados
 
 

@@ -83,13 +83,9 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         help="URL pública del proxy. Por defecto: URL_BASE_PRUEBAS, o https://localhost con el "
              "PROXY_PUERTO_HTTPS de infra/.env si está definido (ENCARGO-HU-03-07, puerto alterno).",
     )
-    grupo.addoption(
-        "--api-java",
-        action="store_true",
-        default=False,
-        help="Corre contra la API en Java: agrega -f services/api-java/docker-compose.java.yml "
-             "(CONTRATO-API-JAVA §5). Sin la opción, contra la API en Python.",
-    )
+    from arnes_api import agregar_opcion_api_java
+
+    agregar_opcion_api_java(parser, "esqueleto")
     grupo.addoption(
         "--espera-max",
         type=float,
