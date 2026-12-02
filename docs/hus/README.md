@@ -19,7 +19,7 @@ Fuente: `PRD.md` (2026-11-18). Rol: BA. Skill: `escribir-hus`. Estado: **aprobad
 
 ## Otros documentos del BA
 
-- [DIAGNOSTICO-PROCESO-ACTUAL.md](DIAGNOSTICO-PROCESO-ACTUAL.md): diagnóstico del proceso actual de consulta de requisitorias, como propuesta con supuestos marcados (brecha B6 del PRD, PA #1; 2026-12-01, pendiente de aprobación).
+- [DIAGNOSTICO-PROCESO-ACTUAL.md](DIAGNOSTICO-PROCESO-ACTUAL.md): diagnóstico del proceso actual de consulta de requisitorias (brecha B6 del PRD); aprobado como propuesta el 2026-12-01, NO VERIFICADO hasta validarlo con el área usuaria; preguntas en el PRD PA #1 a) a o).
 
 ## Decisiones de redacción
 

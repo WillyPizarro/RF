@@ -1,6 +1,6 @@
 # Diagnóstico del proceso actual de consulta y verificación de requisitorias (propuesta)
 
-**Rol:** BA. **Fecha:** 2026-12-01. **Estado:** **PROPUESTA con supuestos marcados, pendiente de aprobación humana y de validación con el área usuaria del MININTER.**
+**Rol:** BA. **Fecha:** 2026-12-01. **Estado:** **aprobado como propuesta por el humano el 2026-12-01 (vía PM); NO VERIFICADO hasta validarlo con el área usuaria del MININTER.** Las preguntas de la sección 9 están en el PRD como PA #1 a) a o) (`c07c68d`).
 **Origen del encargo:** PRD › Cobertura de las actividades del servicio, brecha **B6** (C1: diagnóstico), commit `f4c9a16`. Encargo del PM del 2026-12-01, aprobado por el humano.
 **Actividad del encargo:** "Diagnóstico de los procesos actuales de consulta y verificación de requisitorias de vehículos y personas; identificación de fuentes, restricciones de acceso y brechas tecnológicas" (`Empezar.txt`, Componente 1).
 
@@ -13,7 +13,7 @@ El MININTER todavía no dio ningún dato del proceso actual: el **PA #1 sigue ab
 | **[S]** | Supuesto de trabajo. No se verificó con el MININTER. Se mantiene hasta que el área usuaria lo confirme o lo corrija. |
 | **[F: …]** | Sale de una fuente del proyecto, que se cita. |
 | **NO VERIFICADO** | Nadie del MININTER lo dijo. Se incluye solo porque el encargo pide cubrir el tema. |
-| **❓ P-xx** | Pregunta exacta para el negocio (sección 9). |
+| **❓ P-xx** | Pregunta exacta para el negocio (sección 9). P-01 a P-15 equivalen al PRD PA #1 a) a o). |
 
 **No se da ninguna cifra** de tiempos, volúmenes ni errores. Donde haría falta una cifra, se deja la pregunta.
 
@@ -150,7 +150,9 @@ Restricción de todo el MVP: **ningún dato real**, solo simuladores y datos sin
 - **CD-1.** Si hoy el efectivo decide en el momento (pasos R5 y R6), la revisión por otro usuario (ADR-0003, PA #2 opción A) **agrega espera** respecto del proceso actual. La propuesta E del PA #2 nace de esa tensión. Para decidir hace falta P-08 y el tiempo de la sección 4.
 - **CD-2.** Si hoy la consulta de personas se hace **por documento**, la verificación facial no lo reemplaza: lo complementa cuando no hay documento o hay dudas. El PRD no dice en qué casos se usa cada uno (PA #7). Hace falta P-02.
 
-## 9. Preguntas para el MININTER (desglose propuesto del PA #1)
+## 9. Preguntas para el MININTER (PRD PA #1 a) a o))
+
+Desde el 2026-12-01 estas preguntas están en el PRD como PA #1 a) a o), en el mismo orden (P-01 = a), P-02 = b), … P-15 = o)). **La fuente vigente es el PRD**; esta tabla se mantiene como referencia de los códigos P-xx que usa este documento.
 
 | # | Pregunta exacta |
 |---|---|
@@ -170,7 +172,7 @@ Restricción de todo el MVP: **ningún dato real**, solo simuladores y datos sin
 | P-14 | ¿Queda hoy registrado quién pidió cada consulta, por qué motivo, cuándo y con qué respuesta? ¿Quién lo revisa? |
 | P-15 | ¿Se usan hoy teléfonos personales o mensajería para enviar placas, fotos o datos de personas? ¿Existe una norma interna al respecto? |
 
-**Propuesta (no decidida):** que el PM evalúe si estas preguntas reemplazan al PA #1 en el PRD, como sus subpuntos a) a o).
+**Decidido (PM, 2026-12-01):** reemplazan al PA #1 en el PRD como sus subpuntos a) a o) (`c07c68d`).
 
 ## 10. Fuera de alcance (se mantiene)
 
@@ -180,6 +182,6 @@ Restricción de todo el MVP: **ningún dato real**, solo simuladores y datos sin
 
 ## 11. Próximo paso
 
-1. Aprobación humana de esta propuesta (vía PM).
-2. Validar las hipótesis de las secciones 2, 3 y 5 con el área usuaria (P-01 a P-15). Con las respuestas, se quitan las marcas [S] y se ajustan las brechas y su cobertura.
+1. ~~Aprobación humana de esta propuesta (vía PM)~~ (hecho, 2026-12-01).
+2. Validar las hipótesis de las secciones 2, 3 y 5 con el área usuaria (PA #1 a) a o)). Con las respuestas, se quitan las marcas [S] y se ajustan las brechas y su cobertura.
 3. Coordinar con el ARCH para que la sección 6 y la matriz B5 usen los mismos tipos de fuente.
