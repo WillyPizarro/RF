@@ -1,6 +1,6 @@
 # HU-09: `geolocator` con `forceLocationManager` usa el proveedor *fused* (brecha 10)
 
-**Autor:** ARCH · **Fecha:** 2026-12-02 · **Encargo:** PM (hallazgo del LEAD), autorizado por el humano · **Estado:** PROPUESTA. Decide el humano; si cambia el código, va como CONTRATO-HU-09 v1.4 por el LEAD.
+**Autor:** ARCH · **Fecha:** 2026-12-02 · **Encargo:** PM (hallazgo del LEAD), autorizado por el humano · **Estado:** DECIDIDO EN PARTE (humano vía PM, 2026-12-02): **O4 ya**; **O2 se decide después** del chequeo `dumpsys location` en el S23 del viernes 4-dic. Ver la §7.
 
 ## 1. El hallazgo, comprobado en el código
 
@@ -69,3 +69,14 @@ Si el humano elige O2 u O3, el LEAD hace la v1.4 de CONTRATO-HU-09 (§3.1: cómo
 - [ADR-0017](../adrs/0017-app-movil-flutter-mlkit.md): nota en la fila de ubicación y en la "Mejora", que no se cumple en Android 12 o posterior.
 - [ADR-0016](../adrs/0016-ubicacion-aviso-105-simulado.md): el riesgo NO VERIFICADO, con el camino concreto que encontró el LEAD.
 - [TECH-DESIGN](../TECH-DESIGN.md), brecha 10: la ubicación de HU-09 como otro flujo hacia Google.
+
+## 7. Decisión del humano (2026-12-02, vía PM)
+
+| Opción | Decisión |
+|---|---|
+| **O4** (configurar los teléfonos del piloto) | **Sí, ya.** "Precisión de la ubicación de Google" y la búsqueda de Wi-Fi y de Bluetooth, apagadas en los equipos del piloto; en producción, por MDM. Va al manual de instalación y a la brecha 10 |
+| **O2** (canal propio con `GPS_PROVIDER`) | **Se decide después** del paso 1 de la §4 (`adb shell dumpsys location`) en el S23, en el bloque del viernes 4-dic. Hasta entonces, el código de HU-09 no cambia y no hay v1.4 |
+| O1 | Queda como estado actual hasta la decisión sobre O2 (el riesgo ya está escrito en el ADR-0016, el ADR-0017 y la brecha 10) |
+| O3 | No se pidió |
+
+**Para el chequeo del viernes:** anotar el paquete que implementa los proveedores `fused` y `network` y si "Precisión de la ubicación de Google" está encendida **antes** de aplicar O4, y repetir `dumpsys location` **después** de aplicarla. Así se ve qué cambia O4 por sí sola. El resultado vuelve al ARCH, que lo agrega acá, y al humano vía PM para decidir O2.

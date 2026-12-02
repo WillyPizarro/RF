@@ -151,11 +151,12 @@ Suma **unos 3 a 4 días** (ADR-0020, alternativa A): `flutter_appauth`, la panta
 | P2 | ¿Su *realm* exige MFA? ¿Permite un cliente con *Direct Access Grants*? | MININTER | Patrón 1 o 2 (R1) |
 | P3 | ¿Su detección de fuerza bruta está encendida y con qué umbral? | MININTER | R2 |
 | P4 | ¿Los roles se definen en Keycloak? (PA #38b) ¿Qué forma tienen los nombres de usuario? | MININTER | R-a o R-b; la regla del usuario (§5) |
-| P5 | ¿Se deja ya la interfaz `VerificadorCredenciales` en la API en Java (ADR-0020, punto 2)? Es un cambio interno y chico, pero el contrato de la reescritura no lo pide | Humano, vía PM y LEAD | Si el cambio posterior toca o no `AuthControlador` |
-| P6 | ¿Agrego en el ADR-0021 (rama `arch-api-java`) la precisión de la §2 (la frase del JWK Set vale solo para el patrón 2)? | Humano, vía PM | Que el ADR no contradiga este documento |
+| P5 | ¿Se deja ya la interfaz `VerificadorCredenciales` en la API en Java (ADR-0020, punto 2)? Es un cambio interno y chico, pero el contrato de la reescritura no lo pide | Humano, vía PM y LEAD | **Decidido: sí** (humano vía PM, 2026-12-02). El LEAD se la encarga a DEV-B |
+| P6 | ¿Agrego en el ADR-0021 (rama `arch-api-java`) la precisión de la §2 (la frase del JWK Set vale solo para el patrón 2)? | Humano, vía PM | **Decidido: sí** (2026-12-02). Hecho en `arch-api-java` `74d6d2a` |
 
 ## Registro de cambios
 
 | Versión | Fecha | Cambio |
 |---|---|---|
 | v1 | 2026-12-02 | Documento inicial (encargo del PM) |
+| v1.1 | 2026-12-02 | P5 y P6 decididas por el humano (sí y sí) |
