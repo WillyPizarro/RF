@@ -289,11 +289,11 @@ Los dos respondían 500 (`RequestRejectedException`).
   - Humos de los bloques 1 y 2: sin regresiones.
 - **Origen:** no venía de quitar el cortafuegos. `;` ya estaba permitido desde el bloque 1, y el cortafuegos tampoco lo frenaba.
 
-**Hallazgo 2. Es diferencia de respuesta, no de handler.** `%00` o `%XX` inválido dentro del parámetro de una ruta, por ejemplo `/v1/revisiones/%ZZ/captura` o `/v1/consultas/%00`.
+**Hallazgo 2. Es diferencia de respuesta, no de handler. Cerrado como V26.** `%00` o `%XX` inválido dentro del parámetro de una ruta, por ejemplo `/v1/revisiones/%ZZ/captura` o `/v1/consultas/%00`.
 - Python enruta (401, o 404 con sesión, porque el `id` no es un UUID).
 - Tomcat rechaza con 400 antes de la app, y Java da el 400 `SOLICITUD_INVALIDA` de V24. No llega a ningún handler, así que la regla del LEAD se cumple, pero el estado es distinto.
 
-Tomcat no deja recibirlo: lo rechaza en el decodificador de la URI, antes de válvulas y filtros. **El LEAD lo llevó como V26 PROPUESTA en el CONTRATO-API-JAVA v1.7 (7d6af0d), pendiente del humano:** 400 `SOLICITUD_INVALIDA`, como V24. Queda como está hasta la decisión. **No lo medí con un `{id}`.** Lo deduzco de la rama de `ValvulaErrores` y de los casos `/v1/%00` y `/v1/%ZZ`, que sí medí en el bloque 3.
+Tomcat no deja recibirlo: lo rechaza en el decodificador de la URI, antes de válvulas y filtros. **V26 APROBADA por el humano (CONTRATO-API-JAVA v1.7, api-java dd5b859):** con `%ZZ` o `%00` en el id de una ruta, 400 `SOLICITUD_INVALIDA` en el formato del contrato, como V24. Es lo que ya hace Java: no cambié nada. **No lo medí con un `{id}`.** Lo deduzco de la rama de `ValvulaErrores` y de los casos `/v1/%00` y `/v1/%ZZ`, que sí medí en el bloque 3.
 
 ### Comprobación del bloque
 
