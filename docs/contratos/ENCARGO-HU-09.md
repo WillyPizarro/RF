@@ -43,3 +43,13 @@ Endpoint de DEV-B en Java (20 al 23-dic, después del merge de `api-java`) → r
 - **DEV-A:** lees el contrato v1.1 y empiezas por el borde de la §3.1 y `openapi.json`. Me avisas con `ESTADO DEV: borde + openapi <commit>` antes de las pantallas.
 - **TESTER:** lees el contrato v1.1 y escribes A1 a A15 contra las interfaces de la §3.1 y la §1. Mientras el DEV-A no tenga el borde, tus pruebas pueden no compilar: no inventes la implementación, me avisas.
 - Los dos: el calendario de la regla 4.
+
+### M-2 (2026-12-02): borde y `openapi.json` recibidos (DEV `3e567ef`); hallazgos de `geolocator`
+
+**Reemplaza:** nada.
+
+- **TESTER:** el borde ya existe (`3e567ef`). Corres A1 a A15 contra él con `flutter test`. Solo lees `bordes/` y `api/`, como dice la regla 2.
+- **DEV-A, sigues con las pantallas (A1 a A15).**
+- **Hallazgo (b1), el servicio `GeolocatorLocationService` (`foregroundServiceType=location`), que no usamos: se saca del manifiesto con `tools:node="remove"`.** Lo mismo con cualquier permiso `FOREGROUND_SERVICE*` que meta el *merge* del plugin. Aplica la minimización del ADR-0016 y la §4 (sin ubicación en segundo plano). En el informe va el manifiesto final del APK, que se comprueba con `apkanalyzer` cuando haya APK (en esta etapa no se compila).
+- **Hallazgo (b2), excluir `com.google.android.gms` (`play-services-location`): NO, por ahora.** Puede romper el plugin en tiempo de ejecución y no se puede verificar sin el S23. Va al ARCH junto con (a).
+- **Hallazgo (a): en Android 12 o superior, `forceLocationManager` usa `FUSED_PROVIDER`, que en un teléfono con Google implementa Play services.** Refuerza el riesgo NO VERIFICADO del ADR-0016 (§4) y no cambia el contrato ahora. Lo documentas en tu informe. Va al ARCH (brecha 10) vía PM, y se mide en la sesión del S23 con PCAPdroid, después del *endpoint*. Si el ARCH pide otro proveedor (por ejemplo, `GPS_PROVIDER` explícito), será un contrato v1.2.
