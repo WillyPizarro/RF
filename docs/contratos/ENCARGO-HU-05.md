@@ -717,3 +717,10 @@ Todo va como **k/n con el denominador a la vista**, más la cota superior por la
 **M-34, adenda (2026-12-02): punto 3 en VERDE.** DEV-A `75948c6` (solo `services/motor/app/config.py`; `/salud` y `docker inspect` iguales antes y después). TESTER `f1d280e`: `services/motor/tests --integracion` dio 13/13 contra `75948c6` (2-dic, de 16:20:01 a 16:20:38 UTC). Sin las tres variables, el motor arranca con 0.363, 0.28 y `demo-nocal-2026-11-26` y la misma galería. **El 0,28 queda demostrado:** al menos un score cayó entre 0,25 y 0,28 y dio `sin_coincidencia`. `test_arranque_cargando` pasó de NO VERIFICADO a VERDE. El motor quedó restaurado con `infra/.env`. Para la matriz del veredicto. Pendiente para después del veredicto: los ejemplos `provisional-1` de `contratos/motor/motor.yaml` (DEV-A).
 
 **M-34, adenda 2 (2026-12-02): punto 2 hecho** (DEV-A, adb hacia las 16:21 UTC, 3 lecturas; queda en `resultados-sesion.md`, "Preparación del bloque"). `adb devices` muestra un solo equipo, el S23 (`SM_S918B`). **PCAPdroid está instalado** (`com.emanuelef.remote_capture`). **La CA de usuario no se puede verificar por adb** (`cacerts-added` no se lee sin root; ya pasó el 30-nov). Vale la verificación del humano del 2-dic (huella `14:74:99:F3…98:D2`, la única en "Usuario"). En la sesión, el primer login con el APK de depuración la confirma de hecho. Motor sin cambios.
+
+### M-36 (2026-12-02): el guion del bloque se adelanta a HOY (TESTER; aprobado por el humano vía PM)
+
+**Reemplaza:** en la M-25 y la M-35, la fila "Jue 3-dic · TESTER" (guion del bloque).
+
+- **TESTER:** el guion del bloque del **viernes 4-dic** se escribe **hoy, 2-dic**, para que DEV-A y el humano lo revisen el jueves 3-dic. Va todo lo que ya pedían la M-25, la M-28/M-29 (H10/K2), la M-31 adenda 4 y la M-33 adenda (ventanas que H10 excluye), la M-33 punto 1 (ausente con "No concluyente" = comportamiento prudente) y la M-34 (requisitos: CA de NGINX, PCAPdroid y P1/P2 avisadas). **No toques el compose del proyecto ni el S23.** Al terminar: `ESTADO TESTER` con el commit.
+- **DEV-A:** el jueves 3-dic revisa el guion y me pasa sus observaciones con `ESTADO DEV`. Hasta entonces, nada.
