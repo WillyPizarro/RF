@@ -680,3 +680,24 @@ Todo va como **k/n con el denominador a la vista**, más la cota superior por la
 - **Resultado:** 1093 pedidos, todos 200. p95: placa 71 ms, rostro 140 ms y login 190 ms, muy por debajo de los supuestos de la PA #4 (es la PC local, no el VPS). La regla 7 tiene 0 violaciones, y hubo 0 candidatos y 0 respuestas 401 o 423. El compose quedó limpio.
 - **Arbitraje de las 9 discrepancias de `carga_026`:** dio `captura_rechazada` donde se esperaba `sin_coincidencia`. **Se apartó el dato de la prueba**, no el código: la API llama a `/calidad` antes de comparar y la rechaza por exposición, que es la regla 3 de AGENTS.md. Ya está corregido en `preparar_rostros_carga.py`. **No se repite la corrida:** el resultado vale y en el informe se aclara que 9 de las 358 consultas de rostro siguieron el camino de rechazo.
 - **Para H10 del 5-dic (DEV):** se excluye además la ventana **2026-12-02 de 04:08:23 a 04:14:28 UTC** (de 23:08:23 a 23:14:28 de Lima, 1-dic), de `agente1` y `agente2`: 908 consultas y 192 `LOGIN_OK`, más 2 de `revisor1`.
+
+### M-34 (2026-12-02): requisitos del bloque registrados y umbral bajo por defecto del motor (DEV y TESTER; propuesta, espera el OK del humano en el punto 3)
+
+**Reemplaza:** la fila de preparación del DEV de la M-25 en lo que toca a la CA y a PCAPdroid. La fila del DEV sobre umbrales sigue **sin aplicar** (M-33).
+
+**Fecha del bloque, a confirmar:** el 5-dic de 2026 es **sábado**, no viernes. Los días de la semana de la M-25 están corridos un día (el 4-dic es viernes). Mientras el PM no confirme, valen **las fechas**: preparación el 4-dic y sesión el 5-dic.
+
+1. **Requisitos del bloque que ya dio por hechos el humano (2-dic, vía PM):**
+   - **CA de NGINX en el S23:** verificada por el humano, huella `14:74:99:F3…98:D2`, la única en "Usuario".
+   - **PCAPdroid en el S23:** reinstalado por el humano, **sin verificación por adb** (el S23 no estaba conectado).
+   - **P1 y P2 avisadas** para la sesión del bloque.
+   - **Sin hacer todavía:** el VPS. No hace falta para el bloque: el bloque va en el S23 con el compose local (K3 sigue esperando el VPS).
+2. **Preparación (DEV), además de lo de la M-25:**
+   - Confirmar por adb, con el S23 conectado, que PCAPdroid está instalado (`pm list packages`, solo el nombre del paquete) y que hay una CA de usuario. **No** se lee ni se copia nada más del teléfono. Lo anotas en `resultados-sesion.md`.
+   - Confirmar los umbrales que de verdad usa el motor: `docker inspect` del contenedor `motor` con solo `MOTOR_UMBRAL_ALTO`, `MOTOR_UMBRAL_BAJO` y `MOTOR_UMBRAL_VERSION` (0.363, 0.28 y `demo-nocal-2026-11-26`). Además, `GET /salud` del motor con 20 personas, `g-99503df178596f0b` y la misma `version_umbral`.
+   - **sslip.io** está aprobado para las pruebas y K3 (PRD B1, `2e133a6`). Lo anotas en `docs/despliegue/DOMINIO.md` **cuando exista el VPS**, no ahora.
+3. **Hallazgo del ARCH: el umbral bajo por defecto del motor es 0,25** (`services/motor/app/config.py:45`). El 0,28 llega solo por `MOTOR_UMBRAL_BAJO` del `.env`, y si la variable falta, el compose pasa un valor vacío. **Propuesta del LEAD (espera el OK del humano):**
+   - **DEV, en la preparación:** dejar por defecto `MOTOR_UMBRAL_BAJO` en 0.28 **y también** `MOTOR_UMBRAL_VERSION` en `demo-nocal-2026-11-26` (hoy es `provisional-1`). **Por qué cambian los dos:** si solo cambia el bajo, la etiqueta `provisional-1`, que hasta hoy quiere decir 0,363/0,25, pasaría a nombrar también 0,363/0,28, y `version_umbral` en la bitácora dejaría de decir qué umbrales se usaron (ADR-0019, punto 5). El alto sigue en 0.363. **No se cambia nada más.**
+   - **Controles:** se reconstruye solo el motor. Antes y después, `GET /salud` y `docker inspect` deben dar lo mismo: 20 personas, `g-99503df178596f0b`, `demo-nocal-2026-11-26`. Como el `.env` ya pasa esos valores, la sesión ve exactamente el mismo motor.
+   - **TESTER:** corre `services/motor/tests` contra el motor reconstruido y agrega una prueba de que, sin las tres variables, el motor arranca con 0.363, 0.28 y `demo-nocal-2026-11-26`. Si hay rojo, el cambio se revierte y el bloque sigue con el motor de hoy.
+   - **Por qué antes del bloque y no después:** así el bloque prueba el código que se entrega y no hace falta otra vuelta de motor después del veredicto. **Salida alternativa** (si el humano no quiere tocar el motor en la víspera): solo los controles de `docker inspect` del punto 2, y el cambio entra como arreglo del bloque antes de la suite completa.
