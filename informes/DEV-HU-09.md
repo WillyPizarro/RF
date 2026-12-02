@@ -24,7 +24,7 @@
   - A15: orden de lectura título → ✕ → "SIMULACIÓN" → mensaje, y el ✕ a la izquierda.
   - BIT-02 con `placa` → C-0118, `rostro` → V-0118, sin `tipo` y con otro `tipo` → `consulta_id` completo.
   - VER-02 desactivado y VER-02 con el bloque gris.
-- **Capturas rehechas (17)** en `C:\Willy\Trabajo\MININTERlutter-capturas\hu09\`:
+- **Capturas rehechas (17)** en `C:\Willy\Trabajo\MININTER\flutter-capturas\hu09\`:
   - nuevas: `VER-02-desactivado`, `VER-02-A13-error-vista-previa`, `PLA-05-A13-comprobando`, `PLA-05-cargando` y `AVI-01-obteniendo-ubicacion`;
   - rehechas: todas las demás, con el ✕ a la izquierda, el texto nuevo de A13 y el contraste nuevo.
 
