@@ -22,8 +22,8 @@ Estado: **aprobado por el usuario (vía BA) el 2026-11-18**: elementos no solici
 | [wireframes/HU-06-revisar-coincidencia.md](wireframes/HU-06-revisar-coincidencia.md) | Cola del revisor, comparación lado a lado, decisión, vista del agente |
 | [wireframes/HU-07-bitacora-consultas.md](wireframes/HU-07-bitacora-consultas.md) | Bitácora de solo lectura y detalle de registro |
 | [wireframes/HU-08-simuladores-fuentes.md](wireframes/HU-08-simuladores-fuentes.md) | Sin pantallas propias; dónde se ven sus errores; panel de demo |
-| [wireframes/HU-05-variante-varias-personas.md](wireframes/HU-05-variante-varias-personas.md) | HU-05 E8 a E10: foto con varias personas, se elige un rostro (aprobado 2026-11-20; sin desarrollo) |
-| [wireframes/HU-09-aviso-simulado-105.md](wireframes/HU-09-aviso-simulado-105.md) | HU-09: aviso simulado al 105, solo en el celular (aprobado 2026-11-20; sin desarrollo) |
+| [wireframes/HU-05-variante-varias-personas.md](wireframes/HU-05-variante-varias-personas.md) | HU-05 E8 a E10: foto con varias personas, se elige un rostro (aprobado 2026-11-20). **Fuera de la construcción del MVP desde el 24-nov**: no está en la app ni en el prototipo; queda como referencia |
+| [wireframes/HU-09-aviso-simulado-105.md](wireframes/HU-09-aviso-simulado-105.md) | HU-09: aviso simulado al 105, solo en el celular (aprobado 2026-11-20; alineado con CONTRATO-HU-09 v1, 2026-12-02) |
 | [wireframes/HU-10-consultas-complementarias-placa.md](wireframes/HU-10-consultas-complementarias-placa.md) | HU-10: datos del vehículo (SUNARP) y papeletas (SAT Lima), simulados, a pedido (aprobado 2026-11-20; sin desarrollo) |
 | [prototipo/index.html](prototipo/index.html) | Prototipo navegable local, HU-01 a HU-10, tres roles ([notas de entrega](prototipo/README.md)) |
 | [prototipo/GUION-VALIDACION.md](prototipo/GUION-VALIDACION.md) | Guion de recorrido de 15 min para la validación del 1-dic-2026 |
@@ -59,7 +59,7 @@ flowchart TD
 
   HOME01 --> ROS01[ROS-01 Motivo de la verificación]
   ROS01 --> ROS02[ROS-02 Captura de rostro]
-  ROS02 -->|mala calidad| ROS03[ROS-03 Captura rechazada + motivo] --> ROS02
+  ROS02 -->|mala calidad o más de una persona| ROS03[ROS-03 Captura rechazada + motivo] --> ROS02
   ROS02 -->|calidad ok| ROS04[ROS-04 Comparando]
   ROS04 --> ROS05[ROS-05 Posible coincidencia — requiere revisión]
   ROS04 --> ROS06[ROS-06 No concluyente]
@@ -69,6 +69,13 @@ flowchart TD
   ROS05 -->|PA 2 variante A| VER01[VER-01 Mis verificaciones]
   ROS05 -->|PA 2 variante B| REV02
   HOME01 --> VER01 --> VER02[VER-02 Estado / resultado de revisión]
+
+  PLA05 -->|Avisar al 105 simulado| AVI00[AVI-00 Permiso de ubicación, la primera vez]
+  VER02 -->|decisión Confirmar · Avisar al 105 simulado| AVI00
+  AVI00 --> AVI01[AVI-01 Vista previa del aviso: placa sola o todos los candidatos]
+  AVI01 -->|Cancelar, ✕ o Atrás: vuelve al resultado, nada registrado| PLA05 & VER02
+  AVI01 -->|Registrar aviso simulado| AVI02[AVI-02 Aviso simulado registrado]
+  AVI01 -->|falla| AVI03[AVI-03 No se pudo registrar] -->|Reintentar| AVI01
 
   REV01 --> REV02[REV-02 Captura vs referencia + decisión]
   REV02 -->|sin motivo| REV03[REV-03 Falta motivo de la decisión]
@@ -117,9 +124,9 @@ flowchart TD
 | REV-04 | Decisión registrada | HU-06 · E1 (Then) |
 | BIT-01 | Bitácora | HU-07 · E1; HU-07 · E2 (sin controles de edición); HU-06 · E4 (eventos "Revisión vencida" y "Captura eliminada") |
 | BIT-02 | Detalle de registro | HU-07 · E3 Datos sensibles (ID de captura + score, sin imagen) |
-| ROS-10 | Elija un rostro (foto con varias personas) | HU-05 · E8 (elige uno) y E9 (sale sin elegir); con más de 5 rostros, ROS-03 (E10, PA 33). Aprobado 2026-11-20, sin desarrollo |
+| ROS-10 | Elija un rostro (foto con varias personas) | HU-05 · E8 a E10 (PA 33). **Solo en el wireframe de la variante**: fuera de la construcción del MVP desde el 24-nov; no está en la app ni en el prototipo. Hoy, con más de una persona, la captura se rechaza en ROS-03 ("Hay más de una persona en la foto") |
 | AVI-00 | Permiso de ubicación (diálogo del sistema) | HU-09 · E1 a E3, la primera vez que se pulsa el aviso |
-| AVI-01 | Vista previa del aviso simulado al 105 (con o sin ubicación) | HU-09 · E1, E2, E3 y E5 (Cancelar no registra). Aprobado 2026-11-20, sin desarrollo |
+| AVI-01 | Vista previa del aviso simulado al 105 (con o sin ubicación) | HU-09 · E1, E2, E3 y E5 (Cancelar no registra). CONTRATO-HU-09 v1: placa → solo la placa, sin código de requisitoria (P1); rostro → todos los candidatos de la consulta en su orden (hasta 3), cada uno con código y persona sintéticos, bajo "Posible coincidencia — requiere revisión" (P2 = A) |
 | AVI-02 | Aviso simulado registrado | HU-09 · E1 a E3; E6 (un aviso por consulta) |
 | AVI-03 | No se pudo registrar el aviso | Regla 7 (error ≠ resultado) |
 | COM-01 | Consultando SUNARP o SAT Lima (simulado) | HU-10 · transición |
@@ -137,7 +144,7 @@ flowchart TD
 | 2. Motivo obligatorio antes de consultar | Placa: el motivo está en el mismo formulario y "Consultar" no envía sin él (PLA-02). Rostro: el motivo es el paso 1; la cámara no se abre sin él (ROS-01). |
 | 3. Mala calidad se rechaza con motivo visible | ROS-03 muestra el motivo concreto y dice "La captura no se envió a comparar". El único botón es "Repetir captura". |
 | 4. Nada automático antes de la revisión | ROS-05 y REV-01 no tienen alertas, sonidos, notificaciones push ni botones de acción operativa. El estado visible es "Pendiente de revisión". |
-| 5. Sin identificación masiva ni lectura continua | OCR-01 y ROS-02 capturan **una** imagen solo al tocar "Capturar". No hay video continuo, ni lectura automática, ni carga desde galería, ni lote. Con varias personas en la foto se compara **un solo** rostro, elegido por el usuario (ROS-10, HU-05 E8); con más de 5 se rechaza la captura (E10). Solo viaja el recorte del rostro elegido (ADR-0015). |
+| 5. Sin identificación masiva ni lectura continua | OCR-01 y ROS-02 capturan **una** imagen solo al tocar "Capturar". No hay video continuo, ni lectura automática, ni carga desde galería, ni lote. Con más de una persona en la foto la captura se rechaza en ROS-03 y no se compara (la variante de elegir un rostro, HU-05 E8 a E10, quedó fuera de la construcción del MVP el 24-nov). |
 
 ## Decisiones de diseño aplicadas
 
@@ -170,7 +177,7 @@ flowchart TD
 | PA 22 | Máximo de candidatos | REV-02 | Selector de candidatos con N variable. El prototipo usa 3 (sugerencia de la skill, sin confirmar) y se marca. |
 | PA 23 | ¿Qué pasa si nadie revisa? | REV-01, VER-01, VER-02, BIT-01/02 | Provisional según ADR-0008: a las 24 h sin revisión, la revisión pasa a "Vencida". El agente ve "No concluyente — verifique por otros medios" (VER-01/02). La vencida sale de la cola del revisor y no aparece en REV-01 (HU-06 E4; la captura ya se borró). El supervisor la ve en la bitácora como "Revisión vencida" y "Captura eliminada" (BIT-01/02). Todo lleva la marca PA 23. Sin estado "Escalada". |
 | PA 24 | ¿Quién ve la bitácora, desde dónde, con qué filtros? | BIT-01/02 | Pantalla móvil del rol supervisor (ADR-0003). Los filtros llevan marca PA 24. Toda la pantalla lleva la marca. |
-| PA 25 | ¿Se avisa a la persona fotografiada antes de capturar su rostro? ¿Cómo? | ROS-02 | Se reserva un bloque punteado "Aviso a la persona — por definir" sobre el botón Capturar, con marca PA 25. **No se diseñó el contenido del aviso ni un paso de consentimiento.** |
+| PA 25 | ¿Se avisa a la persona fotografiada antes de capturar su rostro? ¿Cómo? | ROS-02 | Ni la app ni el prototipo muestran un aviso (desde el 2-dic se quitó del prototipo el bloque reservado, para que refleje la app). Sigue como pregunta al MININTER. **No se diseñó el contenido del aviso ni un paso de consentimiento.** |
 | PA 26 | ¿El revisor ve el score? | REV-02 | Bloque punteado "Score — por definir" con marca PA 26. No se muestra el valor. |
 | PA 27 | ¿El agente ve el motivo del revisor? | VER-02 | Bloque punteado "Motivo del revisor — por definir" con marca PA 27. Solo se ve la decisión y la fecha. |
 | PA 28 | Redacción de una coincidencia confirmada | VER-02 | Se muestra provisionalmente "Revisión: coincidencia confirmada por el revisor" con marca PA 28 (validar con el área legal). |
@@ -188,7 +195,7 @@ flowchart TD
 
 ## Pendientes de negocio detectados por UX
 
-Quedaron registrados en el PRD como PA 25 (aviso a la persona fotografiada), PA 26 (score al revisor), PA 27 (motivo del revisor visible) y PA 28 (redacción de coincidencia confirmada). Ver la tabla de Puntos Abiertos de arriba y las marcas en ROS-02, REV-02 y VER-02.
+Quedaron registrados en el PRD como PA 25 (aviso a la persona fotografiada), PA 26 (score al revisor), PA 27 (motivo del revisor visible) y PA 28 (redacción de coincidencia confirmada). Ver la tabla de Puntos Abiertos de arriba y las marcas en REV-02 y VER-02 (el PA 25 ya no tiene marca en ROS-02: ver su fila).
 
 ## Fuera de alcance respetado
 
