@@ -241,7 +241,7 @@ Se probó con un ensayo **sin personas reales**: dos caras SFHQ de la galería h
 
 La adenda de la M-31 (definiciones del ARCH, `2918cc4`) reemplaza el "sin FMR ni FNMR" de la M-4 punto 5 y las definiciones B3 de la M-31. `sanidad_personas.py` suma la **sección 6** y el **encabezado literal** del ARCH (también como primera línea de la salida). Las filas van **por persona, por día y en total** (por persona y de las dos juntas), cada una por separado y sin sumarse entre ellas:
 - **Pérdida del procesamiento K1:** las tomadas que no salen del procesado de la PC (necesita `--tomadas P dia <carpeta de entrada>`).
-- **Falla de captura:** rechazos del motor por calidad (`422 CAPTURA_NO_COMPARABLE`) **sobre las tomadas**. Cualquier otro error del motor no entra en ninguna tasa y se lista aparte (regla 7).
+- **Falla de captura:** rechazos del motor por calidad (`422 CAPTURA_NO_COMPARABLE`) **sobre las fotos que llegaron al motor**, es decir, las tomadas menos las perdidas K1 (adenda 2, `a20f5dd`). Las perdidas K1 van solo en su fila, como k/tomadas. Cualquier otro error del motor no entra en ninguna tasa y se lista aparte (regla 7).
 - **Falso rechazo (< 0,363) y falso negativo (< 0,28):** contra la propia foto de galería (PC) y en la búsqueda 1:N (motor real: la persona no está entre los candidatos / banda `sin_coincidencia`).
 - **Falsa aceptación:**
   - por par entre las personas reales;
@@ -250,9 +250,9 @@ La adenda de la M-31 (definiciones del ARCH, `2918cc4`) reemplaza el "sin FMR ni
 - **No concluyente de persona ausente:** galería sin la persona (PC), con el máximo en [0,28; 0,363).
 - **Regla de 3:** solo con k = 0, marcada "nominal: comparaciones no independientes". Con k > 0 va solo k/n.
 
-**Interpretaciones del TESTER, para que el ARCH las confirme:**
-- El denominador de la falla de captura son las fotos **tomadas**, como dice la adenda; incluye las que se perdieron en la PC.
-- "Sin A y sin B" se aplica como la galería **sin la persona que se busca**.
+**Adenda 2 de la M-31 (`a20f5dd`):**
+- Corrige el denominador de la falla de captura: son las fotos que llegaron al motor, no las tomadas.
+- Confirma que "sin A y sin B" es la galería **sin la persona que se busca**.
 
 Se ensayó **sin el motor real y sin personas reales**: un motor falso con la cadena local y caras SFHQ de `dispositivo\` hicieron de A y B, en dos días. Esos números no se informan.
 

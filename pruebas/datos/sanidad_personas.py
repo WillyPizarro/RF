@@ -27,13 +27,15 @@ Qué reporta (plan §6, M-18 y M-31 B3), solo números y nombres de archivo:
      no es la persona; y en la PC, con la galería sin la persona.
   6. M-31 B3 (adenda): k/n por persona, por día y en total, cada fila por separado (nunca se suman entre filas):
      - pérdida del procesamiento K1: tomadas que no salen del procesado de la PC (recorte o EXIF), sobre las tomadas;
-     - falla de captura: rechazos del motor por calidad (422 CAPTURA_NO_COMPARABLE), sobre las tomadas;
+     - falla de captura: rechazos del motor por calidad (422 CAPTURA_NO_COMPARABLE), sobre las fotos que llegaron
+       al motor (tomadas menos las perdidas K1; adenda 2);
      - falso rechazo (< 0,363) y falso negativo (< 0,28, daría "Sin coincidencia"), cada uno contra la propia foto
        de galería (PC) y en la búsqueda 1:N (motor real), sobre los genuinos válidos;
      - falsa aceptación, en filas separadas: por par entre las personas reales (la otra persona contra la galería
        de esta); por par contra SFHQ ("los sintéticos sesgan al alza"); y por búsqueda 1:N (algún candidato, de
        hasta 3, con >= 0,363 que no es la persona) con la galería completa (motor real) y sin la persona (PC);
      - no concluyente de persona ausente: búsquedas sin la persona en la galería (PC) con el máximo en [0,28; 0,363).
+     "Sin A y sin B" = la galería sin la persona buscada (adenda 2).
      Regla de 3 solo con k = 0, marcada "nominal: comparaciones no independientes"; con k > 0, solo k/n.
 
 Fuente de cada número: el motor real (POST /comparar por la red interna, desde el contenedor api) para la banda,
@@ -225,8 +227,8 @@ def main() -> int:
         print(f"  {etiqueta}:")
         print(f"    pérdida del procesamiento K1 (tomadas que no salen del procesado de la PC): "
               f"{tasa(None if tom is None else tom - proc, tom)}")
-        print(f"    falla de captura (rechazos del motor por calidad, sobre las tomadas): "
-              f"{tasa(suma(rech_motor, claves), tom)}")
+        print(f"    falla de captura (rechazos del motor por calidad, sobre las que llegaron al motor): "
+              f"{tasa(suma(rech_motor, claves), proc)}")
         print(f"    falso rechazo, contra su propia foto de galería (PC, < {ALTO}): "
               f"{tasa(sum(r['propio'] < ALTO for r in rs), n)}")
         print(f"    falso rechazo, búsqueda 1:N (motor real, la persona no está entre los candidatos): "
