@@ -1,0 +1,19 @@
+# Override para correr la suite contra la API en Java antes del corte (CONTRATO-API-JAVA §5,
+# decision 3). Solo cambia el servicio api:
+#   docker compose -f infra/docker-compose.yml -f services/api-java/docker-compose.java.yml ...
+# Las rutas son relativas a infra/ (el directorio del primer archivo). El nombre del servicio, el
+# puerto 8000, las redes y las variables de entorno no cambian.
+services:
+  api:
+    build:
+      context: ../services/api-java
+      additional_contexts:
+        contratos: ../contratos/api
+    environment:
+      # Tope de memoria de la JVM (C3).
+      JAVA_TOOL_OPTIONS: "-Xmx512m -XX:+ExitOnOutOfMemoryError"
+    # Directorio temporal en memoria (C4): nada de la captura puede quedar en disco (R6).
+    tmpfs:
+      - /tmp
+    # Sin el montaje de las pruebas (C5).
+    volumes: !reset []
