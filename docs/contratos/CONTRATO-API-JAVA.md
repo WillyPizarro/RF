@@ -1,8 +1,8 @@
 # CONTRATO — API-JAVA Reescritura de la API en Java 21 con Spring Boot 4.1.x
 
 **Tipo:** Refactor. La API hace lo mismo que hoy, con el mismo contrato HTTP; cambian el lenguaje, el framework y la herramienta de migraciones.
-**Versión:** v1.7
-**Estado:** **Aprobado** (humano vía PM, 2026-12-02), con las 7 decisiones propuestas · v1.7 (2026-12-02): V26 **aprobada por el humano** (`%XX` inválido o `%00` dentro de un parámetro de ruta) · v1.6 (2026-12-02): V25 **aprobada por el humano** (versión de HTTP desconocida) y el orden de `Allow` · v1.5 (2026-12-02): pedido HTTP mal formado (V24) · **v1.4 aprobada (humano vía PM, 2026-12-02): rostro y revisión se portan ya, desde `hu-05` `89c7808` (opción B)** · v1.3 (2026-12-02): dos 500 raros de la bitácora que se conservan · v1.2 (2026-12-02): hallazgos de DEV-B contra Python (V18, orden del 1.9, HEAD de `/openapi.json`) · v1.1 (2026-12-02): precisiones del LEAD que aplican la regla de la §1 (la referencia es Python), sin decisiones nuevas; se informan al humano
+**Versión:** v1.8
+**Estado:** **Aprobado** (humano vía PM, 2026-12-02), con las 7 decisiones propuestas · **v1.8 (2026-12-02): el arnés se adelanta, aprobado por el humano vía PM (§9)** · v1.7 (2026-12-02): V26 **aprobada por el humano** (`%XX` inválido o `%00` dentro de un parámetro de ruta) · v1.6 (2026-12-02): V25 **aprobada por el humano** (versión de HTTP desconocida) y el orden de `Allow` · v1.5 (2026-12-02): pedido HTTP mal formado (V24) · **v1.4 aprobada (humano vía PM, 2026-12-02): rostro y revisión se portan ya, desde `hu-05` `89c7808` (opción B)** · v1.3 (2026-12-02): dos 500 raros de la bitácora que se conservan · v1.2 (2026-12-02): hallazgos de DEV-B contra Python (V18, orden del 1.9, HEAD de `/openapi.json`) · v1.1 (2026-12-02): precisiones del LEAD que aplican la regla de la §1 (la referencia es Python), sin decisiones nuevas; se informan al humano
 **Origen:** encargo PM → LEAD (2026-12-02); PRD PA #37 (`7fa61e1`, adenda `e0cc4f3`); ADR-0021 **Aceptado** (rama `arch-api-java`, `01dba10`), con las decisiones D1 a D4 del humano; evaluación `docs/arch/evaluaciones/PA-37-api-java-reestimacion.md` (`01dba10`), §1, §2, §3, §4.4 y §5
 **Rama de trabajo:** `api-java`, desde `hu-05` `e0cc4f3`. Worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-java`. Sin push ni merge. Cuando `hu-05` se mergee a `main`, el LEAD la rebasa sobre `main` (§9)
 **Quién trabaja:** **DEV-B** (segundo DEV, solo Java), **DEV-A** (el DEV de siempre: bloque, HU-09 en la app, VPS) y **el TESTER**. Las rutas de cada uno están en la §10
@@ -255,7 +255,7 @@ El TESTER las escribe y **las corre primero contra Python**: lo que Python hace 
 
 - `api-java` sale de `hu-05` `e0cc4f3`. DEV-B trabaja ahí desde el 3-dic (base, migraciones, sesión, placa, bitácora).
 - Cuando `hu-05` tenga veredicto y el humano la mergee a `main`, el LEAD rebasa `api-java` sobre `main` y avisa a DEV-B y al TESTER. Desde ese commit, el Python de referencia es el del veredicto.
-- El TESTER adapta el arnés en `api-java`, después del rebase.
+- El TESTER adapta el arnés en `api-java` **desde ya** (v1.8, adelanto aprobado por el humano vía PM el 2-dic). Hoy `services/api/tests/` es idéntico en `e0cc4f3` y en `hu-05` `89c7808`, así que el arnés de hoy es la base del gate. **La corrida del gate usa el compose del proyecto** (el nombre de proyecto `movil-buscador` es fijo): va solo con un turno del LEAD en una M-n, **después de la sesión del bloque del viernes 4-dic**, nunca antes ni durante. Después del rebase sobre `main`, el TESTER integra lo que el veredicto de HU-05/06 haya cambiado en `services/api/tests/` y **repite el gate contra Python** sobre el commit rebasado; ese segundo gate es el que vale para arbitrar rojos de Java.
 
 ## 10. Rutas de cada rol
 
@@ -298,6 +298,7 @@ La estructura de paquetes y clases, `JdbcTemplate` o `JdbcClient`, cómo se conv
 | Versión | Fecha | Cambio | Motivo | Aprobado por |
 |---|---|---|---|---|
 | v1 | 2026-12-02 | Versión inicial | Encargo PM (PA #37, ADR-0021 aceptado `01dba10`) | Humano vía PM (2026-12-02), con las decisiones 1 a 7 |
+| v1.8 | 2026-12-02 | §9: el arnés se adapta desde ya, sin esperar el rebase; la corrida del gate va con turno del compose después de la sesión del 4-dic, y se repite contra Python después del rebase | El humano autorizó adelantar trabajo que no depende del S23, del VPS ni de él (PM, 2-dic). `services/api/tests/` no cambió entre `e0cc4f3` y `89c7808` | Humano vía PM (2026-12-02) |
 | v1.7 | 2026-12-02 | V26 (`%XX` inválido en un parámetro de ruta: 400 como V24). Precisión de §1: **ningún pedido llega en Java a un *handler* distinto del que alcanza en Python** (por ejemplo, `POST …/placa;x` da 405 como en Python, no la consulta) | Hallazgos de DEV-B (`b09eed3`). V26 se aparta de Python y por eso va al humano; lo de `;x` es un apartamiento del código frente a la §1 y se corrige sin cambiar el contrato (`79c93bf`) | V26: humano vía PM (2026-12-02) |
 | v1.6 | 2026-12-02 | V25 (HTTP/9.9: diferencia admitida, 500 en el formato del contrato). Orden de `Allow` fuera del contrato | Hallazgos de DEV-B (`ce4faf0`). V25 se aparta de Python, así que va al humano | V25: humano vía PM (2026-12-02). `Allow`: LEAD (Python no es determinista) |
 | v1.5 | 2026-12-02 | V24: pedido HTTP mal formado, con el estado 400 de Python y el cuerpo en el formato del contrato | Hallazgo de DEV-B (diferencial de rutas, `721285c`). El cuerpo lo fija el ADR-0021 punto 6, ya aceptado: sin decisión nueva | LEAD; se informa al humano vía PM |
