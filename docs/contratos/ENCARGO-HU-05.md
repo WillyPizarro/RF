@@ -561,3 +561,35 @@ Es el paso del lunes 1-dic de la M-25. No reemplaza nada. Contratos sin cambio: 
 6. Al terminar, `ESTADO TESTER`.
 
 **Mañana, martes 2-dic:** control, día 2 (S26 Ultra), procesado con chequeo de identidad y, **con mi aviso**, la sanidad (M-25).
+
+### M-31 (2026-12-01): brechas B2 (prueba de carga) y B3 (formato del informe de la sanidad) del PRD (`f4c9a16`)
+
+Encargo del PM aprobado por el humano. **Reemplaza en parte la M-4 punto 5:** donde dice "sin FMR ni FNMR", ahora rige el punto B3 de abajo. El resto de la M-4 punto 5 y de la M-18 sigue igual. Contratos sin cambio.
+
+**B2 · Prueba de carga chica (TESTER).**
+1. **Qué se mide:** login, consulta de placa y verificación de rostro contra el compose local de `-hu05`, por la misma entrada que usa la app (NGINX/proxy), con **Locust** (Python, en `venv-pruebas`) o k6. El código va en `pruebas/carga/` y el informe en `informes/TESTER-CARGA.md`.
+2. **Datos:** solo sintéticos.
+   - **Placas:** las `ZZ…` de los simuladores.
+   - **Rostros:** caras **SFHQ de fuera de la galería** que den `sin_coincidencia` o `no_concluyente`, por ejemplo las de `dispositivo\` o las de `sanidad\sfhq\`. **Nunca** las fotos de P1 o P2, y nunca una cara que dé `candidato`: un candidato deja una revisión pendiente y una captura cifrada hasta 24 h. Si aparece uno, se cuenta, se reporta y se deja vencer, sin decidirlo por la API.
+   - **Agentes:** las cuentas sintéticas que ya existen, sin crear ni cambiar usuarios. Ojo con el bloqueo por intentos fallidos (HU-01): un login que falla no se reintenta en bucle.
+3. **Umbrales:** no existen (PA #4). El informe declara como **SUPUESTO (PA #4)**:
+   - los usuarios concurrentes (propuesta: rampa de 1 a 10 agentes en unos 5 minutos);
+   - el p95 objetivo de cada operación (propuesta: placa ≤ 2 s y rostro ≤ 5 s).
+
+   Reporta p50, p95, p99, máximo, rendimiento y errores por código HTTP. **Regla 7 de AGENTS.md:** comprueba que ningún error, timeout ni 5xx bajo carga se convierta en "sin requisitoria" o "sin coincidencia", y lo reporta.
+4. **No se toca:** la galería (`motor/salud` = 20, `g-99503df178596f0b`), `version_umbral`, `infra/.env` ni la configuración del compose. Nada de "config de prueba" (ni límites apagados ni retenciones cortas): se mide el sistema tal como está.
+5. **Fechas:** el script se puede escribir **desde ya**, con una corrida de humo de muy pocas iteraciones solo si no choca con nada. **La corrida medida va el miércoles 3-dic**, **después** de que la sanidad esté entregada y sin cruzarse con el DEV. Antes de correr me avisas, y yo confirmo que el motor está libre.
+6. **Al terminar:** el compose queda limpio, es decir:
+   - `motor/salud` igual a la línea base (20 personas, la misma galería y las mismas versiones);
+   - ningún contenedor recreado con otra configuración;
+   - las revisiones pendientes que dejó la carga contadas, o 0.
+
+   Las filas de bitácora y de consulta de la carga **no se borran** (la bitácora es solo de agregado). Se identifican en el informe por agente y ventana de hora, para que el DEV las excluya en H10 del 5-dic.
+7. Commit solo de tus rutas con `[TESTER]` y `ESTADO TESTER` al LEAD.
+
+**B3 · El informe de la sanidad (TESTER + ARCH).** El informe de `sanidad_personas.py` (2-dic a la noche) suma, **por persona (P1 y P2) y por día**:
+- **Falla de captura:** fotos rechazadas al procesar o por calidad sobre fotos tomadas (por ejemplo, el día 1 dio P1 1 de 13 y P2 1 de 11).
+- **Falso rechazo:** genuinos por debajo del umbral alto 0,363, contra la propia foto de galería y en la búsqueda 1:N con el motor real, sobre los genuinos válidos.
+- **Falsa aceptación:** comparaciones de impostores en 0,363 o más, sobre el total de comparaciones de impostores: la otra persona y las SFHQ contra cada persona, y la búsqueda 1:N que daría un candidato que no es la persona.
+
+Todo va como **k/n con el denominador a la vista**, más la cota superior por la regla de 3 cuando k = 0. El encabezado dice, literal: **"Tasas observadas en una muestra de 2 personas. No son FMR ni FNMR calibrados. Los umbrales de la demo NO ESTÁN CALIBRADOS."** El **ARCH** confirma o ajusta estas definiciones y el encabezado **antes del 2-dic a la tarde**. Si las cambia, el TESTER aplica lo que diga el ARCH. Si el ARCH no responde a tiempo, la sanidad corre con estas definiciones y el ARCH las revisa el 3-dic.
