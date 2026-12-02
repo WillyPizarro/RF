@@ -10,7 +10,7 @@ PRD › Alcance — Incluye › Componente 2 › Aviso simulado al 105 (decisió
 
 Depende de HU-03 (placa con requisitoria, pantalla PLA-05), HU-06 (decisión "Confirmar" del revisor, que el agente ve en VER-02) y HU-07 (bitácora).
 
-**Estado:** **aprobada por el humano el 2026-11-20**, junto con la propuesta de UX (vista previa con confirmación y fecha y hora en el mensaje). Sigue **sin desarrollo** (sin contrato, código ni pruebas) hasta que el PM lo autorice.
+**Estado:** **aprobada por el humano el 2026-11-20**, junto con la propuesta de UX (vista previa con confirmación y fecha y hora en el mensaje). Contrato: `docs/contratos/CONTRATO-HU-09.md` v1, aprobado por el humano el 2026-12-02. Esta HU se alineó con sus decisiones P1 y P2 el mismo día (Escenarios 1 y 2).
 
 ## Criterios de aceptación (Gherkin)
 
@@ -24,7 +24,8 @@ Característica: Aviso simulado al 105
     Y que la app tiene permiso de ubicación
     Cuando el usuario pulsa "Avisar al 105 (simulado)"
     Entonces la app lee la ubicación del dispositivo en ese momento
-    Y muestra en el mismo celular el mensaje que se enviaría, con la ubicación en coordenadas, la placa o el código de requisitoria y el ID de la consulta
+    Y muestra en el mismo celular el mensaje que se enviaría, con la ubicación en coordenadas, la placa "ABC-123" y el ID de la consulta
+    Y el mensaje no incluye el código de requisitoria ni el nombre de una persona
     Y la app indica que no se envió nada a ninguna central
     Y no se hace ninguna llamada, mensaje de texto ni envío a una central o servicio del 105
     Y el aviso simulado queda registrado en la bitácora con usuario, fecha, hora, ID de la consulta y si hubo ubicación
@@ -35,10 +36,13 @@ Característica: Aviso simulado al 105
 ```gherkin
   Escenario: El usuario avisa por una coincidencia confirmada
     Dado que el revisor eligió "Confirmar" en una posible coincidencia de una consulta que hizo el usuario (HU-06)
+    Y que esa consulta tiene uno o más candidatos (hasta 3)
     Y que el usuario ve esa decisión en el detalle de su verificación
     Cuando pulsa "Avisar al 105 (simulado)"
-    Entonces la app muestra el mensaje que se enviaría, con la ubicación del dispositivo leída al pulsar (en coordenadas), el código de requisitoria, el nombre sintético de la persona con la redacción "Posible coincidencia — requiere revisión" y el ID de la consulta
-    Y el mensaje no incluye la captura ni la foto de referencia
+    Entonces la app muestra el mensaje que se enviaría, con la ubicación del dispositivo leída al pulsar (en coordenadas) y el ID de la consulta
+    Y el mensaje lista todos los candidatos de la consulta, en su orden, cada uno con su código de requisitoria y el nombre sintético de la persona
+    Y los candidatos van bajo la redacción "Posible coincidencia — requiere revisión"
+    Y el mensaje no incluye el score ni la captura ni la foto de referencia
     Y en ningún caso usa la palabra "identificado"
     Y no se envía nada a ninguna central
     Y el aviso simulado queda registrado en la bitácora, sin las coordenadas
@@ -112,18 +116,19 @@ Característica: Aviso simulado al 105
 - Textos de UX (2026-11-20): en la bitácora el aviso muestra "Ubicación disponible: sí/no", sin coordenadas.
 - El permiso de ubicación (solo mientras se usa la app) se pide la primera vez que el usuario pulsa el aviso, nunca al abrir la app (ADR-0016).
 - Para la placa, el aviso se pulsa desde el resultado "tiene requisitoria" (PLA-05); para el rostro, desde el detalle de la verificación ya confirmada (VER-02), no desde ROS-05.
-- Para la placa, el mensaje no lleva nombre de persona: el PRD dice "placa o código de requisitoria", y el nombre aplica a la coincidencia facial.
+- Para la placa, el mensaje lleva **solo la placa**: ni código de requisitoria ni nombre de persona. Lo decidió el humano el 2026-12-02 (CONTRATO-HU-09, P1). El PRD dice "placa **o** código de requisitoria", así que la placa sola lo cumple. El PA #15 sigue abierto.
+- Para el rostro, el mensaje lleva **todos los candidatos de la consulta** (hasta 3), en su orden, cada uno con su código de requisitoria y su nombre sintético, bajo "Posible coincidencia — requiere revisión". Lo decidió el humano el 2026-12-02 (CONTRATO-HU-09, P2, opción A). La razón es que el revisor confirma la consulta, no un candidato (HU-06). Con un solo candidato, el mensaje queda igual que en el PRD.
 - Escenario 5 y la vista previa con "Registrar aviso simulado" o "Cancelar" (AVI-01, AVI-02) son una propuesta de UX (2026-11-20). El PRD no pide un paso de confirmación; se adopta porque refuerza "nunca automático". El aviso se registra al confirmar. Elemento no solicitado por el PRD, **aprobado por el humano el 2026-11-20**, igual que la fecha y hora en el mensaje.
 - Mientras no se responda el PA #32, la ubicación es la del dispositivo, con permiso, y se muestra solo en el celular (supuesto de trabajo del PRD). No se convierte en dirección porque eso enviaría la ubicación del agente a un servicio externo.
 - La redacción del nombre sigue siendo "Posible coincidencia — requiere revisión" aunque el revisor haya confirmado (decisión del 2026-11-20). La redacción de la coincidencia confirmada en sí sigue abierta (PA #28).
 - El aviso simulado no cambia el estado de la consulta ni de la revisión.
 
 ## Conflictos con otras fuentes (documentados, no resueltos)
-- **PA #15 (qué datos muestra el resultado):** el mensaje incluye el código de requisitoria y el nombre sintético, pero el PA #15 sigue sin decidir si el resultado de placa muestra algo más que "con/sin requisitoria", ni qué datos de la persona de referencia se ven. Con datos sintéticos no hay riesgo en el MVP. Si el MININTER responde "solo estado", hay que confirmar si el aviso es la excepción.
+- **PA #15 (qué datos muestra el resultado):** el PA #15 sigue sin decidir si el resultado de placa muestra algo más que "con/sin requisitoria", ni qué datos de la persona de referencia se ven. Desde el 2026-12-02 (CONTRATO-HU-09, P1), el aviso por placa lleva solo la placa, así que no se adelanta a esa respuesta. El aviso facial sí lleva el código de requisitoria y el nombre sintético de cada candidato (P2). Con datos sintéticos no hay riesgo en el MVP. Si el MININTER responde "solo estado", hay que confirmar si el aviso facial es la excepción.
 - **HU-06, "Fuera de alcance: acciones automáticas a partir de una coincidencia":** no hay choque, porque el aviso es manual y solo aparece después de la decisión humana (regla 4 de `AGENTS.md`).
 
 ## Puntos abiertos
-- PRD PA #32: ¿el MININTER acepta el aviso simulado en el prototipo, y con qué redacción y datos (ubicación, nombre, código de requisitoria)? ¿Se usa la ubicación GPS del dispositivo (pide un permiso nuevo y es un dato personal del agente) o se ingresa a mano?
+- PRD PA #32: ¿el MININTER acepta el aviso simulado en el prototipo, y con qué redacción y datos (ubicación, nombre, código de requisitoria)? Mientras no responda, se aplica lo que decidió el humano el 2026-12-02: la placa sola por placa y todos los candidatos por rostro. ¿Se usa la ubicación GPS del dispositivo (pide un permiso nuevo y es un dato personal del agente) o se ingresa a mano?
 - PRD PA #34 (con supuestos de trabajo vigentes, ver Supuestos): (a) En la coincidencia facial, ¿el aviso lo pulsa solo el agente que hizo la consulta o también el revisor que la confirmó? (b) ¿La ubicación se muestra como coordenadas o como dirección? Una dirección requiere un servicio externo de geocodificación. (c) ¿La ubicación se guarda en la bitácora o solo se muestra en el celular? (d) ¿Se puede registrar más de un aviso simulado por la misma consulta? (e) Con la revisión en una cola (PA #2, opción A), la confirmación puede llegar horas después: ¿la ubicación es la del momento en que se pulsa el aviso o la del momento de la captura?
 - PRD PA #28: ¿con qué redacción se comunica una coincidencia confirmada, para que no se lea como "identificado"?
 
