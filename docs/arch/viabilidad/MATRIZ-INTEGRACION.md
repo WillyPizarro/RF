@@ -2,6 +2,7 @@
 
 - **Rol / fecha:** ARCH, 2026-12-01. Encargo del PM aprobado por el humano (PRD `f4c9a16`, sección "Cobertura de las actividades del servicio", brecha B5).
 - **Estado:** PROPUESTA con supuestos marcados. Pendiente de aprobación del humano y de la respuesta del MININTER (PA #6, #15, #35, #40).
+- **Actualización 2026-12-02 (API en Java, [ADR-0021](../adrs/0021-api-java-spring-boot.md) aceptado):** revisada. **Ninguna fila cambia.** Las fuentes solo las alcanza la API, y la API en Java mantiene el contrato (`contratos/api/`, `contratos/fuentes/`), los timeouts y la regla 7 (ADR-0021, puntos 2 y 6). Los adaptadores se reescriben en Java junto con la API. Solo se precisan la fila de identidad y la nota C. El ADR-0021 vive en la rama `arch-api-java` (`0b9ff16`), que se mergea antes que esta.
 - **Actividad que cubre:** Componente 1, fuentes e interoperabilidad.
 - **Base:** `contratos/fuentes/*.yaml` (contrato HU-08 v1), [ADR-0006](../adrs/0006-simuladores-fuentes.md), [ADR-0004](../adrs/0004-verificacion-facial.md), [ADR-0008](../adrs/0008-retencion-datos-personales.md), [evaluación HU-10](../evaluaciones/HU-10-simuladores-complementarios.md), `contratos/api/openapi.json`.
 
@@ -21,7 +22,7 @@
 | **Fotos de referencia (biometría)** — `requisitorias-personas.yaml`, `GET /personas/{id}/fotos/{foto_id}`, y **galería** — `galeria.yaml`, `GET /galeria` | Varias posibles: RENIEC (foto del DNI), PNP (ficha de identificación policial), Poder Judicial (foto de la requisitoria) | Galería: `version`, `personas[].persona_id`, `personas[].foto_ids`. Foto: bytes JPEG o PNG con `Cache-Control: no-store` | El revisor ve la referencia junto a la captura. El agente nunca la ve | RENIEC: convenio con RENIEC para el uso de la foto o de su servicio de verificación biométrica. PNP: interno. En todos los casos, base legal del tratamiento biométrico (dato sensible, Ley N.º 29733) validada por Legal | RENIEC: servicio propio o PIDE `[S]`. PNP: interno `[S]` | Adaptador `FuenteGaleria`; el motor calcula los embeddings y los guarda en caché por versión de galería y de modelo (ADR-0004) | Simulado. Galería de demo con 2 personas del equipo con consentimiento y 18 SFHQ sintéticas (ADR-0008, plan de calibración de la demo) | PA #40 (qué fotos hay, cuántas, de qué antigüedad y calidad), PA #41 (teléfonos), PA #7. **Ver nota B** |
 | **Registro vehicular complementario (SUNARP)** — `registro-vehicular` | SUNARP | Propuesto: `placa`, `marca`, `modelo`, `color`, `anio`, `estado_registral`. **Sin propietario** (esquema cerrado) | Solo a pedido, una por una (HU-10) | Convenio con SUNARP o servicio por PIDE `[S]` | Ídem `[S]` | Adaptador propio; URL `FUENTE_REGISTRO_VEHICULAR_URL` | **Diseñado, sin desarrollo** (HU-10 fuera de la construcción, decisión del 24-nov) | PA #35 (si el MININTER la acepta y qué campos), PA #36, PA #15 (si muestran propietario, se reabre la matriz de tratamiento) |
 | **Papeletas (SAT Lima)** — `papeletas` | SAT de Lima. Fuera de Lima: municipalidades provinciales y SUTRAN | Propuesto: `placa`, `cobertura`, `cantidad`, `monto_pendiente`, `hay_grave` | Solo a pedido; "Sin papeletas pendientes registradas en SAT Lima" con la leyenda de cobertura | Convenio con el SAT `[S]`; una fuente nacional exigiría varios convenios | REST o SOAP `[S]` | Adaptador propio; URL `FUENTE_PAPELETAS_URL` | **Diseñado, sin desarrollo** | PA #35 (¿solo Lima o fuente nacional?) |
-| **Identidad de los usuarios** (no es una fuente de consulta, pero es una integración) | MININTER (Keycloak institucional) o el proveedor | Usuario, clave, rol (`agente`, `revisor`, `supervisor`) | — | Interno del MININTER | OIDC | Hoy Supabase Auth (ADR-0003); Keycloak documentado (ADR-0020) | Supabase Auth en el MVP | PA #3, PA #38 |
+| **Identidad de los usuarios** (no es una fuente de consulta, pero es una integración) | MININTER (Keycloak institucional) o el proveedor | Usuario, clave, rol (`agente`, `revisor`, `supervisor`) | — | Interno del MININTER | OIDC | Hoy Supabase Auth (ADR-0003); Keycloak documentado (ADR-0020). Con la API en Java, Spring Security valida el token como *resource server*: con Keycloak se cambia la llave por su JWK Set (ADR-0021, punto 3) | Supabase Auth en el MVP | PA #3, PA #38 |
 
 ## 2. Notas
 
@@ -44,6 +45,7 @@
 - Toda consulta lleva motivo y queda en la bitácora antes de devolver el resultado (ADR-0005).
 - La captura facial se borra según el ADR-0008.
 - Las fuentes no se publican hacia afuera: solo las alcanza la API.
+- El lenguaje de la API. Con Java (ADR-0021), los adaptadores mantienen los mismos contratos, timeouts y reintentos. Si una fuente real exige mTLS, el certificado del cliente va en el almacén de llaves de la JVM y no en el código. Es configuración del DEV en el paso 5.
 
 ## 3. Qué hace falta para pasar cada fuente de simulada a real
 

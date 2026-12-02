@@ -3,6 +3,7 @@
 - **Rol / fecha:** ARCH, 2026-12-01. Encargo del PM aprobado por el humano.
 - **Base:** PRD `f4c9a16`, PA #42 (y #8); `infra/docker-compose.yml`, `infra/docker-compose.vps.yml`, `services/*/Dockerfile`, `scripts/desplegar.ps1`, `docs/despliegue/MANUAL-DESPLIEGUE.md`; ADR-0008, 0009, 0018, 0019, 0020; ENCARGO-HU-05 M-29.
 - **Estado:** propuesta para el PM. Los cambios al PRD los hace el PM si el humano los aprueba.
+- **Actualización 2026-12-02:** al final, la sección "Cambios por la API en Java" ([ADR-0021](../adrs/0021-api-java-spring-boot.md) aceptado). Lo de arriba queda como se aprobó el 2026-12-01.
 
 ## Resumen
 
@@ -42,3 +43,23 @@ La lista del PA #42 está bien orientada y **no sobra ningún punto**. **Faltan 
 ## Texto sugerido para agregar al PA #42
 
 > (i) **Salida a internet del servidor** (Docker Hub, PyPI, GitHub), directa o por proxy, o un registro de imágenes interno; si no hay salida, se llevan las imágenes construidas. (j) **Docker Engine con compose v2** (versión), no Podman. (k) **Copias y snapshots** de la máquina: si existen, cómo se excluyen o destruyen, porque la galería de prueba tiene fotos de 2 personas. (l) **Cierre:** quién borra el ambiente y firma el acta de eliminación, en qué fecha, y si el ambiente sigue después del 2026-12-30.
+
+## Cambios por la API en Java (2026-12-02, [ADR-0021](../adrs/0021-api-java-spring-boot.md) aceptado)
+
+Base: [evaluación PA #37](../evaluaciones/PA-37-api-java-reestimacion.md), §5.1 y §5.2. El compose, el *Dockerfile* y el manual cambian recién con el contrato del LEAD y el trabajo del DEV. Esto dice qué cambia **en lo que hay que pedirle al MININTER**.
+
+1. **Punto 1 y texto (i), salida a internet.** La imagen de Python **ya no es la de la API**:
+   - `api` y `herramientas` pasan a una imagen de Java: se construye con Maven y Temurin 21 JDK y corre con Temurin 21 JRE, con la versión fijada.
+   - `python:3.12-slim` queda solo para el **motor y los simuladores**. PyPI se usa para esas **dos** imágenes, no para tres.
+   - Se suma **Maven Central**, porque la imagen de la API baja sus dependencias al construir en el servidor.
+   - Docker Hub, GitHub (modelos del motor y código) y la alternativa sin salida (`docker save` / `docker load`) no cambian.
+   - **Texto sugerido para (i):** "(Docker Hub, PyPI, **Maven Central**, GitHub)". Si hay registro interno, que sea también **espejo de Maven** (Nexus y Artifactory lo son), además de PyPI.
+2. **Punto 6, recursos.** La JVM usa más memoria que la API en Python. El tope previsto es de unos 512 MB (`JAVA_TOOL_OPTIONS`). Sigue la propuesta de **4 vCPU y 8 GB**. Con el mínimo de 2 vCPU y 4 GB, con `db`, `auth`, la JVM y el motor en la misma máquina, el margen es menor: **NO VERIFICADO**. La corrida medida de B2 (`934124b`) fue con Python y no midió la memoria. Propuesta: medirla con `docker stats` cuando se repita B2 con Java. Hasta entonces, **no bajar el mínimo** del PA #42 (a).
+3. **Punto (e), "si aceptan imágenes de Python (PA #37)".** Ya no corresponde como pregunta de stack. La API es Java, y la adenda del PM (2026-12-02) dice que **no se pide** la aceptación escrita del motor y los simuladores en Python. Pero en su servidor van a correr **las dos** clases de imagen: Temurin para la API y Python para el motor y los simuladores. Si su política de endurecimiento solo permite imágenes base aprobadas, eso bloquea igual. **Propuesta para el humano (vía PM), elegir una:**
+   - **(a)** cambiar el final de (e) por "y qué imágenes base permiten (la instalación usa Eclipse Temurin 21 para la API y Python 3.12 para el motor y los simuladores)". Es un dato de instalación, no un pedido de aceptación del stack. **Recomendada.**
+   - **(b)** quitar la referencia y no mencionar las imágenes. El riesgo es enterarse en la instalación.
+4. **Punto (e), escaneo de vulnerabilidades.** Si el MININTER escanea dependencias, ahora hay **dos ecosistemas**: Maven (`pom.xml` con versiones fijas) y PyPI (motor y simuladores). No cambia lo que se pide; cambia el trabajo si el escaneo encuentra algo.
+5. **Punto 5, overlay con base y Auth locales.** No cambia: es configuración del compose, y la API en Java lee las mismas variables (`DATABASE_URL` y `MIGRACION_DATABASE_URL` siguen como `postgresql://…`). Una precisión: el overlay se escribe **después del corte**, contra la API en Java, para no hacerlo dos veces. El estimado de 1 a 1,5 días no se reestimó. Con su Keycloak, el cambio en la API es configurar Spring Security con su JWK Set (ADR-0021, punto 3). Los 3 días del PA-37-39 se estimaron para Python y **no se reestimaron**.
+6. **Puntos 2, 3, 4, 7 y 8, y (h) plazo.** No cambian. Para (h): si el ambiente del MININTER llega antes del veredicto de Java, se instala con Python y después se reemplazan solo `api` y `herramientas`, como en el VPS ([evaluación PA #37](../evaluaciones/PA-37-api-java-reestimacion.md), §5.3, orden).
+
+**Lo que el PM llevaría al PRD, si el humano lo aprueba:** "Maven Central" en (i); la opción (a) o (b) para el final de (e); y la nota de que el mínimo de 2 vCPU y 4 GB queda sin verificar con la JVM.

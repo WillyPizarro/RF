@@ -2,6 +2,8 @@
 
 - **Rol / fecha:** ARCH, 2026-12-01. Encargo del PM aprobado por el humano (PRD `f4c9a16`, brecha B4).
 - **Estado:** **ESQUELETO.** Las secciones marcadas `PENDIENTE` se completan después. La sección 5 (biometría) espera la recomendación final de umbrales con la sanidad (3 y 4-dic). Nada de este informe está aprobado por el humano.
+- **Actualización 2026-12-02 (encargo del PM):** se aplican los cambios por la API en Java, con el [ADR-0021](../adrs/0021-api-java-spring-boot.md) **aceptado** (D1 a D4 y adenda del PM). Es la tabla §5.4 de la [evaluación PA #37](../evaluaciones/PA-37-api-java-reestimacion.md). La §5 (biometría) sigue sin tocar hasta después del bloque del 4-dic.
+- **Dependencia de merge:** el ADR-0021 y la evaluación PA #37 viven en la rama `arch-api-java` (`0b9ff16`). Esta rama los enlaza sin copiarlos, así que **`arch-api-java` se mergea antes que `arch-viabilidad`**. Si se mergea al revés, los dos enlaces quedan rotos hasta el merge siguiente.
 - **Actividad que cubre:** Componente 2, entrega.
 - **Qué no es:** no es asesoría legal (las citas a la Ley N.º 29733 son a validar por Legal del MININTER). No es un presupuesto: los costos son órdenes de magnitud con supuestos.
 
@@ -15,14 +17,14 @@ Se escribe al final, con una de tres respuestas por eje: **viable**, **viable co
 | Fuentes e integración | `PENDIENTE` | Convenios (sección 3, matriz B5) |
 | Biometría | `PENDIENTE` (después del 4-dic) | Recalibración con fotos de referencia reales (sección 5) |
 | Identidad y acceso | `PENDIENTE` | Keycloak del MININTER (sección 4.1) |
-| Stack | `PENDIENTE` | Python o Java (sección 4.2) |
+| Stack | `PENDIENTE` | Decidido: API en Java 21 con Spring Boot 4.1.x ([ADR-0021](../adrs/0021-api-java-spring-boot.md)); motor y simuladores en Python, el motor reemplazable por uno certificado (sección 4.2) |
 | App y dispositivos | `PENDIENTE` | ML Kit y modelos de teléfono (sección 4.3) |
 | Infraestructura | `PENDIENTE` | Ambiente del MININTER y residencia de datos (sección 4.4) |
 | Operación y soporte | `PENDIENTE` | PA #10 |
 
 ## 1. Qué demostró el MVP y qué no
 
-**Demostrado (con datos sintéticos y simuladores):** `PENDIENTE` de completar con los veredictos del LEAD. Base: HU-01 a HU-08 (acceso, placa manual y por OCR, rostro con revisión humana, bitácora fail-closed, simuladores con contrato).
+**Demostrado (con datos sintéticos y simuladores):** `PENDIENTE` de completar con los veredictos del LEAD. Base: HU-01 a HU-08 (acceso, placa manual y por OCR, rostro con revisión humana, bitácora fail-closed, simuladores con contrato). Las historias se construyeron con la API en Python. La API en Java las cubre si pasa la misma suite del TESTER, con el veredicto del LEAD antes del corte. La demo va con Java (adenda del PM, 2026-12-02). Hay que decir aquí con qué versión de la API se dio cada veredicto.
 
 **No demostrado, por diseño del MVP:**
 
@@ -53,13 +55,17 @@ Base: [matriz de integración (B5)](MATRIZ-INTEGRACION.md). `PENDIENTE` de resum
 ### 4.1 Identidad y acceso (ADR-0003, ADR-0020, PA #3, #38)
 
 - MVP: Supabase Auth, 3 roles, usuarios por script.
-- Producción: Keycloak documentado con dos variantes (del MININTER o propio), login OIDC con MFA (brecha 4). Costo estimado de construirlo: unos 3 días de DEV (evaluación PA-37-39). `PENDIENTE`: qué variante y dónde viven los roles.
+- Producción: Keycloak documentado con dos variantes (del MININTER o propio), login OIDC con MFA (brecha 4). Costo estimado de construirlo: unos 3 días de DEV (evaluación PA-37-39, hecha para la API en Python). `PENDIENTE`: qué variante y dónde viven los roles.
+- Con la API en Java, Spring Security ya valida el token propio de la API como *resource server*. Pasar a Keycloak es cambiar la llave simétrica por el JWK Set de Keycloak, más el login OIDC en la app ([ADR-0021](../adrs/0021-api-java-spring-boot.md), punto 3). **NO VERIFICADO** que eso baje los 3 días: no se reestimó.
 
-### 4.2 Stack (ADR-0017 a 0019, PA #37)
+### 4.2 Stack (ADR-0017 a 0019 y 0021, PA #37)
 
-- App en Flutter (hecho), NGINX (hecho), API, simuladores y motor en Python (ADR-0019, **sujeto a que el MININTER acepte Python**).
-- Si el MININTER exige Java en la API: de 8 a 10 días de DEV (evaluación PA-37-39). El motor queda como servicio interno reemplazable.
-- `PENDIENTE`: respuesta del MININTER.
+- **App** en Flutter y **NGINX**: hechos.
+- **API en Java 21 con Spring Boot 4.1.x**, dentro del MVP ([ADR-0021](../adrs/0021-api-java-spring-boot.md), aceptado el 2026-12-02). El MININTER la exigió sin excepción (PA #37). El contrato no cambia. Usa Spring Security, JDBC con el SQL explícito de hoy (sin JPA) y Flyway. La reescritura la hace un segundo DEV, en `services/api-java/` hasta el corte (D3 y D4). El corte va antes de la demo.
+- **Motor biométrico y simuladores en Python** (ADR-0019, puntos 2 y 3, vigentes). El motor es la pieza que se reemplaza por un motor certificado o de un tercero en producción (ADR-0019, punto 3; matriz B5, nota B). Los simuladores no van a producción: se reemplazan por las fuentes reales.
+- **No se pidió** la aceptación escrita del MININTER de que el motor y los simuladores sigan en Python (adenda del PM, 2026-12-02). Queda como riesgo (sección 7).
+- **Brecha para producción:** la API no comprueba la versión del esquema al arrancar. Con un esquema más viejo falla en la primera consulta, con un 5xx y nunca con un resultado negativo. En producción debería negarse a arrancar ([ADR-0021](../adrs/0021-api-java-spring-boot.md), punto 4).
+- Detalle del costo, el cronograma y el riesgo de equivalencia: [evaluación PA #37](../evaluaciones/PA-37-api-java-reestimacion.md).
 
 ### 4.3 App y dispositivos (ADR-0010, ADR-0017, PA #11, #12, #31, #41)
 
@@ -73,6 +79,7 @@ Base: [matriz de integración (B5)](MATRIZ-INTEGRACION.md). `PENDIENTE` de resum
 - MVP: VPS del proveedor con docker compose y Supabase en la nube.
 - Producción: ambiente del MININTER. Lo que hay que pedir: PA #42 y su [revisión](../evaluaciones/PA-42-revision-instalacion.md).
 - Llaves gestionadas por la entidad (KMS o HSM), mTLS hacia las fuentes (tabla de controles).
+- **Con la API en Java** ([evaluación PA #37](../evaluaciones/PA-37-api-java-reestimacion.md), §5.1 y §5.2), el servidor corre **dos runtimes**: la JVM (imagen Temurin 21 para `api` y `herramientas`) y Python (motor y simuladores). La JVM lleva un tope de memoria de unos 512 MB. La construcción baja dependencias también de Maven Central, además de Docker Hub, PyPI y GitHub. Esto suma al pedido de salida a internet del PA #42 (i) ([revisión del PA #42](../evaluaciones/PA-42-revision-instalacion.md), actualización del 2026-12-02).
 
 ### 4.5 Seguridad y auditoría
 
@@ -82,7 +89,8 @@ Base: [matriz de integración (B5)](MATRIZ-INTEGRACION.md). `PENDIENTE` de resum
 
 ### 4.6 Desempeño
 
-- `PENDIENTE` del informe de carga del TESTER (B2, `informes/TESTER-CARGA.md`, corrida del 3-dic), con los supuestos declarados (PA #4). Decir qué escala se probó y qué falta medir con la carga real.
+- `PENDIENTE`. Base: informe de carga del TESTER (B2, `informes/TESTER-CARGA.md`), con los supuestos declarados (PA #4). Decir qué escala se probó y qué falta medir con la carga real.
+- La corrida medida de B2 (TESTER `934124b`, 2026-12-02) se hizo **con la API en Python**, en la PC, con 10 agentes: 0 errores y 0 violaciones de la regla 7. Como la demo y la entrega van con Java, **el número que va en este informe sale de repetir B2 con la API en Java**, con el mismo perfil, antes de cerrar el informe ([ADR-0021](../adrs/0021-api-java-spring-boot.md), Consecuencias). Los dos resultados se muestran juntos y no se mezclan. Propuesta: en esa corrida, medir también la memoria y la CPU con `docker stats` ([revisión del PA #42](../evaluaciones/PA-42-revision-instalacion.md), punto 6).
 
 ## 5. Biometría `PENDIENTE` (después del 4-dic)
 
@@ -101,7 +109,7 @@ Se completa con la recomendación final de umbrales (rama `arch-sanidad-sfhq`) y
 | Concepto | Dato disponible hoy | Fuente |
 |---|---|---|
 | Infraestructura del MVP | VPS de US$ 6 a 12 al mes; Supabase gratis, con la sugerencia de un mes del plan Pro | `MANUAL-DESPLIEGUE.md` §1; TECH-DESIGN, riesgos |
-| API en Java (si no se acepta Python) | 8 a 10 días de DEV | Evaluación PA-37-39 |
+| API en Java (hecha dentro del MVP; no es un costo de producción) | Unos 14 días de un segundo DEV (12 a 17), de 3,5 a 5 del TESTER y unos 3 del LEAD | [Evaluación PA #37](../evaluaciones/PA-37-api-java-reestimacion.md), §1; ADR-0021 |
 | Keycloak | Unos 3 días de DEV | Evaluación PA-37-39 |
 | Infraestructura productiva | `PENDIENTE`: depende del ambiente del MININTER | PA #42 |
 | Integración de cada fuente real | `PENDIENTE`: depende de cada convenio y contrato técnico | Matriz B5 |
@@ -119,7 +127,9 @@ Base: TECH-DESIGN, "Riesgos técnicos abiertos". Matriz probabilidad × impacto 
 - umbrales usados sin recalibrar en otra población u otros teléfonos (PA #40, #41);
 - telemetría de terceros sin decisión para producción (PA #31);
 - revisor no disponible (PA #2) o el agente se revisa a sí mismo (ADR-0003);
-- stack no aceptado (PA #37);
+- **dos runtimes en operación** (JVM en la API y Python en el motor y los simuladores): más memoria, dos cadenas de parches y dos ecosistemas de dependencias que escanear ([ADR-0021](../adrs/0021-api-java-spring-boot.md), Consecuencias);
+- **equivalencia de la API en Java:** la validación de Jackson y Bean Validation no es la de Pydantic. Donde la suite no cubre un caso borde, Java puede responder distinto sin que se vea. Se mitiga con la tabla de reglas de validación del contrato de la reescritura y con pruebas nuevas del TESTER ([evaluación PA #37](../evaluaciones/PA-37-api-java-reestimacion.md), §2.3);
+- **motor y simuladores en Python sin aceptación escrita del MININTER** (adenda del PM): si lo objeta para producción, el motor se reemplaza por uno certificado (ADR-0019, punto 3) y los simuladores salen con las fuentes reales;
 - ambiente del MININTER sin contenedores o sin salida a internet (revisión del PA #42).
 
 ## 8. Hoja de ruta propuesta `PENDIENTE`
@@ -128,4 +138,6 @@ Fases, en orden: decisiones del MININTER y Legal → convenios y contratos técn
 
 ## 9. Decisiones que necesita el MININTER
 
-Lista de los puntos abiertos que bloquean la producción: PA #2, #3, #6, #7, #10, #11, #12, #15, #16, #25, #31 (producción), #37, #38, #40, #41 y #42. `PENDIENTE`: ordenarlos por lo que bloquean.
+Lista de los puntos abiertos que bloquean la producción: PA #2, #3, #6, #7, #10, #11, #12, #15, #16, #25, #31 (producción), #38, #40, #41 y #42. `PENDIENTE`: ordenarlos por lo que bloquean.
+
+El PA #37 ya no está en la lista: la API en Java está decidida ([ADR-0021](../adrs/0021-api-java-spring-boot.md)). Por la adenda del PM (2026-12-02), **no se pide** la aceptación escrita del motor y los simuladores en Python.
