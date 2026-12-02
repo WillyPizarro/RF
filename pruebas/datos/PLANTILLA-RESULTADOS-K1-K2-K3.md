@@ -9,7 +9,7 @@ Se copia al informe del TESTER (`informes/TESTER-HU-05.md`) el **martes 9-dic** 
 | Etapa | Teléfono y captura | Resolución | Recorte | Fecha | Fuente |
 |---|---|---|---|---|---|
 | **K1. Sanidad** | S26 Ultra, cámara nativa (fotos del humano) | 4000 × 2252 llevada a 721 × 1280 en la PC | El de la PC (`procesar_fotos_consentidas.py`, regla de la app medida en el S23; caja de YuNet) | 30-nov y 2-dic | `sanidad_personas.py` |
-| **K2. Bloque (H10)** | **S23**, captura en vivo por la app | 1280 × 720 (medida en el S23) | El de la app, con ML Kit | 5-dic | Registro de la sesión, `score_max` de la base |
+| **K2. Bloque (H10)** | **S23**, captura en vivo por la app | 1280 × 720 (medida en el S23) | El de la app, con ML Kit | 4-dic | Registro de la sesión, `score_max` de la base |
 | **K3. Demo** | **S26 Ultra**, captura en vivo por la app | `<la del paso 2 de K3>` | El de la app, con ML Kit en el S26 | 8-dic | Registro de K3, `score_max` de la base |
 
 ## Genuinos (la persona contra una galería que la tiene)

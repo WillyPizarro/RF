@@ -127,7 +127,7 @@ En el **S23**, con P1 y P2 **presentes** y en la galería (`SIM-P-0019` y `SIM-P
 
 | Paso | Comando o acción | Esperado | Resultado |
 |---|---|---|---|
-| H10.0 | (DEV, preparado el 4-dic) Dónde está el score de cada consulta en la base y con qué consulta de **solo lectura** se ve (`SELECT` sobre la fila de `consulta`, con el `score_max` o el campo que guarde el score, y la banda, sin ninguna columna de imagen ni de captura). Anotado en el registro | Consulta anotada | |
+| H10.0 | (DEV, preparado el jueves 3-dic) Dónde está el score de cada consulta en la base y con qué consulta de **solo lectura** se ve (`SELECT` sobre la fila de `consulta`, con el `score_max` o el campo que guarde el score, y la banda, sin ninguna columna de imagen ni de captura). Anotado en el registro | Consulta anotada | |
 | H10.1 | Antes de empezar: anotar la hora del servidor (`curl.exe -k -s -D - https://localhost:8443/v1/salud`, cabecera `Date`) para acotar las consultas | Hora anotada | |
 | H10.2 | El humano, como `agente1` y con el motivo "Operativo", captura en vivo a **P1** unas **5 veces** (ROS-02 → "Capturar"), volviendo con "Nueva verificación" o "Repetir captura" | Cada captura termina en ROS-03, ROS-05, ROS-06 o ROS-07. **Ninguna en ROS-08** (si aparece, `ROJO` y se avisa al LEAD) | |
 | H10.3 | Lo mismo con **P2**, unas **5 veces** | Igual que H10.2 | |

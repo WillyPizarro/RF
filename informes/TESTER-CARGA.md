@@ -58,7 +58,7 @@ python -I pruebas/carga/estado_carga.py                                   # desp
 
 Para la corrida de humo se agrega `--humo` (2 agentes durante 30 s, sin rampa). Las caras se preparan una sola vez con `python -I pruebas/carga/preparar_rostros_carga.py --motor`; eso ya se hizo el 1-dic. La clave sale de `infra/.env` y no se imprime.
 
-## Filas que deja la carga (para excluirlas en H10 del 5-dic)
+## Filas que deja la carga (para excluirlas en H10 del viernes 4-dic)
 
 Las filas de bitácora y de consulta **no se borran**. Se identifican por agente (`agente1` y `agente2`) y por la ventana `inicio_utc`–`fin_utc` del resumen JSON. La ventana incluye las 3 consultas de placa en calma del principio. Todavía no hay ventana: se completa con la corrida.
 
@@ -124,7 +124,7 @@ Se usó el perfil declarado arriba: rampa de 1 a 10 agentes en 5 minutos, 1 minu
 - **Ningún contenedor se recreó:** los instantes de creación no cambiaron.
 - No se tocó `infra/.env`, la galería ni la configuración. **El compose quedó limpio.**
 
-### Filas que dejó la corrida medida (para excluirlas en H10 del 5-dic)
+### Filas que dejó la corrida medida (para excluirlas en H10 del viernes 4-dic)
 
 **Ventana: 2026-12-02 de 04:08:23 a 04:14:28 UTC** (1-dic, de 23:08:23 a 23:14:28, hora de Lima). Los agentes de la carga son `agente1` y `agente2`; además entran 2 logins de `revisor1` de `estado_carga.py`, en los bordes de la ventana.
 
