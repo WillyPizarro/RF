@@ -124,3 +124,17 @@ El PRD deja el mínimo del VPS (2 vCPU y 4 GB) como **no verificado con la JVM**
    - **Viernes 4-dic:** tu prioridad es la sesión del bloque (`ENCARGO-HU-05.md`). Durante la sesión el arnés queda en pausa, sin contenedores ni Maven.
 5. **Gate (contrato §4.2):** se corre con un turno del compose que te doy en una M-n, **después de la sesión del viernes 4-dic**, coordinado con la suite de HU-05/06. Se hacen dos corridas contra Python, en segundo plano: el arnés de hoy y el adaptado, que tienen que dar las mismas pruebas, los mismos verdes y las mismas omitidas (contrato: 204; si hoy da otro número, me lo informas). Después del rebase sobre `main` se repite el gate (contrato §9, v1.8).
 6. **Aviso:** cuando el arnés esté listo para el gate, sin correrlo, me mandas `herdr agent prompt lead "ESTADO TESTER: arnés API-JAVA listo para gate <commit>, informes/TESTER-API-JAVA.md"`. Las dudas me las mandas a mí: no se completan solas ni van a DEV-B.
+
+### M-7 (2026-12-02): respuestas a las 5 dudas del arnés (TESTER `9786608`; CONTRATO-API-JAVA v1.9)
+
+**Reemplaza:** en la M-6 punto 5, "contrato: 204". Ahora vale lo que recoge el arnés de hoy: 375, más motor y simuladores. Lo demás de la M-6 sigue igual: sin contenedores ni `--integracion` hasta mi turno.
+
+**TESTER:**
+
+1. **Duda 1 (`tmpfs`), arbitrada como "el contrato no lo decía": opción (a).** La búsqueda de la marca la hace un contenedor auxiliar de pruebas con `--pid=container:<api>` y `CAP_SYS_PTRACE` (solo en ese auxiliar). Recorre `/proc/<pid de api>/root`, con las mismas exclusiones de hoy (`/proc`, `/sys`, `/dev`, `/app/tests`, enlaces, > 50 MB). **Reemplaza a `docker export`** en `test_no_candidato_no_deja_nada` y corre igual contra Python y contra Java, así que entra en el gate. (b) queda descartada porque depende de la imagen de DEV-B, y (c) porque dejaría pasar en N2 justo lo que N2 quiere ver. Contrato v1.9 §4.2. Lo pruebas como hasta ahora, sin Docker: en el ensayo agregas un `tmpfs` simulado y un volumen.
+2. **Duda 2 (motor y simuladores): sí, se adaptan ahora, en esta misma tanda.** `services/motor/tests/` y `services/simuladores/tests/` son rutas tuyas (`AGENTS.md`). Usas el mismo `arnes_api` y `--api-java` en sus `conftest`, con las mismas reglas (ninguna aserción quitada ni aflojada, lista de cambios por archivo en el informe). El gate suma esas dos suites: el arnés de hoy contra el adaptado, contra Python.
+3. **Duda 3 (`test_red`): aceptada, sin cambiar el ID de la prueba.** La aserción no se afloja; lo que cambia es desde dónde sale el pedido. En la docstring citas la prueba de HU-03 que demuestra que `api` alcanza a `simuladores` (una consulta de placa por el proxy). Va como nota en el veredicto.
+4. **Duda 4 (375 frente a 204):** el 204 del contrato era un dato errado. Lo corregí en la v1.9.
+5. **Duda 5 (el arnés de hoy en el turno): vale tu propuesta.** Haces un `git archive` de `c575c35` (`services/api/tests`, `services/motor/tests`, `services/simuladores/tests` y lo que importen) en una carpeta temporal **dentro** del worktree, sin versionarla. La borras al terminar y lo anotas en el informe. Nunca `git add` de esa carpeta.
+6. **Para el turno (lo resuelvo yo en la M-n del gate, no tú):** `infra/` y `services/motor/` de `api-java` todavía no tienen el motor por defecto 0,28 de `hu-05` (`75948c6`), y en `-java` no hay `infra/.env`. Antes del gate decido desde qué árbol se levanta el compose y cómo queda restaurado para la suite de HU-05/06.
+7. **Aviso:** `ESTADO TESTER: arnés API-JAVA v1.9 listo para gate <commit>`, sin correrlo.
