@@ -1,10 +1,32 @@
 # Informe DEV-A — HU-09 Aviso simulado al 105 (parte app)
 
-**Contrato:** `docs/contratos/CONTRATO-HU-09.md` v1.1 (aprobado), con A13 según la **v1.2 PROPUESTA** (M-3, pendiente del humano).
-**Encargo:** `docs/contratos/ENCARGO-HU-09.md`, M-1 a M-3.
+**Contrato:** `docs/contratos/CONTRATO-HU-09.md` **v1.3** (v1.2 aprobada por el humano con sus agregados; v1.3 suma `parametros.tipo`). Lo de la v1.2 y la v1.3 está en la §0.
+**Encargo:** `docs/contratos/ENCARGO-HU-09.md`, M-1 a M-6.
 **Rama:** `hu-09` (worktree `Movil_Buscador-hu09`), sin push ni merge.
-**Commits DEV:** `3e567ef` (borde y `openapi.json`), `fe319e0` (manifiesto, M-2 b1), `eb6762b` (pantallas y bitácora), y el de este informe.
+**Commits DEV:** `3e567ef` (borde y `openapi.json`), `fe319e0` (manifiesto, M-2 b1), `eb6762b` (pantallas y bitácora), `b7d6eba` (informe), `15d715f` (v1.2 y v1.3, M-5 y M-6) y el de esta actualización del informe.
 **En esta etapa no hubo contenedores, compose, adb ni APK.** No leí ni corrí `apps/movil/test/` ni `integration_test/`.
+
+## 0. v1.2 y v1.3 (M-5 y M-6, commit `15d715f`)
+
+- **A13 (v1.2 aprobada):**
+  - El texto del bloque es "No se pudo preparar el aviso simulado al 105; intente nuevamente".
+  - En la carga inicial el bloque **no** tiene `liveRegion`; solo lo tiene después de un "Reintentar" que vuelve a fallar.
+  - Mientras reintenta, el bloque se queda, se ve "Comprobando…" (anunciado con `liveRegion`) y "Reintentar" está desactivado.
+  - Si el reintento sale bien y hay botón, el foco pasa a "Avisar al 105 (simulado)". Usé un `FocusNode`, para lo que agregué `focusNode` a `Boton`. Que TalkBack lo siga **no está verificado**: se ve en el S23.
+  - "Reintentar" mide al menos 48 × 48 y su etiqueta semántica es "Reintentar, aviso al 105 (simulado)". El texto visible sigue siendo "Reintentar".
+- **A16 a A19:** ya estaban así en `eb6762b`. El tiempo de 15 s ahora es una sola constante para el `GET` y el `POST`.
+- **✕ a la izquierda del título** en AVI-01 a AVI-03, como en el wireframe. El orden de lectura sigue siendo título → ✕ (`OrdinalSortKey`), así que el título se lee primero (A15). AVI-00 es el diálogo del sistema y no tiene encabezado de la app.
+- **Botón "Aviso simulado registrado · hh:mm":** el texto desactivado pasa a `Colores.tenue` (#5B6470 sobre #E3E7EC, contraste de unos 5:1). Agregué `colorTextoDeshabilitado` a `Boton`; el resto de la app no cambia.
+- **BIT-02 (v1.2 y v1.3):** el campo "ID de la consulta" va solo en `AVISO_105_SIMULADO`. Muestra `C-` y los últimos 4 caracteres si `parametros.tipo` es `placa`, y `V-` y los últimos 4 si es `rostro`. Si `tipo` falta o trae otro valor, muestra el `consulta_id` completo, sin prefijo. `RegistroBitacora` gana dos campos opcionales: `consultaId` y `tipoConsulta`.
+- **`openapi.json`:** sin cambios. `Registro.parametros` es un objeto genérico (`additionalProperties: true`) y no describe campos por evento.
+- **Arnés propio (fuera del repo), 8 casos verdes.** A los 6 de antes se suman:
+  - A13 completo: bloque sin `liveRegion`, "Comprobando…" con el botón desactivado, `liveRegion` después del reintento fallido, foco después del reintento bueno, y 48 × 48 con la etiqueta pedida.
+  - A15: orden de lectura título → ✕ → "SIMULACIÓN" → mensaje, y el ✕ a la izquierda.
+  - BIT-02 con `placa` → C-0118, `rostro` → V-0118, sin `tipo` y con otro `tipo` → `consulta_id` completo.
+  - VER-02 desactivado y VER-02 con el bloque gris.
+- **Capturas rehechas (17)** en `C:\Willy\Trabajo\MININTERlutter-capturas\hu09\`:
+  - nuevas: `VER-02-desactivado`, `VER-02-A13-error-vista-previa`, `PLA-05-A13-comprobando`, `PLA-05-cargando` y `AVI-01-obteniendo-ubicacion`;
+  - rehechas: todas las demás, con el ✕ a la izquierda, el texto nuevo de A13 y el contraste nuevo.
 
 ## 1. Qué implementé
 
