@@ -68,7 +68,33 @@
 - A contra B: el score máximo.
 - Contra SFHQ (las de fuera de la galería): el máximo, la mediana y cuántas comparaciones caen en la banda o por encima.
 - Búsquedas contra la galería de la demo (1:N): cuántas darían un candidato que no es la persona, con la galería completa y con las galerías sin A y sin B.
-- **Encabezado obligatorio:** "Umbrales de demo NO CALIBRADOS: el alto es la referencia de OpenCV y el bajo es arbitrario. Sanidad con 2 personas: no es una tasa de error ni vale fuera de esta demo."
+- **Encabezado obligatorio:** "Umbrales de demo NO CALIBRADOS: el alto es la referencia de OpenCV y el bajo es arbitrario. Sanidad con 2 personas: no es una tasa de error ni vale fuera de esta demo." *(Reemplazado por el encabezado de la sección 6.1.)*
+
+### 6.1 Tasas observadas por persona y día (M-31 B3, 2026-12-01)
+
+La M-31 del LEAD (`8d2a96c`, encargo del PM aprobado por el humano) reemplaza el "ni FMR ni FNMR" de la sección 1: el informe suma **tasas observadas** como k/n. El ARCH confirma las definiciones de la M-31 con los ajustes de la tabla. Todo lo de arriba (mínimo, máximo, mediana y bandas) se sigue reportando.
+
+**Encabezado literal** (las tres primeras oraciones son las de la M-31, sin cambios; se agregan dos):
+
+> "Tasas observadas en una muestra de 2 personas. No son FMR ni FNMR calibrados. Los umbrales de la demo NO ESTÁN CALIBRADOS. El alto (0,363) es la referencia de OpenCV y el bajo (0,28) es arbitrario. Fotos del S26 Ultra con la cámara nativa, procesadas en la PC (K1): no miden la app ni otros teléfonos, y no valen fuera de esta demo."
+
+**Reglas comunes:**
+
+- Siempre **k/n** con el denominador a la vista, **por persona (P1, P2) y por día**, y además el total de los 2 días.
+- **Regla de 3** solo cuando k = 0: cota ≈ 3/n (95 %), marcada **"nominal: las comparaciones no son independientes (las mismas 2 personas)"**. Con k > 0 va solo k/n, sin intervalo.
+- **Nunca se suman** en una misma tasa comparaciones contra personas reales y contra SFHQ, ni comparaciones por par con búsquedas 1:N: cada una es su propia fila.
+
+**Definiciones:**
+
+| Tasa | Numerador k | Denominador n | Ajuste del ARCH a la M-31 |
+|---|---|---|---|
+| **Falla de captura** | Fotos que el **motor** rechaza por calidad (YuNet distinto de 1 rostro, nitidez, tamaño) | Fotos tomadas de esa persona ese día | Las fotos que se pierden por el **procesamiento en la PC** (recorte de la opción b, EXIF, lectura) van en una **fila aparte**, "pérdida del procesamiento K1": no son una falla del sistema. La calidad de ML Kit en el teléfono no se mide aquí (K1 no usa la app) |
+| **Falso rechazo — no llega a candidato** | Genuinos con score **< 0,363** | Genuinos válidos (los que pasaron la calidad) | Igual que la M-31. Se reporta **por separado** (a) contra la propia foto de galería y (b) en la búsqueda 1:N con el motor real (la persona no sale como candidato) |
+| **Falso negativo — daría "Sin coincidencia"** | Genuinos con score **< 0,28** | Ídem | **Agregado.** Es el error que más se acerca a la regla 7 y el que decide si baja el 0,28 (sección 3). Es un subconjunto del anterior |
+| **Falsa aceptación por par — reales** | Comparaciones de P1 contra la foto de galería de P2, y al revés, con score **≥ 0,363** | Esas comparaciones | Separada de las SFHQ |
+| **Falsa aceptación por par — sintéticos** | Comparaciones de P1 o P2 contra cada SFHQ de fuera de la galería con **≥ 0,363** | Esas comparaciones | Fila aparte, con la leyenda "contra sintéticos; los sintéticos de un mismo generador sesgan al alza (sección 4)" |
+| **Falsa aceptación por búsqueda 1:N** | Búsquedas en las que **alguno de los hasta 3 candidatos** (score ≥ 0,363) **no es la persona** | Búsquedas hechas | Por galería: completa (20), sin A y sin B. En la galería sin la persona, **cualquier** candidato es falso |
+| **No concluyente de una persona ausente** | Búsquedas con la galería sin esa persona cuyo máximo cae entre 0,28 y 0,363 | Ídem | **Agregado.** Es el dato que dice si conviene subir el 0,28 (sección 3, fila 3) |
 
 ## 7. Quién hace qué
 
