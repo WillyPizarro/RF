@@ -388,6 +388,47 @@ Ninguna foto quedó demasiado cerca: todas las marcadas lo están por la distanc
 
 **Ninguna foto queda baja con su grupo ni alta con el otro.** Las más bajas con lo suyo son D1_P2_10 (0,551 contra el mini piloto de P2, mediana 0,677 con su grupo), D1_P1_05 y D1_P1_06 (de 0,66 a 0,68), y aun así están muy por encima del máximo cruzado (0,182). **No se reasignó nada.**
 
+## Día 2 · Fotos de las 2 personas (M-32, lunes 1-dic a la noche)
+
+Solo códigos P1 y P2, y números. Son del S26 Ultra con la cámara nativa, renombradas por el PM en orden de hora: `D2_P1_01` a `D2_P1_16` (16, de 22:53:31 a 22:54:07) y `D2_P2_01` a `D2_P2_20` (20, de 22:55:06 a 22:57:38).
+
+**Condiciones (las da el encargo; aquí no se infieren):**
+- interior, de noche, con luz artificial;
+- **mismo día que la galería** (`P1_GAL` y `P2_GAL`, de 21:39 a 21:40): posible sesgo optimista; cómo se reporta lo decide el ARCH;
+- P1 con el pelo suelto;
+- **P2 con lentes en `_11` a `_16`** (6 de 20) y sin lentes en las otras 14;
+- **sin foto de control**: la distancia se midió en todas.
+
+Copias en `consentidas\dia2-entrada\` (36) y recortes en `consentidas\dia2-procesadas\` (36). No se borró nada.
+
+**Entrada (leída del EXIF):** las 36 tienen `Model` Galaxy S26 Ultra, miden 4000 × 2252 (9:16), vienen con orientación EXIF 6 y ninguna tiene GPS. Las salidas no llevan EXIF y quedan de 721 × 1280, como la galería.
+
+**Procesado:** **pasan las 36 y no se rechaza ninguna.** Ninguna toca el borde ni queda más cerca de 1/3.
+
+| Grupo | Pasan | Dentro de 1/4 a 1/3 | Marcadas "acercarse" (no se descartan) | Rostro / ancho | Nitidez |
+|---|---|---|---|---|---|
+| P1 | 16 de 16 | 12 | 4: `_11`, `_13`, `_15`, `_16` (22 a 24 %) | 22 a 32 % | 323 a 535 |
+| P2 sin lentes | 14 de 14 | 11 | 3: `_02`, `_09`, `_17` (22 a 25 %) | 22 a 31 % | 265 a 344 |
+| P2 con lentes | 6 de 6 | 4 | 2: `_15`, `_16` (22 a 25 %) | 22 a 30 % | 361 a 498 |
+
+La distancia pedida (28 a 30 %) se cumplió en la mayoría. Las 9 marcadas quedan entre el 22 y el 25 %, por encima del mínimo de la app (20 %).
+
+**Chequeo de identidad** (M-32 punto 2; solo scores de la PC, con la cadena validada en la M-15). Cada foto se comparó contra las válidas del día 1 de su persona, contra su foto de galería (el recorte de `galeria-procesadas\`), contra el resto del día 2 de su persona y contra la otra persona (día 1, galería y día 2). **No se reasignó nada.**
+
+| | P1 (16) | P2 sin lentes (14) | P2 con lentes (6) |
+|---|---|---|---|
+| Contra el día 1 de su persona (mín / mediana) | 0,635 / 0,798 | 0,636 / 0,817 | 0,589 / 0,767 |
+| Contra su foto de galería (mín / mediana / máx) | 0,781 / 0,828 / 0,845 | 0,753 / 0,781 / 0,811 | 0,696 / 0,745 / 0,755 |
+| Contra el resto de su día 2 (mín) | 0,842 | 0,761 | 0,761 |
+| Contra la otra persona (máx; ≥ 0,363) | 0,184; 0 | 0,150; 0 | 0,162; 0 |
+
+- Las más bajas contra su galería son `D2_P1_06` (0,781), `D2_P2_04` (0,753) y `D2_P2_13`, con lentes (0,696). Las tres quedan lejos del máximo cruzado (0,184).
+- Con lentes, P2 da scores algo más bajos contra su galería que sin lentes. Es solo un dato, sin conclusión: la muestra es de 6 fotos.
+
+**Para la sanidad (no se corrió; espera el aviso del LEAD y la respuesta del ARCH sobre "mismo día" y lentes):**
+- Se agrega `--fotos A dia2 Consentidas/dia2-procesadas --tomadas A dia2 Consentidas/dia2-entrada`, y lo mismo para B, con los prefijos `_P1_` y `_P2_`. En el día 2, K1 da 0/16 y 0/20.
+- Hoy el script no separa los subgrupos (P2 con y sin lentes). Si el ARCH pide k/n propio para P2 con lentes, eso se agrega antes de correr.
+
 ## Registro de borrado (para el acta)
 
 | Fecha y hora | Quién | Qué | Método | Verificación |
