@@ -662,6 +662,10 @@ class _DetalleRegistro extends StatelessWidget {
                   // HU-09 §2: solo si la ubicación estaba disponible; nunca coordenadas.
                   if (r.tipoEvento == 'AVISO_105_SIMULADO' && r.ubicacionDisponible != null)
                     _Campo('Ubicación disponible', r.ubicacionDisponible! ? 'sí' : 'no'),
+                  // HU-09 §2 (v1.2 y v1.3): el ID de la consulta del aviso; el prefijo sale de
+                  // `parametros.tipo`, nunca se supone.
+                  if (r.tipoEvento == 'AVISO_105_SIMULADO' && r.consultaId != null)
+                    _Campo('ID de la consulta', _idAviso(r.consultaId!, r.tipoConsulta)),
                   const SizedBox(height: 20),
                   const Text(
                     'Origen: datos sintéticos',
@@ -675,6 +679,17 @@ class _DetalleRegistro extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "C-…" (placa) o "V-…" (rostro) con los últimos 4 caracteres, como AVI-01 (A18). Sin `tipo`
+/// válido, el `consulta_id` completo, sin prefijo.
+String _idAviso(String consultaId, String? tipo) {
+  final corto = numeroCorto(consultaId).substring(2);
+  return switch (tipo) {
+    'placa' => 'C-$corto',
+    'rostro' => 'V-$corto',
+    _ => consultaId,
+  };
 }
 
 /// Como `String(numero)` en JavaScript: 1.0 → "1", 0.42 → "0.42".

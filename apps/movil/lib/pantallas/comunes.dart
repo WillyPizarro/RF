@@ -74,7 +74,15 @@ class Boton extends StatelessWidget {
     this.deshabilitado = false,
     this.variante = VarianteBoton.primario,
     this.icono,
+    this.focusNode,
+    this.colorTextoDeshabilitado,
   });
+
+  /// Para llevar el foco al botón (HU-09 A13: tras un reintento que sale bien).
+  final FocusNode? focusNode;
+
+  /// Color del texto desactivado, si el de siempre no es legible (HU-09: "Aviso simulado registrado").
+  final Color? colorTextoDeshabilitado;
 
   final String texto;
   final VoidCallback? alTocar;
@@ -89,7 +97,7 @@ class Boton extends StatelessWidget {
     final secundario = variante == VarianteBoton.secundario;
     final accion = deshabilitado ? null : alTocar;
     final colorTexto = deshabilitado
-        ? Colores.textoDeshabilitado
+        ? (colorTextoDeshabilitado ?? Colores.textoDeshabilitado)
         : (secundario ? Colores.primario : Colors.white);
     final contenido = Row(
       mainAxisSize: MainAxisSize.min,
@@ -118,6 +126,7 @@ class Boton extends StatelessWidget {
     final boton = secundario
         ? OutlinedButton(
             onPressed: accion,
+            focusNode: focusNode,
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(48),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -130,6 +139,7 @@ class Boton extends StatelessWidget {
           )
         : ElevatedButton(
             onPressed: accion,
+            focusNode: focusNode,
             style: ElevatedButton.styleFrom(
               minimumSize: const Size.fromHeight(56),
               padding: EdgeInsets.symmetric(
