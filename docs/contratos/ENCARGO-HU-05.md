@@ -724,3 +724,12 @@ Todo va como **k/n con el denominador a la vista**, más la cota superior por la
 
 - **TESTER:** el guion del bloque del **viernes 4-dic** se escribe **hoy, 2-dic**, para que DEV-A y el humano lo revisen el jueves 3-dic. Va todo lo que ya pedían la M-25, la M-28/M-29 (H10/K2), la M-31 adenda 4 y la M-33 adenda (ventanas que H10 excluye), la M-33 punto 1 (ausente con "No concluyente" = comportamiento prudente) y la M-34 (requisitos: CA de NGINX, PCAPdroid y P1/P2 avisadas). **No toques el compose del proyecto ni el S23.** Al terminar: `ESTADO TESTER` con el commit.
 - **DEV-A:** el jueves 3-dic revisa el guion y me pasa sus observaciones con `ESTADO DEV`. Hasta entonces, nada.
+
+### M-37 (2026-12-02): DEV-A, chequeo de 5 min de la ubicación al FINAL de la sesión del viernes 4-dic (HU-09, decisión del humano)
+
+**Reemplaza:** nada. **No toca el bloque:** va después de H1 a H10 y de la limpieza del guion, con el S23 todavía conectado. Si la sesión se alarga o el humano tiene que irse, se omite y se avisa.
+
+- **Por qué:** el humano decide la opción O2 de HU-09 (la lectura por GPS propio) **después** de ver si en el S23 el proveedor `fused` es de Google Play services. Fuente: `docs/arch/evaluaciones/HU-09-ubicacion-proveedor-fused.md` §4, punto 1 (rama `arch-viabilidad`, `9c06db1`).
+- **Qué hace el DEV-A (los `adb` los corres tú):** `adb shell dumpsys location`, **filtrado antes de mostrarlo o guardarlo**. Solo quedan las líneas que nombran a los proveedores (`fused`, `network`, `gps`) y el paquete que implementa cada uno. **Ninguna línea con una ubicación** (`Location[`, latitud o longitud, "last location"): son datos reales del teléfono y no se imprimen, no se guardan y no van a ningún archivo. Si el filtro no deja ver el paquete sin coordenadas, no se insiste y se anota "no determinado".
+- **"Precisión de la ubicación de Google":** solo se lee el estado, sin cambiarlo. La mira el humano en Ajustes y la dicta. Es el S23, no un teléfono del piloto: la O4 la hace el humano en los teléfonos del piloto, aparte.
+- **Dónde va:** en `informes/DEV-HU-09.md` (rama `hu-09`, worktree `-hu09`, con `git commit -- informes/DEV-HU-09.md`), con la fecha y la hora, el paquete de `fused`, el de `network` y el estado de la precisión de Google. Me avisas con `ESTADO DEV: dumpsys location <commit>`. No es tráfico ni PCAPdroid: eso va en la sesión de HU-09, después del *endpoint*.
