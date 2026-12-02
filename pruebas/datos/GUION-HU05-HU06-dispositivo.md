@@ -14,6 +14,7 @@
 - **Compose:** uno solo arriba, desde `-hu05` (con NGINX y `motor`). Nunca dos carpetas a la vez.
 - **Comandos:** PowerShell 5.1 desde la raíz de `C:\Willy\Trabajo\MININTER\Movil_Buscador-hu05`; `adb` en `C:\Android\platform-tools`. `$C` = `docker compose -f infra/docker-compose.yml -f infra/docker-compose.fotos.yml --env-file infra/.env`.
 - **Carpeta de la cámara de prueba en el S23 (M-10, opción c):** `$D` = `/data/user/0/pe.prototipo.movilbuscador/files/rostros-prueba`, interna de la app, con los archivos del uid de la app. Las fotos pasan por `/data/local/tmp/rostros-prueba/` y se copian con `run-as … cp` (F.1). La carpeta externa `Android/data/…/files/rostros-prueba` queda **descartada**: la app no la puede leer (M-10). **Regla de la M-10:** que la app lea un archivo se comprueba **solo con la app** (la propia prueba), nunca con `run-as` ni con `adb shell`.
+- **Persona ausente de la galería (M-33 punto 1, opción A del humano: umbrales 0,363 y 0,28 sin cambios y NO CALIBRADOS):** si una persona que **no está** en la galería da "No concluyente — verifique por otros medios", es **comportamiento prudente** y **no una falla**: se anota `OK` y nunca `ROJO`. Se anota `REVISAR UMBRALES` (no es un `ROJO` de la app) y se avisa al LEAD en el momento si un genuino de P1 o P2 (H10) da "Sin coincidencia" o "No concluyente" (por debajo de 0,363), o si aparece un candidato que no es la persona capturada: con eso el humano vuelve a revisar los umbrales (M-33).
 - **Pantalla (M-12):** las pruebas no corren con el teléfono bloqueado o en reposo (la actividad queda detrás del bloqueo y `flutter test` las da por "did not complete"). Ver 0.8 a 0.10 y e.8.
 
 ## 0. Preparación (PC)
@@ -133,7 +134,7 @@ En el **S23**, con P1 y P2 **presentes** y en la galería (`SIM-P-0019` y `SIM-P
 | H10.4 | (DEV) Con la consulta de H10.0, desde la hora de H10.1: por cada consulta de `agente1`, **solo** el número de orden, la persona (P1 o P2, según el orden en que se capturó), el `score_max` y la banda (o el rechazo de ROS-03). Ningún identificador más, ningún dato de imagen | En el registro, una fila por captura: `P1 · 0,xxxx · candidato`, `P2 · 0,xxxx · no_concluyente`, etc. | |
 | H10.5 | Las capturas que dieron candidato dejan una revisión **pendiente**, que vence sola (24 h). **No se decide nada por la API** ni desde la app para estas | Anotado cuántas quedaron pendientes | |
 
-Lo que salga de H10 va al informe del TESTER **como dato del flujo** (cuántas en cada banda por persona), **NO CALIBRADO**, sin conclusión sobre los umbrales.
+Lo que salga de H10 va al informe del TESTER **como dato del flujo** (cuántas en cada banda por persona), **NO CALIBRADO**, sin conclusión sobre los umbrales. **M-33:** un genuino por debajo de 0,363 o de 0,28, o un candidato falso, se marca en el registro y se le avisa al LEAD, porque reabre la revisión de los umbrales. En la sanidad, una persona ausente que da "No concluyente" fue lo esperado: P1, 19 de 28 (ver "Reglas durante la sesión").
 
 ## (e) Limpieza (siempre, aunque algo salga `ROJO`)
 
