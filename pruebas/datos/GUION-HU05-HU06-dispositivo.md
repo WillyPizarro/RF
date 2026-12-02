@@ -1,12 +1,41 @@
 # Guion de la sesión del teléfono — bloque HU-05 + HU-06 (rostro y revisión)
 
-**Contrato:** `docs/contratos/CONTRATO-HU-05.md` **v1.8** (§5 "Minimización", §6 y §9; R5 con la explicación de ML Kit a pedido, v1.7; R6 con `user-fixed`, v1.8), con CONTRATO-HU-04 **v9** (botón ⓘ de OCR-01) y CONTRATO-HU-07 v6 (`score` null en `GET /v1/bitacora`). HU-06: CONTRATO-HU-06 **v1.2** (R7, R7b, R8 ampliado y H5). **Encargo:** `docs/contratos/ENCARGO-HU-05.md`, punto 5 del TESTER. **Red:** el criterio de la M-6 de DESPLIEGUE-01 para el nivel 2 y la regla de su punto 7 (el pcap sale **solo** por `adb pull`).
+**Contrato:** `docs/contratos/CONTRATO-HU-05.md` **v1.8** (§5 "Minimización", §6 y §9; R5 con la explicación de ML Kit a pedido, v1.7; R6 con `user-fixed`, v1.8), con CONTRATO-HU-04 **v9** (botón ⓘ de OCR-01) y CONTRATO-HU-07 v6 (`score` null en `GET /v1/bitacora`) y v7 (etiquetas del bloque). HU-06: CONTRATO-HU-06 **v1.2** (R7, R7b, R8 ampliado y H5). **Encargo:** `docs/contratos/ENCARGO-HU-05.md`, punto 5 del TESTER. **Red:** el criterio de la M-6 de DESPLIEGUE-01 para el nivel 2 y la regla de su punto 7 (el pcap sale **solo** por `adb pull`).
 **Quién:** los `adb`, `flutter test` y los programas de la PC los corre el **DEV**. El DEV avisa al **LEAD** antes de cada paso del humano, el LEAD se lo pasa al **PM** y el DEV espera el "hecho". El **humano** opera el teléfono. El **TESTER no usa `adb`**: escribe este guion, prepara las fotos de prueba y pasa los resultados a `informes/TESTER-HU-05.md`.
-**Cuándo:** una sola sesión, con HU-05 y HU-06 entregadas y la §7 (carga JPEG) en verde. Primero lo automatizado (§9.1, sin el humano), después lo del humano (§9.2).
+**Cuándo:** lo automatizado (§9.1, sin el humano) ya se corrió en la **sesión corta** por adb (M-5, M-7, M-8 y M-23). Lo del humano (§9.2, H1 a H10) va en la **sesión del bloque, el viernes 4-dic**, en el **S23** (ver la sección siguiente).
+
+## Sesión del bloque · viernes 4-dic (M-25, M-28, M-33, M-34, M-35 y M-36)
+
+**Equipo:** solo el **S23** (el de depuración). El **S26 Ultra no se usa** en esta sesión ni recibe nada de depuración (regla de equipos, M-29). **Personas:** el humano opera el teléfono; **P1 y P2 presentes** desde H1 hasta H9.3 (avisadas, M-34); el DEV corre los `adb` y avisa al LEAD antes de cada paso del humano; el LEAD/PM dirige. **Duración:** unos 80 a 95 min, más H9 y unos 15 a 20 min de H10.
+
+**Requisitos que ya están (M-34, punto 1, y adenda 2):**
+- CA de NGINX en el S23, en "Usuario", huella `14:74:99:F3…98:D2`: verificada por el humano el 2-dic (por adb no se puede leer; el primer login de la sesión la confirma de hecho).
+- PCAPdroid instalado en el S23 (`com.emanuelef.remote_capture`, confirmado por adb el 2-dic).
+- P1 y P2 avisadas. El VPS **no** hace falta: el bloque va contra el compose local de `-hu05` (K3 sigue esperando el VPS).
+
+**Línea base del motor (la deja el DEV el jueves 3-dic; se mira otra vez en 0.3):** `GET motor/salud` con `estado: listo`, **20 personas**, `version_galeria` `g-99503df178596f0b`, `version_umbral` `demo-nocal-2026-11-26`; `docker inspect` del `motor` con `MOTOR_UMBRAL_ALTO` 0.363, `MOTOR_UMBRAL_BAJO` 0.28 y `MOTOR_UMBRAL_VERSION` `demo-nocal-2026-11-26`. El motor de `75948c6` ya arranca con esos valores aunque falten en el `.env` (M-34 punto 3; `services/motor/tests` 13/13 en verde, 2-dic). **Umbrales: opción A del humano (M-33), NO CALIBRADOS; en la sesión no se cambian.**
+
+**APK:** el de depuración `07ca9f28…` (M-25), o uno nuevo si el DEV cambió código de la app; su SHA-256 va en 0.4. **Con un APK nuevo**, antes de H1 van H0 y, si el LEAD lo pide, las R de §9.1 que él diga; con `07ca9f28…`, §9.1 no se repite.
+
+**Orden propuesto** (el LEAD lo puede cambiar; las dependencias van entre paréntesis):
+
+| # | Paso | Con P1/P2 | Nota |
+|---|---|---|---|
+| 1 | 0.1 a 0.10 (lo que haga falta el viernes; el resto lo dejó el DEV el jueves) | No | 0.10 antes de cada paso por adb |
+| 2 | H1 | Sí | Deja el candidato para H5 |
+| 3 | H5 | No (revisor1 y agente1) | Con el candidato de H1, antes de seguir capturando |
+| 4 | H2 | No (cualquiera del equipo con consentimiento, o P1/P2) | |
+| 5 | H7 | No | Después de H1 y H2 |
+| 6 | H8 | Sí (una captura en vivo por corrida) | Nivel 2 solo si toca (H8.4) |
+| 7 | H10 | Sí | Con hora de inicio **y de fin** (H10.1 y H10.6) |
+| 8 | H6, H6.1 a H6.3 (con B1 a B6) | No | Cámara contra una pared |
+| 9 | H3 y H4 | No | H3 desinstala o borra los datos |
+| 10 | H9 | Sí (H9.3) | Al final: reinstala en modo avión |
+| 11 | (e) Limpieza | No | Siempre, aunque algo salga `ROJO` |
 
 ## Reglas durante la sesión
 
-- **Registro:** copia de este guion **fuera del repositorio**, en `C:\Willy\Trabajo\MININTER\Movil_Buscador_capturas\HU05-HU06\resultados-sesion.md`. En la columna "Resultado": `OK`, `ROJO: <qué se vio>` o `NO HECHO: <por qué>`. Un `ROJO` se avisa al LEAD en el momento y no se arregla en la sesión.
+- **Registro:** copia de este guion **fuera del repositorio**, en `C:\Willy\Trabajo\MININTER\Movil_Buscador_capturas\HU05-HU06\resultados-sesion.md` (el DEV ya tiene ahí la "Preparación del bloque"; la sesión va en una sección nueva, "Sesión del bloque, viernes 4-dic"). En la columna "Resultado": `OK`, `ROJO: <qué se vio>` o `NO HECHO: <por qué>`. Un `ROJO` se avisa al LEAD en el momento y no se arregla en la sesión.
 - **Rostros:** para §9.1, solo los sintéticos de **SFHQ** (decisión del humano, v1.3), preparados por el TESTER en `PRUEBAS_ROSTROS_DIR` (`C:\Willy\Trabajo\MININTER\pruebas-rostros\`), fuera del repositorio. En §9.2, solo integrantes del equipo **que firmaron el consentimiento** (ADR-0008). Ninguna foto de rostro entra al repositorio, a un chat ni al correo.
 - **Capturas de pantalla (H6):** nunca con un rostro en la imagen. ROS-02 se fotografía con la cámara apuntando a una pared, sin personas. ROS-03 a ROS-08 no muestran la foto.
 - **Capturas de red:** solo en `C:\Willy\Trabajo\MININTER\flutter-capturas\red\`. El pcap se saca del teléfono **solo con `adb pull`**, nunca con "compartir" ni por correo (M-6 p.7). Al registro y al informe van solo dominios, categorías, conteos y horas, **nunca valores** (ni el identificador de instalación, ni la huella del build, ni el UID, ni ids de job).
@@ -15,6 +44,7 @@
 - **Comandos:** PowerShell 5.1 desde la raíz de `C:\Willy\Trabajo\MININTER\Movil_Buscador-hu05`; `adb` en `C:\Android\platform-tools`. `$C` = `docker compose -f infra/docker-compose.yml -f infra/docker-compose.fotos.yml --env-file infra/.env`.
 - **Carpeta de la cámara de prueba en el S23 (M-10, opción c):** `$D` = `/data/user/0/pe.prototipo.movilbuscador/files/rostros-prueba`, interna de la app, con los archivos del uid de la app. Las fotos pasan por `/data/local/tmp/rostros-prueba/` y se copian con `run-as … cp` (F.1). La carpeta externa `Android/data/…/files/rostros-prueba` queda **descartada**: la app no la puede leer (M-10). **Regla de la M-10:** que la app lea un archivo se comprueba **solo con la app** (la propia prueba), nunca con `run-as` ni con `adb shell`.
 - **Persona ausente de la galería (M-33 punto 1, opción A del humano: umbrales 0,363 y 0,28 sin cambios y NO CALIBRADOS):** si una persona que **no está** en la galería da "No concluyente — verifique por otros medios", es **comportamiento prudente** y **no una falla**: se anota `OK` y nunca `ROJO`. Se anota `REVISAR UMBRALES` (no es un `ROJO` de la app) y se avisa al LEAD en el momento si un genuino de P1 o P2 (H10) da "Sin coincidencia" o "No concluyente" (por debajo de 0,363), o si aparece un candidato que no es la persona capturada: con eso el humano vuelve a revisar los umbrales (M-33).
+- **Filas de bitácora y de consulta que no son de la sesión (M-31 adenda 4 y M-33 adenda):** las de la prueba de carga quedan en la base y **no se borran**. En H10 no se cuentan: humo de B2, **2026-12-02 de 03:46:17 a 03:46:50 UTC** (`agente1` y `agente2`, 28 consultas y 6 `LOGIN_OK`, más 2 `LOGIN_OK` de `revisor1` justo antes y después); corrida medida, **2026-12-02 de 04:08:23 a 04:14:28 UTC** (`agente1` y `agente2`, 908 consultas y 192 `LOGIN_OK`, más 2 de `revisor1`). Detalle en `informes/TESTER-CARGA.md`. Como H10 se acota entre H10.1 y H10.6, quedan fuera también las consultas de `agente1` de H1, H2, H8 y H9 del mismo día.
 - **Pantalla (M-12):** las pruebas no corren con el teléfono bloqueado o en reposo (la actividad queda detrás del bloqueo y `flutter test` las da por "did not complete"). Ver 0.8 a 0.10 y e.8.
 
 ## 0. Preparación (PC)
@@ -23,8 +53,8 @@
 |---|---|---|---|
 | 0.1 | `$C ps` | `db`, `auth`, `simuladores`, `motor`, `api` y `proxy` arriba, **desde `-hu05`**; `motor` *healthy* | |
 | 0.2 | `curl.exe -k -s https://localhost:8443/v1/salud` | `200` | |
-| 0.3 | Galería de la demo (la prepara el TESTER antes de la sesión): las personas sintéticas de SFHQ en `SIM_FOTOS_ORIGEN` como `SIM-P-000N__1.jpg`. Desde `api`: `GET http://motor:8002/salud` | `estado: listo`, `personas` ≥ 1, `version_opencv` `5.1.0.95` (o la bajada de P8 avisada por el DEV) | |
-| 0.4 | APK de depuración de `hu-05` (lo arma el DEV; fuera del repositorio). Anotar su SHA-256 con `Get-FileHash` | Anotado | |
+| 0.3 | Galería de la demo (M-30): 18 SFHQ (`SIM-P-0001` a `0018`) y P1/P2 (`SIM-P-0019` y `SIM-P-0020`) en `SIM_FOTOS_ORIGEN`. Desde `api`: `GET http://motor:8002/salud`; y `docker inspect` del `motor` con **solo** las tres `MOTOR_UMBRAL_*` | `estado: listo`, `personas` **20**, `version_galeria` `g-99503df178596f0b`, `version_umbral` `demo-nocal-2026-11-26`, `version_opencv` `5.1.0.95`; inspect 0.363 / 0.28 / `demo-nocal-2026-11-26`. Si algo difiere de la línea base: **no se empieza** y se avisa al LEAD | |
+| 0.4 | APK de depuración de `hu-05` (lo arma el DEV; fuera del repositorio). Anotar su SHA-256 con `Get-FileHash` | `07ca9f28…` (M-25) o el nuevo que avise el DEV; anotado | |
 | 0.5 | `adb devices`; `adb reverse tcp:8443 tcp:8443`; `adb reverse --list` | El S23 como `device`; `tcp:8443 tcp:8443` | |
 | 0.6 | La CA local de NGINX sigue en Usuario (quedó de DESPLIEGUE-01, huella `14:74:99:F3…98:D2`). Lo confirma el humano | Está | |
 | 0.7 | `adb shell pm grant pe.prototipo.movilbuscador android.permission.CAMERA` (después de instalar la app; `flutter test` la instala) | Sin error | |
@@ -33,6 +63,8 @@
 | 0.10 | (M-12, M-17) **Antes de cada corrida de `flutter test`** (F.3, R1 a R8, R.L, R4, R6, R7, R7b): `adb shell dumpsys power \| Select-String mWakefulness` y `adb shell dumpsys window \| Select-String isKeyguardShowing` y (**M-17**) `adb reverse --list` | `mWakefulness=Awake` **y** `isKeyguardShowing=false`. Si no, **no se corre**: se pide desbloquear (0.8). **M-17:** `adb reverse --list` muestra `tcp:8443 tcp:8443`; si falta (la desinstalación o la reinstalación pueden tirar el túnel), se repone con el paso 0.5, se vuelve a mirar y se anota en el registro antes de correr | |
 
 ### H0 · Variante empaquetada de ML Kit Face Detection (v1.4 §5)
+
+En el bloque, H0 va **solo con un APK nuevo** (con `07ca9f28…` ya se hizo en la sesión corta).
 
 | Paso | Comando o acción | Esperado | Resultado |
 |---|---|---|---|
@@ -63,6 +95,8 @@ Las prepara el **TESTER** en `PRUEBAS_ROSTROS_DIR\dispositivo\`, a partir de SFH
 
 ## 9.1 Automatizado con `integration_test` (DEV, sin el humano)
 
+**En el bloque del 4-dic no se corre:** F.1 a F.3, R.0 a R8.b ya corrieron en la sesión corta. Con un APK nuevo, el LEAD dice cuáles se repiten.
+
 Comando base, desde `apps/movil` (la clave sale del entorno, no se escribe):
 `flutter test integration_test/<archivo> -d <serie> --no-uninstall --dart-define=API_URL=https://localhost:8443 --dart-define=CLAVE_PRUEBAS=$env:CLAVE_USUARIOS_PRUEBA --dart-define=CARPETA_ROSTROS=/data/user/0/pe.prototipo.movilbuscador/files/rostros-prueba`. **Nunca con `-v`**: imprime los `--dart-define`, y con ellos la clave (M-11). **`--no-uninstall` (M-14, aprobado):** R1 a R7 se corren **todas** con esa opción, sobre **una sola instalación**: F.1 se hace **una vez**, antes de F.3, y después de R7b van R8.a y R8.b sobre esa misma instalación. Si en el medio la app se desinstala o se reinstala, la corrida no vale para R8 (disco) y se empieza de nuevo desde F.1. Antes de cada corrida, 0.10.
 
@@ -78,16 +112,16 @@ Comando base, desde `apps/movil` (la clave sale del entorno, no se escribe):
 | R8.a (disco, paso 1, M-10) | Después de R7 y R7b: `adb shell run-as pe.prototipo.movilbuscador rm -r files/rostros-prueba` (borra **solo** la carpeta de la cámara de prueba) y `adb shell run-as pe.prototipo.movilbuscador ls files` | `rostros-prueba` ya no está | |
 | R8.b (disco, paso 2, ampliado por HU-06) | `adb shell run-as pe.prototipo.movilbuscador find . -name '*.jpg' -o -name '*.jpeg' -o -name '*.png'` y `ls -R cache` | **Cero** resultados en toda la app: ninguna foto de ROS-02 ni imagen de REV-02 (CAPTURA o REFERENCIA); `cache/` sin archivos nuevos respecto de R.0. En el registro quedan los dos pasos | |
 
-## 9.2 Con el humano (unos 60 a 75 minutos, más H9)
+## 9.2 Con el humano (viernes 4-dic; unos 80 a 95 minutos, más H9 y H10)
 
 | Paso | Qué hace | Esperado | Resultado |
 |---|---|---|---|
-| H1 | El humano captura en vivo a un integrante **de la galería y con consentimiento firmado** | ROS-05 "Posible coincidencia — requiere revisión" | |
+| H1 | Como `agente1`, motivo "Operativo": el humano captura en vivo a **P1 o P2** (en la galería como `SIM-P-0019` o `SIM-P-0020`, con consentimiento firmado). Se anota a quién, sin el código de galería | ROS-05 "Posible coincidencia — requiere revisión". Si sale ROS-06 o ROS-07, se anota `REVISAR UMBRALES` (no es un `ROJO` de la app), se avisa al LEAD y se vuelve a capturar, **hasta 3 veces en total**, para tener el candidato de H5. Si ninguna da candidato, H5 queda `NO HECHO` | |
 | H2 | Una captura de perfil y otra a contraluz | ROS-03 con su motivo ("Mire de frente", "Más luz" o el que toque); el UX confirma que se lee bien | |
 | H3 | Desinstalar y volver a instalar (o borrar los datos), **Denegar** el permiso en el primer uso; después "Abrir ajustes", dar el permiso y volver | ROS-09; al volver, ROS-02 **con el mismo motivo** si la app siguió en memoria, o ROS-01 si Android la recreó (PA #30) | |
 | H4 | Con la app abierta en ROS-02, retirar el permiso desde Ajustes y volver | Android termina el proceso; la app vuelve con la sesión retomada y ROS-09 al intentar capturar (E7) | |
 | H5 | Con el candidato en vivo de H1: el humano entra como `revisor1`, compara lado a lado en REV-02 y decide **Confirmar coincidencia** con motivo; después entra como `agente1` y abre VER-02 (CONTRATO-HU-06 v1.2 §9) | REV-04 "Decisión registrada"; VER-01 "Revisada" y VER-02 "Revisión: coincidencia confirmada por el revisor" con la hora, **sin** el motivo ni el nombre del revisor. La foto real se borra tras la decisión (`CAPTURA_ELIMINADA`, `causa = "decision"`); no se toman capturas de REV-02 (lleva rostros) | |
-| H6 | Capturas de pantalla de ROS-01 a ROS-09 (y las de HU-06) para el UX, **sin ningún rostro en la imagen**. **v1.7 / HU-04 v9 (M-5):** además, OCR-01 y ROS-02 con el botón ⓘ, y cada una con la tarjeta abierta (cámara contra una pared) | En `Movil_Buscador_capturas\HU05-HU06\pantallas\`, fuera del repositorio | |
+| H6 | Capturas de pantalla de ROS-01 a ROS-09 (y las de HU-06) para el UX, **sin ningún rostro en la imagen**. **v1.7 / HU-04 v9 (M-5):** además, OCR-01 y ROS-02 con el botón ⓘ, y cada una con la tarjeta abierta (cámara contra una pared). **B1 a B6 en el teléfono** (M-5 adenda; lista de `docs/ux/revisiones/PA-31-boton-ml-kit.md`): B1 OCR-01 recién abierto; B2 OCR-01 con la tarjeta; B3 B1 y B2 con la letra al máximo; B4 ROS-02 recién abierto y con la tarjeta; B5 ROS-02 con la tarjeta y la letra al máximo; B6 OCR-04 y ROS-09. Con la letra al máximo se vuelve después al tamaño de antes | En `Movil_Buscador_capturas\HU05-HU06\pantallas\`, fuera del repositorio, con el nombre del paso (`B1-…` a `B6-…`). Las mira el UX: B1 a B6 como en su revisión (sin tarjeta al abrir, ⓘ a la izquierda de "Capturar", la tarjeta se desplaza y "Entendido" se alcanza, sin ⓘ en OCR-04 ni ROS-09) | |
 | H6.1 | **Precisión 5 del UX (M-7), con TalkBack:** en OCR-01 y en ROS-02, abrir la tarjeta con el ⓘ; después cerrarla con "Entendido" y, otra vez, con "atrás" | Al abrir, el foco va al título ("Antes de leer la placa" / "Antes de capturar el rostro"). Al cerrar, el foco vuelve al ⓘ, no al principio de la pantalla. No se cubre en `flutter_test` | |
 | H6.2 | **Precisión 6 del UX (M-6, M-7):** dejar presionado el ⓘ en ROS-02 (y en OCR-01) | Aparece la pista "Datos que usa ML Kit" y no se abre la tarjeta. En OCR-01 ya está cubierta en `flutter_test` (`hu04_ocr_test.dart`, "pista al dejar presionado"); acá se mira solo ROS-02 y que se lea bien | |
 | H6.3 | **Símbolos de texto (M-7):** mirar ✕, ←, ◉ y 📷 en OCR-01, ROS-02, PLA-01 y donde aparezcan | Se ven como símbolos, no como un cuadro (en el arnés de `flutter_test` salen como cuadro por falta de la fuente; no cuenta) | |
@@ -128,11 +162,13 @@ En el **S23**, con P1 y P2 **presentes** y en la galería (`SIM-P-0019` y `SIM-P
 | Paso | Comando o acción | Esperado | Resultado |
 |---|---|---|---|
 | H10.0 | (DEV, preparado el jueves 3-dic) Dónde está el score de cada consulta en la base y con qué consulta de **solo lectura** se ve (`SELECT` sobre la fila de `consulta`, con el `score_max` o el campo que guarde el score, y la banda, sin ninguna columna de imagen ni de captura). Anotado en el registro | Consulta anotada | |
-| H10.1 | Antes de empezar: anotar la hora del servidor (`curl.exe -k -s -D - https://localhost:8443/v1/salud`, cabecera `Date`) para acotar las consultas | Hora anotada | |
+| H10.1 | Antes de empezar: anotar la hora del servidor (`curl.exe -k -s -D - https://localhost:8443/v1/salud`, cabecera `Date`) para acotar las consultas. Ver además que `motor/salud` siga como en 0.3 (20 personas, `g-99503df178596f0b`, `demo-nocal-2026-11-26`) | Hora anotada; motor igual que en 0.3 | |
 | H10.2 | El humano, como `agente1` y con el motivo "Operativo", captura en vivo a **P1** unas **5 veces** (ROS-02 → "Capturar"), volviendo con "Nueva verificación" o "Repetir captura" | Cada captura termina en ROS-03, ROS-05, ROS-06 o ROS-07. **Ninguna en ROS-08** (si aparece, `ROJO` y se avisa al LEAD) | |
 | H10.3 | Lo mismo con **P2**, unas **5 veces** | Igual que H10.2 | |
-| H10.4 | (DEV) Con la consulta de H10.0, desde la hora de H10.1: por cada consulta de `agente1`, **solo** el número de orden, la persona (P1 o P2, según el orden en que se capturó), el `score_max` y la banda (o el rechazo de ROS-03). Ningún identificador más, ningún dato de imagen | En el registro, una fila por captura: `P1 · 0,xxxx · candidato`, `P2 · 0,xxxx · no_concluyente`, etc. | |
+| H10.4 | (DEV) Con la consulta de H10.0, **entre la hora de H10.1 y la de H10.6** (así quedan fuera las ventanas de la carga y las capturas de H1, H2, H8 y H9): por cada consulta de `agente1`, **solo** el número de orden, la persona (P1 o P2, según el orden en que se capturó), el `score_max` y la banda (o el rechazo de ROS-03). Ningún identificador más, ningún dato de imagen | En el registro, una fila por captura: `P1 · 0,xxxx · candidato`, `P2 · 0,xxxx · no_concluyente`, etc. | |
 | H10.5 | Las capturas que dieron candidato dejan una revisión **pendiente**, que vence sola (24 h). **No se decide nada por la API** ni desde la app para estas | Anotado cuántas quedaron pendientes | |
+| H10.6 | Al terminar la última captura de P2: anotar otra vez la hora del servidor (como H10.1) | Hora de fin anotada; H10.4 se cuenta entre las dos horas | |
+| H10.7 | Revisar las filas de H10.4 con la regla de la M-33 | Un genuino por debajo de 0,363 (o de 0,28), o un candidato que no es la persona capturada: `REVISAR UMBRALES` en el registro y aviso al LEAD **en el momento**. Una captura rechazada (ROS-03) se anota con su motivo y no cuenta como genuino | |
 
 Lo que salga de H10 va al informe del TESTER **como dato del flujo** (cuántas en cada banda por persona), **NO CALIBRADO**, sin conclusión sobre los umbrales. **M-33:** un genuino por debajo de 0,363 o de 0,28, o un candidato falso, se marca en el registro y se le avisa al LEAD, porque reabre la revisión de los umbrales. En la sanidad, una persona ausente que da "No concluyente" fue lo esperado: P1, 19 de 28 (ver "Reglas durante la sesión").
 
