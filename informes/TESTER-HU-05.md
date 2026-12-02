@@ -442,7 +442,7 @@ La distancia pedida (28 a 30 %) se cumplió en la mayoría. Las 9 marcadas queda
 
 La salida completa (`sanidad-salida.txt`) y el CSV por comparación están en `consentidas\sanidad-2026-12-01\`, fuera del repositorio. En el CSV, las columnas de las personas reales van como P1 y P2.
 
-**Pendiente del humano:** si `P2_GAL` tiene lentes o no (lo pide la adenda de la M-32). El TESTER no mira imágenes y no lo infiere de los scores.
+**`P2_GAL` no tiene lentes:** lo confirmó el humano (M-32 adenda 3, `87a41b2`). Ver la sección de lentes más abajo.
 
 ### Genuinos (cada foto contra su propia foto de galería; PC)
 
@@ -483,6 +483,7 @@ En la búsqueda 1:N con el motor real y la galería completa, las 58 dan `candid
 - **SFHQ de fuera contra la galería:** contra P1, 1 de 70 en la banda (máximo 0,3107); contra P2, 0 de 70 (máximo 0,1913).
 - **A contra B:** máximo 0,1421 en 58 comparaciones; galería contra galería, 0,0952.
 - **P2 con lentes:** k/6 en todas las filas. Contra su galería, mínimo 0,6959 y máximo 0,7553 (n < 30, sin cota). Sin lentes, de 0,7527 a 0,8107.
+- **`P2_GAL` no tiene lentes:** lo confirmó el humano (M-32 adenda 3, `87a41b2`; M-33 punto 3). Así que las 6 fotos con lentes del día 2 se comparan contra una galería sin lentes. Las 14 sin lentes coinciden con la galería en eso.
 
 ## Registro de borrado (para el acta)
 

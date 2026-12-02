@@ -9,6 +9,8 @@ M-15). Nunca consentidas\\ (P1 y P2). Cada una pasa por el recorte de la app (pr
 2. --motor: cada recorte que queda va a POST http://motor:8002/comparar (red interna, desde el contenedor api; no
    pasa por la API, no deja consulta ni bitácora). Se descarta todo candidato y todo score_max >= --tope-motor.
    La banda del motor queda como RESULTADO ESPERADO (regla 7 bajo carga).
+   Antes, POST http://motor:8002/calidad (la API lo llama antes de comparar, CONTRATO-HU-05 §2): un recorte con
+   "aceptada": false se descarta (corrida medida del 2-dic: carga_026 daba "exposicion" y la API, captura_rechazada).
 
 Escribe los recortes y manifiesto.csv en --salida (fuera del repositorio). Imprime solo nombres y números.
 """
@@ -27,7 +29,20 @@ AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 sys.path.insert(0, str(AQUI.parent / "datos"))
 import comun  # noqa: E402
-from impostores_sfhq import Cadena, en_lienzo, motor, recorte_app  # noqa: E402
+import json  # noqa: E402
+import subprocess  # noqa: E402
+
+from impostores_sfhq import CONTENEDOR_API, Cadena, en_lienzo, motor, recorte_app  # noqa: E402
+
+CALIDAD = ("import sys,httpx;r=httpx.post('http://motor:8002/calidad',content=sys.stdin.buffer.read(),"
+           "headers={'Content-Type':'image/jpeg'},timeout=30);print(r.status_code);print(r.text)")
+
+
+def calidad(datos: bytes) -> tuple[int, dict]:
+    out = subprocess.run(["docker", "exec", "-i", CONTENEDOR_API, "python", "-c", CALIDAD],
+                         input=datos, capture_output=True, check=True).stdout.decode()
+    st_, cuerpo = out.split("\n", 1)
+    return int(st_), json.loads(cuerpo)
 
 
 def main() -> int:
@@ -50,7 +65,7 @@ def main() -> int:
 
     fuentes = [comun.PRUEBAS_ROSTROS / "dispositivo" / n for n in ("r2_no_concluyente.jpg", "r2_sin_coincidencia.jpg")]
     fuentes += sorted((comun.PRUEBAS_ROSTROS / "sanidad" / "sfhq").glob("*.jpg"))
-    filas, desc = [], {"sin recorte": 0, "local": 0, "motor candidato": 0, "motor tope": 0, "motor error": 0}
+    filas, desc = [], {"sin recorte": 0, "local": 0, "motor candidato": 0, "motor tope": 0, "motor error": 0, "calidad": 0}
     for f in fuentes:
         comun.fuera_del_repo(f)
         img = Image.open(f).convert("RGB")
@@ -68,6 +83,11 @@ def main() -> int:
             continue
         banda, smax = "", ""
         if a.motor:
+            st_c, c = calidad(datos)
+            if st_c != 200 or not c.get("aceptada"):
+                desc["calidad"] += 1
+                print(f"  {f.name}: /calidad {st_c} {c.get('rechazo', c.get('codigo', ''))}; se descarta")
+                continue
             m = motor(datos)
             if m["_status"] != 200:
                 desc["motor error"] += 1

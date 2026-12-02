@@ -2,7 +2,7 @@
 
 Encargo: `docs/contratos/ENCARGO-HU-05.md`, M-31 B2 (`8d2a96c`). Rama `hu-05`. Código en `pruebas/carga/`.
 
-**Estado (1-dic):** el script está escrito y las caras preparadas. **La corrida medida no se hizo.** Va el miércoles 3-dic, **después** de entregar la sanidad, con el aviso del LEAD de que el motor está libre. La corrida de humo también espera el OK del LEAD.
+**Estado:** la corrida medida se hizo el **2026-12-02 de 04:08:25 a 04:14:27 UTC**, después de la sanidad y con el aviso del LEAD (M-32 adenda 2, `307a24d`). Los resultados están al final.
 
 ## Supuestos (PA #4: no hay umbrales aprobados)
 
@@ -85,6 +85,55 @@ Solo ensayo: sus números no van como resultado de B2. Se corrió `--humo` (2 ag
 
 Los CSV, el HTML y el resumen JSON están en `PRUEBAS_ROSTROS_DIR\carga\humo-2026-12-01\`, fuera del repositorio.
 
-## Resultados
+## Resultados de la corrida medida (M-32 adenda 2; 2026-12-02 de 04:08:25 a 04:14:27 UTC)
 
-Pendientes. La corrida medida es el miércoles 3-dic.
+Se usó el perfil declarado arriba: rampa de 1 a 10 agentes en 5 minutos, 1 minuto de meseta y entre 1 y 3 s de espera. **La corrida terminó por tiempo y el freno no se activó.** Los CSV, el HTML y el resumen JSON están en `PRUEBAS_ROSTROS_DIR\carga\medida-2026-12-02\`, fuera del repositorio.
+
+**Entorno:** el compose local de `-hu05` en la PC de pruebas (Docker Desktop en Windows 11). Locust corre en la misma PC, contra `https://localhost:8443`. **No mide** la red móvil, el VPS ni el teléfono. Los tiempos son del servidor visto desde la misma máquina.
+
+### Tiempos por operación (Locust; ms)
+
+| Operación | Pedidos | Errores | p50 | p95 | p99 | Máx | Rendimiento (pedidos/s) | **SUPUESTO (PA #4)** p95 objetivo | ¿Cumple el supuesto? |
+|---|---|---|---|---|---|---|---|---|---|
+| Consulta de placa | 546 | 0 | 35 | 71 | 76 | 87 | 1,52 | ≤ 2 000 | Sí |
+| Consulta de rostro | 357 | 0 | 93 | 140 | 160 | 188 | 0,99 | ≤ 5 000 | Sí |
+| Login | 190 | 0 | 160 | 190 | 230 | 260 | 0,53 | (sin objetivo) | — |
+| **Total** | **1 093** | **0** | 72 | 180 | 190 | 260 | **3,04** | | |
+
+### Errores por código HTTP
+
+**Todos los pedidos dieron 200** (login, placa y rostro). No hubo 4xx, 5xx, tiempos agotados ni errores de conexión. El resumen del script cuenta login 191, placa 547 y rostro 358: un pedido más por operación que Locust, porque contó las respuestas que llegaron mientras se apagaba la carga.
+
+### Regla 7 bajo carga
+
+- **0 violaciones:** ninguna respuesta de error trajo `resultado`, y ningún resultado negativo apareció donde no se esperaba.
+- **0 candidatos**, 0 logins fallidos, y ningún 401 ni 423.
+- **Placas** (cada una igual a la que dio en calma): `con_requisitoria` 167, `sin_requisitoria` 194 y `placa_no_registrada` 186.
+- **Rostros:** `no_concluyente` 191, `sin_coincidencia` 158 y `captura_rechazada` 9.
+- **9 discrepancias, todas con la misma cara: `carga_026`** (SFHQ_pt1_00079860), que dio `captura_rechazada` donde se esperaba `sin_coincidencia`. **No vienen de la carga:**
+  - el `POST /calidad` del motor la rechaza siempre por `exposicion` (comprobado después de la corrida, sin la API);
+  - la API llama a `/calidad` antes de comparar (CONTRATO-HU-05 §2), así que `captura_rechazada` es la respuesta correcta;
+  - la preparación de las caras solo había consultado `/comparar`. El rechazo no es un resultado negativo y la regla 7 se cumple.
+  - **Corrección:** `preparar_rostros_carga.py` ahora consulta `/calidad` y descarta las caras que no pasan. Las otras 29 caras pasan `/calidad`. La corrida no se repitió.
+
+### Estado del compose (`estado_carga.py`, 04:08:23 antes y 04:14:26 después)
+
+- `motor/salud`, antes y después: 20 personas, `g-99503df178596f0b`, `opencv-5.1.0.95+yunet-2026may+sface-2021dec` y `demo-nocal-2026-11-26`, **iguales a la línea base**. Estado `listo`.
+- `/v1/salud`: 200.
+- **Revisiones pendientes: 0 antes y 0 después.**
+- **Ningún contenedor se recreó:** los instantes de creación no cambiaron.
+- No se tocó `infra/.env`, la galería ni la configuración. **El compose quedó limpio.**
+
+### Filas que dejó la corrida medida (para excluirlas en H10 del 5-dic)
+
+**Ventana: 2026-12-02 de 04:08:23 a 04:14:28 UTC** (1-dic, de 23:08:23 a 23:14:28, hora de Lima). Los agentes de la carga son `agente1` y `agente2`; además entran 2 logins de `revisor1` de `estado_carga.py`, en los bordes de la ventana.
+
+| Qué dejó en la base | Cantidad |
+|---|---|
+| `LOGIN_OK` de `agente1`/`agente2` | 192 (1 en calma y 191 en la carga) |
+| Consultas de placa | 550 (3 en calma y 547 en la carga) |
+| Consultas de rostro | 358, entre ellas 9 `captura_rechazada` (bitácora `CAPTURA_RECHAZADA`) |
+| **Total de consultas** | **908** |
+| `LOGIN_OK` de `revisor1` (solo leyó la cola) | 2 |
+
+**Lectura (dato, no un veredicto):** con 10 agentes simultáneos en la PC, los p95 quedan muy por debajo de los supuestos (placa 0,07 s contra 2 s; rostro 0,14 s contra 5 s). Esto **no** dice nada del VPS, de la red ni de más agentes. PA #4 sigue abierta.
