@@ -433,3 +433,34 @@ Las secciones Piloto, Mini piloto, Día 1 (controles y fotos) y M-26 llevan una 
 
 **Para el ARCH (lo decide él):** la resolución de la app y el recorte se midieron en el S23. Todo lo del S26 Ultra queda **NO VERIFICADO** del lado de la app.
 
+
+## M-30 · Galería de 20 con P1_GAL y P2_GAL (2026-12-01)
+
+**Insumo:** `P1_GAL.jpg` y `P2_GAL.jpg` (cámara nativa del Galaxy S26 Ultra, 1-dic 21:39 y 21:40; `Model` del EXIF leído: Galaxy S26 Ultra, 4000 x 2252). Se copiaron a `consentidas\galeria-entrada\` y se procesaron con `procesar_fotos_consentidas.py --piloto` (el recorte de la app, `3b0a987` / `49c26b0`) a `consentidas\galeria-procesadas\`. Los originales se conservan en `consentidas\` hasta el cierre del bloque y se borran con registro.
+
+| Archivo | Foto derecha | Caja YuNet (rostro en el ancho) | Recorte | JPEG | Nitidez (var. Laplaciano) | Rostros | EXIF / metadatos | Marca |
+|---|---|---|---|---|---|---|---|---|
+| P1_GAL.jpg | 721 x 1280 | 178 x 246 (24,7 %) | (195, 305, 546, 723) → 351 x 418 | calidad 90, 26.357 B | 307 | 1 | ninguno | acercarse (24,7 % < 25 %) |
+| P2_GAL.jpg | 721 x 1280 | 181 x 253 (25 %) | (177, 191, 535, 621) → 358 x 430 | calidad 90, 27.143 B | 379 | 1 | ninguno | CONTROL OK |
+
+- Las dos quedan en 721 x 1280 y no en 720 x 1280, porque el original de 4000 x 2252 no es 16:9 exacto. Es solo un aviso.
+- P1_GAL **cumple**: el mínimo de la app es el 20 % del ancho (`ROSTRO_ANCHO_MIN`) y la marca "acercarse" no la descarta (M-24). Se le avisó al LEAD.
+
+**Chequeo de identidad (solo scores; cadena local YuNet → alignCrop → SFace → coseno, con los SHA-256 del motor).** Umbrales de demo NO CALIBRADOS (0,28 / 0,363). No se reasignó nada.
+
+| Galería | Contra | n | mín | mediana | máx | ≥ 0,363 | en banda |
+|---|---|---|---|---|---|---|---|
+| P1_GAL | día 1 de P1 (válidas) | 12 | 0,6432 | 0,7247 | 0,8291 | 12 | 0 |
+| P1_GAL | día 1 de P2 (válidas) | 10 | 0,0559 | 0,0964 | 0,1369 | 0 | 0 |
+| P2_GAL | día 1 de P2 (válidas) | 10 | 0,5803 | 0,7207 | 0,7515 | 10 | 0 |
+| P2_GAL | día 1 de P1 (válidas) | 12 | −0,0017 | 0,0633 | 0,0864 | 0 | 0 |
+| P1_GAL | P2_GAL | 1 | | 0,0952 | | 0 | 0 |
+
+**Salud del motor** (`GET http://motor:8002/salud` desde el contenedor api):
+
+| Momento | personas | version_galeria | version_modelo | version_umbral |
+|---|---|---|---|---|
+| Antes (línea base, 1-dic) | 18 | g-4b11b1f52ea7e2b7 | opencv-5.1.0.95+yunet-2026may+sface-2021dec | demo-nocal-2026-11-26 |
+| Después (motor recreado por el DEV, 1-dic) | 20 | g-99503df178596f0b | opencv-5.1.0.95+yunet-2026may+sface-2021dec | demo-nocal-2026-11-26 |
+
+`version_modelo` y `version_umbral` iguales a la línea base; solo cambia `version_galeria`. Copia en `SIM_FOTOS_ORIGEN` (20 archivos): `SIM-P-0019__1.jpg` = recorte de P1_GAL y `SIM-P-0020__1.jpg` = recorte de P2_GAL, con el mismo SHA-256 que el recorte en `galeria-procesadas\`. Ojo: las mediciones de M-14, M-15 y M-26 se hicieron con la galería de 18 (`g-4b11b1f52ea7e2b7`). Ninguna imagen va al repositorio.
