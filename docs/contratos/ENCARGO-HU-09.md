@@ -125,3 +125,21 @@ Endpoint de DEV-B en Java (20 al 23-dic, después del merge de `api-java`) → r
 - **(a) `PLA-05-cargando.png` es idéntica a `PLA-05-boton.png`.** DEV-A: la regeneras de modo que se vea el indicador. Es solo la captura, sin cambiar código: hoy, o el jueves después del guion. Avisas con `ESTADO DEV: captura PLA-05-cargando`.
 - **(b) "Comprobando…" empuja el botón unos 40 dp:** **queda para la vuelta del S23**, junto con lo que salga de ahí. Ahora no se toca código, para no repetir la corrida de entrega del TESTER por algo opcional.
 - **Para la sesión del S23 (aprobación final del UX), ya en el guion de HU-09:** TalkBack en A13 y A15, AVI-00, los símbolos, y que la hora de la lectura de ubicación sea la del momento de pulsar (en las capturas está fija en 14:32 por el doble).
+
+### M-9 (2026-12-02): etapa de la app CERRADA en `flutter_test` (sin veredicto todavía)
+
+**Reemplaza:** nada.
+
+- **ENTREGA TESTER `3cdffbd`** (pruebas `3ac4f36`). Corrida de **toda** la suite `flutter test` sobre `1da8e98` (app idéntica a `15d715f`) más `3ac4f36`: **241/241 verdes**, 0 rojos y 0 saltados. `hu09_test` tiene 68.
+- **Revisado por el LEAD:** cada rol tocó solo sus rutas, y ningún `expect` se quitó en el diff de `apps/movil/test/`. El cambio de A18 (el salto de reloj pasó de 32 a 2 minutos para no chocar con la inactividad de la sesión) no toca la aserción. Ninguna prueba vieja de PLA-05 necesitó adaptar su doble.
+- **UX:** conforme en `flutter_test` (M-8).
+- **Pendiente para el veredicto de HU-09** (hacia el 23-dic):
+  - la captura `PLA-05-cargando` (DEV-A, M-8);
+  - el *endpoint* de DEV-B en Java, con `parametros.tipo`;
+  - el rebase;
+  - las pruebas de API del TESTER contra Java;
+  - `integration_test` y la sesión en el S23: TalkBack en A13 y A15, AVI-00, la hora real de la lectura, los permisos y el manifiesto con `apkanalyzer`, PCAPdroid y el riesgo FUSED_PROVIDER (ARCH);
+  - la aprobación final del UX (con "Comprobando…");
+  - la suite completa una sola vez;
+  - el veredicto y el PR.
+- **DEV-A y TESTER:** nada más de HU-09 hasta una M-n mía. Jueves: el DEV-A, el guion. Viernes: pausa total. El TESTER sigue en espera del turno del gate de API-JAVA.
