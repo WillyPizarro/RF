@@ -2,7 +2,7 @@
 
 ## Estado
 
-**Propuesto (2026-12-02).** Lo propone el ARCH a pedido del PM (PRD PA #37, `ea52661`). Lo acepta o lo cambia el humano.
+**Aceptado (2026-12-02)** por el humano, vía PM (PRD PA #37, `7fa61e1`), con las decisiones D1 a D4 de la sección final. El ARCH lo propuso el mismo día a pedido del PM (PRD PA #37, `ea52661`).
 
 - **Reemplaza al [ADR-0019](0019-servicios-python-motor-aislado.md) en lo que toca a la API** (punto 1 de su Decisión: "la API … sigue en Python"). Del ADR-0019 **siguen vigentes** el motor como servicio interno aislado y reemplazable (punto 2), el reemplazo del motor (punto 3) y la **regla de recalibración (punto 5)**. También siguen vigentes los simuladores en Python.
 - **Reemplaza al [ADR-0012](0012-acceso-datos-migraciones.md)** (SQLAlchemy 2 async y Alembic), porque es la capa de datos de la API. Sus reglas de fondo siguen: el SQL explícito, el rol `api_app` con permisos mínimos, la bitácora blindada con trigger y `REVOKE`, y no tocar el esquema `auth` de Supabase.
@@ -50,7 +50,7 @@
 ## Decisión
 
 1. **La API se reescribe en Java 21 con Spring Boot, dentro del MVP.** Hace lo mismo que hoy, con el mismo contrato:
-   - **Línea propuesta: Spring Boot 4.1.x**, que hoy es la 4.1.3, con Java 21 LTS (Temurin 21). Es la más madura de las vigentes y tiene soporte OSS hasta julio de 2027. La 4.2 tiene soporte más largo (diciembre de 2027), pero recién salió su primera versión. La 4.0 y la 3.5 se descartan por soporte (DECISIÓN ABIERTA D1).
+   - **Spring Boot 4.1.x** (decisión D1 del humano), que hoy es la 4.1.3, con Java 21 LTS (Temurin 21). Es la más madura de las vigentes y tiene soporte OSS hasta julio de 2027. La 4.2 tiene soporte más largo (diciembre de 2027), pero recién salió su primera versión. La 4.0 y la 3.5 se descartan por soporte.
    - El DEV fija las versiones exactas en el `pom.xml` (sin rangos), igual que en Python.
    - Tomcat embebido, Spring MVC (servlet), Spring Security, JDBC (`JdbcTemplate` o `JdbcClient` con el SQL explícito de hoy, sin JPA) y el driver de PostgreSQL que gestiona el BOM.
    - Se descartan JPA/Hibernate y WebFlux: agregan una capa que no hace falta para el mismo SQL.
@@ -67,7 +67,7 @@
    - **Sin sesión HTTP** (`STATELESS`), sin CSRF (no hay cookies), sin formulario de login, y con `spring.main.banner-mode=off`.
    - **Requisito:** `JWT_SECRETO` debe tener al menos 32 bytes, porque Nimbus rechaza llaves HS256 de menos de 256 bits. El DEV comprueba la longitud en el `.env` local y en el del VPS **sin imprimir el valor**. Si es más corta, se rota antes del corte, y eso cierra las sesiones abiertas.
    - **Keycloak** (ADR-0020) sigue solo documentado. Con Spring Security, cambiar a Keycloak es configurar el *resource server* con el JWK Set de Keycloak en vez de la llave simétrica. Eso entra en el documento del ADR-0020; no se construye.
-4. **Migraciones con Flyway (propuesto; DECISIÓN ABIERTA D2):**
+4. **Migraciones con Flyway (decisión D2 del humano):**
    - Las 4 revisiones de Alembic se traducen **1 a 1** a `V1__…sql` hasta `V4__…sql`, con el mismo SQL: tablas, roles, `GRANT`/`REVOKE`, el trigger de la bitácora y `captura_pendiente`. Se usa el módulo `flyway-database-postgresql` con la versión del BOM.
    - Corre **como el rol dueño** (`MIGRACION_DATABASE_URL`), nunca como `api_app`.
    - **Local:** al arrancar, como hoy `app.migrar`, y después fija la clave de `api_app` como parámetro, sin que aparezca en ninguna sentencia ni log.
@@ -95,7 +95,10 @@
    - La API en Python sigue siendo la de referencia hasta que el LEAD dé el veredicto de la versión en Java contra la misma suite.
    - En el corte cambia **solo el servicio `api`** del compose. El nombre, el puerto 8000, la red y las variables siguen iguales.
    - La versión en Python queda en el historial (y en una etiqueta), no en `main` en paralelo.
-   - Dónde vive el código Java mientras dura la reescritura (`services/api/` o una carpeta temporal) es la DECISIÓN ABIERTA D4, porque toca la tabla de propiedad de rutas de `AGENTS.md`.
+   - **Dónde vive el código Java (decisión D4 del humano):** mientras dura la reescritura, en `services/api-java/`, que es del DEV. El LEAD agrega esa ruta en `AGENTS.md`.
+   - Las pruebas del TESTER siguen en `services/api/tests/` y se corren contra el servicio `api`, sea cual sea su `build:`.
+   - Hasta el corte, el compose base sigue construyendo `api` desde `services/api/` (Python). Para correr la suite contra Java se usa un *override* que apunta `build:` a `services/api-java/`.
+   - **En el corte**, el código Java reemplaza al de Python en `services/api/`: así la ruta final coincide con la propiedad de rutas vigente. La carpeta temporal se quita y la versión en Python queda en el historial y en una etiqueta. Si el LEAD prefiere conservar `services/api-java/` como ruta final, lo fija en el contrato de la reescritura.
 9. **El motor y los simuladores no cambian:**
    - No cambian el lenguaje (Python), los contratos (`contratos/motor/`, `contratos/fuentes/`), los modelos ni los umbrales (0,363/0,28 no calibrados, opción A del 2026-12-01).
    - **Como no cambian el motor, el modelo, el preprocesamiento (si se cumple el punto 5), la cámara ni las fotos de referencia, los umbrales no se recalibran** (ADR-0019, punto 5).
@@ -105,7 +108,7 @@
 
 - **A1. Spring Boot 4.2.0 (la más nueva).** Da cinco meses más de soporte OSS (hasta 2027-12-31). Se propone 4.1.x porque la 4.2 recién salió y es su primera versión; en un plazo de 4 semanas pesa más la estabilidad. Si el humano prefiere el soporte más largo, se cambia sin costo de diseño (D1).
 - **A2. Spring Boot 4.0.x o 3.5.x.** Se descartan: el soporte OSS de la 4.0 termina el 2026-12-31 y el de la 3.5 ya terminó (2026-06-30).
-- **B. Mantener Alembic** en una imagen de Python aparte, solo para migrar con `herramientas`. Cuesta unos 0,5 a 1 día menos de DEV. Se propone Flyway porque el MININTER pidió Java "sin excepción" y el esquema es parte de lo que recibe. Con Alembic, su equipo tendría que operar Python también para migrar la base de la API. Lo decide el humano (D2).
+- **B. Mantener Alembic** en una imagen de Python aparte, solo para migrar con `herramientas`. Cuesta unos 0,5 a 1 día menos de DEV. Se descartó: el MININTER pidió Java "sin excepción" y el esquema es parte de lo que recibe. Con Alembic, su equipo tendría que operar Python también para migrar la base de la API. El humano eligió Flyway (D2).
 - **C. springdoc para generar el OpenAPI.** Mantiene el contrato pegado al código, pero el documento generado no sería idéntico al publicado, y la app y `test_contrato_openapi.py` dependen de ese archivo. Se descarta en la API en marcha. El DEV puede usarlo solo como chequeo en el *build* (comparar lo generado con lo publicado).
 - **D. JPA/Hibernate.** Es lo habitual en Spring, pero cambia el SQL explícito que el ADR-0012 exige para los permisos y la bitácora, y agrega días. Se descarta.
 - **E. Validar en Spring Security los JWT de Supabase** que la app obtenga directamente. Cambia el contrato y el flujo del ADR-0003: el bloqueo, la inactividad y la bitácora de la sesión dejarían de estar en la API. Se descarta; no es lo que pidió el MININTER.
@@ -115,20 +118,25 @@
 ## Consecuencias
 
 - **Costo:** unos 14 días de DEV (de 12 a 17), entre 3,5 y 5 del TESTER y unos 3 del LEAD (evaluación §1). Es más de lo que estimó el ADR-0019 (8 a 10), porque hoy la API tiene HU-05 y HU-06 y es más grande.
-- **Cronograma:** con un solo DEV, la estimación central llega al 30-dic sin margen y la pesimista no llega. El humano decide entre las opciones de recorte (evaluación §4).
+- **Cronograma:** con un solo DEV, la estimación central llegaba al 30-dic sin margen y la pesimista no llegaba. **El humano eligió R3 y R4 (D3):** un segundo DEV solo para Java, y el plazo máximo del 2027-01-02 solo como reserva. **El plan apunta al 30-dic.** HU-09 sigue en el MVP (evaluación §4.4).
 - **Ganancia:** la parte del stack que el MININTER opera y revisa (la API, su seguridad y su acceso a datos) queda en su estándar. Spring Security acerca la integración con Keycloak (ADR-0020).
 - **Costo de operación:** el sistema queda con **dos runtimes**, la JVM en la API y Python en el motor y los simuladores. La JVM usa más memoria. Se limita con `-XX:MaxRAMPercentage` o `-Xmx` (unos 512 MB) y alcanza en el VPS de 4 vCPU y 8 GB. En el mínimo de 2 vCPU y 4 GB (PA #42), con el motor, queda justo (NO VERIFICADO).
 - **Costo:** el arranque de la JVM es más lento. El *healthcheck* necesita un `start_period` mayor y una herramienta que no sea `python`.
 - **Riesgo de equivalencia:** la validación de Jackson y Bean Validation no es la de Pydantic (`strict`, `pattern=r"\S"`, coerciones, claves duplicadas, números como texto, campos de más). Donde la suite no cubre un caso borde, la API en Java puede responder distinto sin que nadie lo vea. Se mitiga con una tabla de reglas de validación en el contrato de la reescritura (LEAD) y con pruebas nuevas del TESTER para esos casos.
 - **Riesgo:** la suite actual tiene partes que dependen de Python dentro del contenedor `api` (evaluación §2). Hay que adaptarlas **antes** de la reescritura y demostrar con la API en Python que siguen en verde. Si no, un rojo no dice si falló la API o el arnés.
 - **Desempeño:** la carga B2 (TESTER `934124b`) se midió con Python y se vuelve a medir con Java antes del informe B4.
-- **Abierto:** que el MININTER acepte por escrito que el motor y los simuladores sigan en Python. Su "sin excepción" se refería a la API (PA #37; PA #42 e).
+- **Cerrado (adenda del PM, 2026-12-02):** no se pide la aceptación escrita del MININTER de que el motor y los simuladores sigan en Python.
 
-## Decisiones abiertas (para el humano, vía PM)
+## Decisiones del humano (2026-12-02, vía PM; PRD PA #37 `7fa61e1`)
 
-| # | Pregunta | Propuesta del ARCH |
+| # | Pregunta | Decisión |
 |---|---|---|
-| D1 | Línea de Spring Boot | 4.1.x (hoy 4.1.3); la 4.2.0 es la alternativa |
-| D2 | Migraciones | Flyway con V1 a V4 traducidas 1 a 1; mantener Alembic aparte es la alternativa |
-| D3 | Opción de cronograma o recorte | Ver la evaluación §4. El ARCH no elige |
-| D4 | Dónde vive el código Java durante la reescritura (`services/api/` o `services/api-java/` temporal) | Lo decide el humano o el LEAD, porque cambia la propiedad de rutas de `AGENTS.md` |
+| D1 | Línea de Spring Boot | **4.1.x** (hoy 4.1.3) |
+| D2 | Migraciones | **Flyway**, con V1 a V4 traducidas 1 a 1 desde Alembic |
+| D3 | Opción de cronograma o recorte | **R3 y R4:** un segundo DEV solo para Java; el plazo máximo del 2027-01-02 queda **solo como reserva** y el plan apunta al 30-dic. HU-09 sigue en el MVP |
+| D4 | Dónde vive el código Java durante la reescritura | **`services/api-java/`**. El LEAD cambia `AGENTS.md`. En el corte reemplaza a `services/api/` (punto 8) |
+
+**Adenda del PM (2026-12-02), que cierra las dos preguntas abiertas:**
+
+- **La demo se hace con la API en Java.** Por eso el corte va antes de la demo.
+- **No se pide la aceptación escrita** del MININTER de que el motor y los simuladores sigan en Python.

@@ -1,7 +1,7 @@
 # Evaluación: API en Java 21 con Spring Boot. Reestimación, equivalencia, cronograma e impacto en el despliegue (PA #37)
 
 **Rol / fecha:** ARCH, 2026-12-02. Encargo del PM del 2026-12-02. Es solo documental: no cambia el PRD, los contratos ni el código.
-**ADR:** [ADR-0021](../adrs/0021-api-java-spring-boot.md) (Propuesto), que reemplaza al ADR-0019 en lo que toca a la API y al ADR-0012.
+**ADR:** [ADR-0021](../adrs/0021-api-java-spring-boot.md) (**aceptado el 2026-12-02** con las decisiones D1 a D4, §6), que reemplaza al ADR-0019 en lo que toca a la API y al ADR-0012.
 **Estimados:** son días de trabajo de un agente, contados como días corridos, igual que en la [evaluación del stack del 24-nov](PA-37-39-stack-mininter.md). Son del ARCH y **los valida el LEAD**.
 **Fuentes:** rama `hu-05` en `ea52661`, medida con `wc -l` el 2026-12-02. Las líneas de código citadas son de `services/api/`.
 
@@ -13,7 +13,7 @@
 | Reestimación | **DEV: 14 días (de 12 a 17). TESTER: de 3,5 a 5. LEAD: unos 3.** Aparte, HU-09: DEV 2,5, TESTER 1,5 a 2, LEAD 1,5 |
 | ¿Las pruebas sirven sin cambios? | **No todas.** Las aserciones sí, pero el arnés ejecuta `python` dentro del contenedor `api` en 5 lugares, y 3 pruebas llaman a comandos de Python. Ver §2 |
 | Supuesto del PM (cerrar HU-05 y HU-06 en Python y después reescribir) | **Se confirma**, con un ajuste: el arnés de pruebas se adapta antes, y se verifica con la API en Python, para que la equivalencia se mida bien (§3) |
-| ¿Entra al 30-dic? | **Con un DEV, la estimación central llega justo, sin margen, y sin contar el trabajo del VPS. La pesimista no llega.** Opciones de recorte con días en §4; decide el humano |
+| ¿Entra al 30-dic? | **Con un DEV, la estimación central llega justo, sin margen, y sin contar el trabajo del VPS. La pesimista no llega.** Opciones de recorte con días en §4. **El humano eligió R3 y R4** (segundo DEV solo para Java; el 2-ene queda solo como reserva y el plan apunta al 30-dic; HU-09 sigue): plan en §4.4 |
 | Despliegue y B4 | Cambian la imagen y el *healthcheck* de `api`, los comandos de `herramientas`, `desplegar.ps1`, el manual, la carga B2 y varias filas del B4 (§5) |
 
 ## 1. Reestimación
@@ -146,9 +146,9 @@ Va como pruebas nuevas (§1.2) o como reglas en el contrato de la reescritura:
 
 - En la estimación central entra **sin un solo día de margen**. Y deja fuera el trabajo del VPS (fase B de DESPLIEGUE-01, de 1 a 1,5 días del DEV), que aparece cuando el humano contrate el VPS y compite con la reescritura.
 - **Con la estimación pesimista (17 días), Java termina el 24-dic y HU-09 el 27-dic. No entra.**
-- La demo al MININTER, si es antes del 22-dic, se hace con la API en Python. Funcionalmente es igual, pero el MININTER pidió Java "sin excepción". **Pregunta para el humano:** ¿acepta mostrar la demo con Python si llega antes que Java?
+- La demo al MININTER, si es antes del 22-dic, se haría con la API en Python. Funcionalmente es igual, pero el MININTER pidió Java "sin excepción". **Cerrado por la adenda del PM (2026-12-02): la demo se hace con la API en Java.**
 
-### 4.3 Opciones (el ARCH no elige; decide el humano, D3)
+### 4.3 Opciones (el ARCH no eligió; **decisión del humano D3, 2026-12-02: R3 y R4**)
 
 | # | Opción | Qué libera o agrega | Consecuencia |
 |---|---|---|---|
@@ -159,6 +159,40 @@ Va como pruebas nuevas (§1.2) o como reglas en el contrato de la reescritura:
 | R5 | **Pasar la evaluación biométrica K3 a después de la entrega**, documentada como pendiente | Unos 0,5 a 1 día de TESTER y DEV al final | Depende igual del VPS. La demo queda sin la verificación K3 en el S26 (decisión M-29) |
 
 Las opciones se pueden combinar. Por ejemplo, R3 con R4 deja margen aunque la estimación sea la pesimista.
+
+**Decisión del humano (2026-12-02, PRD PA #37 `7fa61e1`):** R3 y R4. HU-09 sigue en el MVP. No se eligieron R1, R2 ni R5. **Adenda del PM (2026-12-02):** R4 es solo reserva; el plan apunta al 30-dic.
+
+### 4.4 Plan con R3 y R4 (decisión del humano)
+
+Supuestos:
+
+- **DEV-B** (segundo DEV, solo Java, en `services/api-java/`) empieza cuando el humano apruebe el contrato de la reescritura.
+- **DEV-A** sigue con el bloque, los arreglos de HU-05 y HU-06 en Python, la app de HU-09 y el VPS.
+- Mismos días por bloque que en §1.1. Son estimados del ARCH y los valida el LEAD.
+
+| Fechas | DEV-A | DEV-B (Java) | TESTER | LEAD |
+|---|---|---|---|---|
+| 3-dic | — | — | — | Contrato de la reescritura y encargo de DEV-B; cambio de `AGENTS.md` (`services/api-java/`) |
+| 4 y 5-dic | Preparación y **sesión del bloque (Python)** | Base y migraciones (Flyway V1 a V4) | Guion y sesión del bloque | Sesión del bloque |
+| 6 y 7-dic | Arreglos del bloque en Python, si hay | Sesión y acceso (HU-01, HU-02) | Informe del bloque; suite en Python | **Veredicto de HU-05 y HU-06** y PR |
+| 8 al 11-dic | HU-09 en la app (Flutter) | Placa y bitácora (HU-03, HU-07) | **Arnés adaptado, corrido contra Python** | Contrato de HU-09 (el *endpoint* va en Java) |
+| 12 al 16-dic | VPS, fase B de DESPLIEGUE-01, cuando exista (en Python) | Rostro y revisión (HU-05, HU-06), portados desde la versión con veredicto | Pruebas nuevas de Java y de HU-09; corridas con Java | Arbitra los rojos |
+| 17 y 18-dic | Apoyo y arreglos | *Endpoint* de HU-09 (0,5) y cierre: suite en verde (2) | Corrida completa; carga B2 con Java | — |
+| **19 y 20-dic** | — | — | — | **Veredicto de la API en Java**; luego el de HU-09 |
+| 21 al 28-dic | Corte: `api` en Java en el VPS (solo se vuelven a desplegar `api` y `herramientas`). **La demo va con la API en Java, después del corte.** K3, evaluación biométrica y aceptación (cuando exista el VPS) | Arreglos | Pruebas de aceptación | Cierre |
+| 29 y 30-dic | Documentos de entrega, Keycloak documentado, borrado y acta. **Entrega el 30-dic**; del 31-dic al 2-ene solo como reserva (R4) | | | |
+
+**Margen:**
+
+- Con la estimación central, Java termina hacia el 18-dic y quedan unos 3 días antes de la fase de despliegue y aceptación. La entrega es el 30-dic; R4 (hasta el 2027-01-02) queda como reserva y no se usa en el plan.
+- Con la pesimista (+3 días en DEV-B), Java termina hacia el 21-dic. El margen antes del 30-dic se consume, y R4 es la reserva para no recortar alcance.
+
+**Riesgos propios de R3:**
+
+- **Dos DEV en paralelo:** no se pisan, porque DEV-B trabaja solo en `services/api-java/` y DEV-A en `services/api/`, `apps/movil/` e `infra/`.
+- **Cambios en el compose:** los toca solo DEV-A. DEV-B usa un *override* fuera del compose base hasta el corte.
+- **Arreglos del bloque:** cada arreglo en Python que llegue después del 7-dic, DEV-B lo porta a Java. El LEAD los lista en el veredicto.
+- **Costo del LEAD:** +1 día por los dos encargos y la coordinación (§4.3).
 
 **Se descartan** por chocar con "sin excepción" o con la decisión del humano:
 
@@ -185,7 +219,7 @@ Las opciones se pueden combinar. Por ejemplo, R3 con R4 deja margen aunque la es
 ### 5.2 Compose (`infra/docker-compose.yml` y `docker-compose.vps.yml`; DEV)
 
 - **`api`:**
-  - `build:` apunta al código Java, según D4.
+  - Durante la reescritura, el código Java vive en `services/api-java/` (D4). El compose base sigue construyendo `api` desde `services/api/` (Python) hasta el corte. Para correr la suite contra Java se usa un *override* con `build: ../services/api-java`. En el corte, el código Java pasa a `services/api/` (ADR-0021, punto 8).
   - Se quita el montaje `../services/api/tests:/app/tests:ro`.
   - **Las variables de entorno no cambian de nombre ni de formato**, incluidas `DATABASE_URL` y `MIGRACION_DATABASE_URL`, que siguen como `postgresql://…`.
   - Se agregan `JAVA_TOOL_OPTIONS` y el `tmpfs`.
@@ -220,10 +254,27 @@ No se toca en esta rama, porque vive en otra. Se aplica cuando el humano acepte 
 | §4.6, desempeño | Va con la medida B2 hecha con Java (§1.2) |
 | §6, costos | Se quita la fila "API en Java (si no se acepta Python), 8 a 10 días de DEV". La reescritura pasa a ser un costo ya pagado en el MVP |
 | §7, riesgos | Se agregan dos *runtimes* en operación (JVM y Python) y el riesgo de equivalencia de la validación |
-| §9, decisiones del MININTER | Que acepte por escrito el motor y los simuladores en Python (PA #37; PA #42 e) |
+| §9, decisiones del MININTER | No se pide la aceptación escrita del motor y los simuladores en Python (adenda del PM, 2026-12-02) |
 
 ### 5.5 Otros documentos del ARCH que cambian cuando se acepte
 
 - **TECH-DESIGN:** el diagrama y la tabla de componentes ("API (FastAPI)"), la fila del ADR-0012 y la del 0019, y el riesgo del stack.
 - **ADR-0001 y ADR-0009:** dicen "FastAPI" en el diagrama y en la lista de servicios. Se precisan con una nota que remite al ADR-0021, no se reescriben.
 - **Diagramas de archify y SVG de `diagramas/osigp/`:** en esta rama, la etiqueta de la API se actualiza en los formatos FR-03 y FR-04 v0.4 (adenda del PM).
+
+## 6. Decisiones del humano (2026-12-02, vía PM; PRD PA #37 `7fa61e1`)
+
+| # | Pregunta | Decisión |
+|---|---|---|
+| D1 | Línea de Spring Boot | 4.1.x (hoy 4.1.3) |
+| D2 | Migraciones | Flyway (V1 a V4 traducidas 1 a 1) |
+| D3 | Opción de cronograma o recorte | R3 (segundo DEV solo para Java) y R4 como **reserva** (plazo máximo del 2027-01-02); el plan apunta al 30-dic. HU-09 sigue en el MVP |
+| D4 | Dónde vive el código Java durante la reescritura | `services/api-java/`; el LEAD cambia `AGENTS.md`. En el corte reemplaza a `services/api/` |
+
+**Adenda del PM (2026-12-02), que cierra las dos preguntas abiertas:**
+
+| Tema | Decisión |
+|---|---|
+| R4 | Solo reserva. El plan apunta a la entrega del 30-dic |
+| Demo | **Con la API en Java.** El corte va antes de la demo (§4.4) |
+| Aceptación escrita del MININTER del motor y los simuladores en Python | No se pide |

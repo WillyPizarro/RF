@@ -8,7 +8,7 @@
 
 Última regeneración: 2026-11-24, con el stack aceptado (ADR-0017 a 0019: Flutter, NGINX y el servicio `motor`).
 
-**2026-12-02 (OSIGP v0.4):** se regeneraron los siete SVG de `osigp/` con HU-05 y HU-06 construidas (rama `hu-05`), la migración a Flutter terminada, la migración 0004, el motor con la galería de 20 y los umbrales no calibrados, certbot en el despliegue y la red, y la API en Java 21 con Spring Boot (ADR-0021, propuesto) dibujada como por construir. Los PNG de FR-03 y FR-04 se renderizaron desde estos SVG con Chrome sin interfaz, a escala 2. Los diagramas interactivos de `archify` no se regeneraron: se regeneran cuando el humano acepte el ADR-0021.
+**2026-12-02 (OSIGP v0.4):** se regeneraron los siete SVG de `osigp/` con HU-05 y HU-06 construidas (rama `hu-05`), la migración a Flutter terminada, la migración 0004, el motor con la galería de 20 y los umbrales no calibrados, certbot en el despliegue y la red, y la API en Java 21 con Spring Boot (ADR-0021, aceptado el 2026-12-02; código en `services/api-java/` durante la reescritura) dibujada como por construir. Los PNG de FR-03 y FR-04 se renderizaron desde estos SVG con Chrome sin interfaz, a escala 2. Los diagramas interactivos de `archify` no se regeneraron: se regeneran en el corte a Java.
 
 **2026-11-25:** se regeneró `seq-verificacion-facial` con el evento `CAPTURA_VISTA` (CONTRATO-HU-06 v1.1). Pasó un `finalize` completo con los cuatro gates (`validate`, `deliver`, `check` y `browser-check`), esta vez desde la sesión del agente. Los recibos están en `evidencia-2026-11-25/`.
 
