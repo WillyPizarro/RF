@@ -445,7 +445,7 @@ El **día 1 es el lunes 1-dic**, con la cámara en 9:16, la misma luz y **la dis
 | 2026-12-01 | Humano | Las 2 tomas de galería del **S26 Ultra** (`P1_GAL` y `P2_GAL`, 1-dic 21:39-21:40) | Borradas de la Galería y **Papelera de la Galería vaciada**. La copia automática a la nube sigue **apagada**. Verificación por `adb`: **no se hizo** | Confirmación del humano vía PM, 2026-12-01 |
 | 2026-12-01 (noche) | Humano | Las **36 tomas del día 2** en el **S26 Ultra** (`D2_P1_01` a `D2_P1_16` y `D2_P2_01` a `D2_P2_20`, 1-dic de 22:53 a 22:57) | Borradas de la Galería y **Papelera de la Galería vaciada**. La copia automática a la nube sigue **apagada**. Verificación por `adb`: **no se hizo** | Confirmación del humano vía PM, 2026-12-01 (noche) |
 
-**Pendiente de borrar (con acta, cuando corresponda):** el mini piloto y los controles en `consentidas\` (después del día 2), y las fotos de los días 1 y 2 y la galería de P1/P2 al cierre del proyecto, según el instructivo.
+**Pendiente de borrar (con acta, cuando corresponda):** el mini piloto y los controles en `consentidas\` (**borrado autorizado el 2026-12-01, M-33**: lo hace el TESTER y lo registra), y las fotos de los días 1 y 2 y la galería de P1/P2 al cierre del proyecto, según el instructivo.
 **Galería (M-30, 2026-12-01):** al cierre se borran los originales `P1_GAL.jpg` y `P2_GAL.jpg`, la copia en `consentidas\galeria-entrada\`, `consentidas\galeria-procesadas\` y `SIM-P-0019__1.jpg` y `SIM-P-0020__1.jpg` de `SIM_FOTOS_ORIGEN` (y después se recarga el motor). En el **S26 Ultra** ya se borraron el 2026-12-01 (ver la tabla).
 
 **Decisión del humano (2026-11-30):** el acta formal de borrado se arma **al cierre**, sobre la plantilla OSIGP **FR-10** (Acta de Conformidad), y la hace el PM con todos los borrados juntos. Las fuentes son esta sección y `informes/TESTER-HU-05.md`, "Registro de borrado". **Las dos se siguen llenando** con cada borrado: fecha y hora, quién, qué (nombres y cantidades), método, verificación y fuente.
@@ -662,3 +662,15 @@ Todo va como **k/n con el denominador a la vista**, más la cota superior por la
 - **B2, la corrida medida:** la sanidad ya terminó y el motor está libre, así que el **TESTER la corre ahora**. Va con la rampa y los supuestos declarados, y con `estado_carga.py` antes y después, como dicen la M-31 y la adenda 3. Las ventanas van al informe para excluirlas en H10. Ante un 401 o un 423, un candidato o una violación de la regla 7, se detiene y me avisa.
 
 **M-32, adenda 3 (2026-12-01, noche):** el humano, vía PM, dice que **`P2_GAL` no tiene lentes**. P2 usó lentes solo en `D2_P2_11` a `D2_P2_16`. El TESTER lo pone en el informe de la sanidad, en la sección de lentes. La recomendación de umbrales del ARCH (`c2c750e`, opción A: mantener 0,363 y 0,28) está con el humano, que decide el 3 o el 4-dic.
+
+### M-33 (2026-12-01, noche): decisiones del humano sobre los umbrales y el borrado
+
+1. **Umbrales: opción A** (ENTREGA ARCH `c2c750e`). Se **mantienen el alto en 0,363 y el bajo en 0,28**, los dos **NO CALIBRADOS** (`demo-nocal-2026-11-26`). **No cambia nada:** ni `.env`, ni el motor, ni se repite R2. La fila "Jue 4-dic, tarde · DEV" de la M-25 **no aplica**.
+   - **Guion del bloque (TESTER):** una persona ausente de la galería puede dar "No concluyente — verifique por otros medios". Eso se presenta como **comportamiento prudente** y no como falla.
+   - **Se revisa otra vez** si K2 (H10, el 5-dic) o K3 dan un genuino por debajo de 0,363 o de 0,28, o un candidato falso.
+2. **Borrado autorizado del mini piloto y de las fotos de control** (TESTER, **después** de cerrar la corrida medida de B2):
+   - en `consentidas\`, los originales del mini piloto (`P1_4` a `P1_9` y `P2_4` a `P2_9`) y todos los controles (`P1_C*` y `P2_C*`);
+   - sus derivados: `minipiloto-entrada\`, `minipiloto-procesadas\` y los controles procesados que haya.
+
+   Se borran de forma definitiva, sin Papelera. Antes y después va un listado de verificación con nombres y cantidades, que no muestre otros archivos. Se anota la fecha y la hora en "Registro de borrado" de `informes/TESTER-HU-05.md`. **No se toca** nada del día 1, del día 2, de la galería, de `sanidad-2026-12-01\` ni de `SIM_FOTOS_ORIGEN`. Si una salida de la sanidad depende de algún archivo a borrar, me avisas antes de borrar.
+3. **`P2_GAL` no tiene lentes** (adenda 3 de la M-32).
