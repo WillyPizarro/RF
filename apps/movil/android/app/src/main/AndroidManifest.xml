@@ -11,6 +11,9 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" tools:node="remove" />
+    <!-- Sin servicio en primer plano (HU-09 M-2 b1): la lectura es una sola, dentro de la pantalla. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" tools:node="remove" />
 
     <!-- Los mismos permisos bloqueados que la app anterior (la referencia de HU-04):
          sin micrófono ni almacenamiento externo, aunque algún plugin los declare. -->
@@ -57,6 +60,10 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Servicio de ubicación en primer plano de geolocator: no se usa (HU-09 M-2 b1, ADR-0016). -->
+        <service
+            android:name="com.baseflow.geolocator.GeolocatorLocationService"
+            tools:node="remove" />
     </application>
     <queries>
         <intent>
