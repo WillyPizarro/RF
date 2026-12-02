@@ -83,3 +83,14 @@ La entrega es el **30-dic**. El **31-dic al 2-ene es solo reserva** (R4) y no se
 **Reemplaza:** en el Plan, el *endpoint* de HU-09 del 16 y el 17-dic.
 
 - **DEV-B:** el *endpoint* de HU-09 **no** va en `api-java` ni en `services/api-java/`: cambia `openapi.json` y rompería la equivalencia con Python. Lo construyes **después del merge de `api-java`**, en la rama `hu-09`, ya en `services/api/`, con una M-n mía (CONTRATO-HU-09 §8). Tu ENTREGA de la API sigue hacia el 17-dic, sin HU-09.
+
+### M-4 (2026-12-02): memoria del sistema completo con la API en Java (PRD PA #42 a, `89c7808`)
+
+**Reemplaza:** nada; se suma a la mejora medible (contrato §4.4, decisión 5).
+
+El PRD deja el mínimo del VPS (2 vCPU y 4 GB) como **no verificado con la JVM**. Se mide en dos momentos, antes del VPS:
+
+- **DEV-B, en tu primer turno del compose del proyecto con `--api-java`** (yo te lo doy, después del gate del arnés): `docker stats --no-stream` de **todos** los servicios del compose (db, auth, simuladores, motor con la galería de 20, api en Java, proxy), en reposo y después de un humo corto (login, placa y una consulta de rostro). Anotas en tu informe el uso por servicio y la suma, junto con el tope de la JVM (`JAVA_TOOL_OPTIONS`). Sin secretos en la salida.
+- **TESTER, en la carga B2 con Java:** el mismo `docker stats` en el pico de la carga, por servicio y la suma, en `informes/TESTER-CARGA.md`.
+
+**Lectura:** la suma frente a 4 GB, dejando lugar al sistema operativo. Si la suma en el pico pasa de unos 3 GB, me avisas en el momento: va al PM como riesgo del mínimo del VPS (PA #42).
