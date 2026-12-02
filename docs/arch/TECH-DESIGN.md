@@ -81,14 +81,15 @@ Diagramas HTML interactivos generados con `archify`. Sus fuentes JSON están en 
 | [ADR-0009](adrs/0009-despliegue.md) | VPS con docker compose y Supabase en la nube | Aceptado |
 | [ADR-0010](adrs/0010-conectividad-plataforma.md) | Solo en línea, Android como referencia | Aceptado |
 | [ADR-0011](adrs/0011-umbrales-provisionales.md) | Valores provisionales de sesión, desempeño, OCR y motivo | Aceptado (provisional) |
-| [ADR-0012](adrs/0012-acceso-datos-migraciones.md) | SQLAlchemy 2 async y Alembic | Aceptado |
+| [ADR-0012](adrs/0012-acceso-datos-migraciones.md) | SQLAlchemy 2 async y Alembic | Aceptado; reemplazo propuesto por el ADR-0021 (2026-12-02) |
 | [ADR-0013](adrs/0013-estado-app.md) | Estado en memoria (TanStack Query) y sesión en SecureStore | Aceptado |
 | [ADR-0014](adrs/0014-resiliencia-errores.md) | Timeout, un reintento en lecturas, errores controlados | Aceptado |
 | [ADR-0015](adrs/0015-foto-varias-personas-rostro-elegido.md) | Foto con varias personas: se compara solo el rostro elegido, recortado en el dispositivo (C6) | Aceptado (supuestos PA #33) |
 | [ADR-0016](adrs/0016-ubicacion-aviso-105-simulado.md) | Ubicación del dispositivo para el aviso simulado al 105 (PA #32 y #34) | Aceptado (supuestos PA #32 y #34) |
 | [ADR-0017](adrs/0017-app-movil-flutter-mlkit.md) | App con Flutter y ML Kit en el dispositivo (PA #37); reemplaza al ADR-0002. Regla 4 precisada: la red de la app va por `package:ok_http` para que rija el `network_security_config` | Aceptado (2026-11-24); regla 4 precisada (2026-11-25) |
 | [ADR-0018](adrs/0018-proxy-nginx.md) | NGINX en lugar de Caddy (PA #37), con la descarga protegida del APK; reemplaza el `proxy` del ADR-0009 | Aceptado (2026-11-24) |
-| [ADR-0019](adrs/0019-servicios-python-motor-aislado.md) | API y simuladores en Python; motor biométrico como servicio interno aislado (PA #37); precisa el punto 2 del ADR-0004 | Aceptado (2026-11-24); Python a negociar con el MININTER |
+| [ADR-0019](adrs/0019-servicios-python-motor-aislado.md) | API y simuladores en Python; motor biométrico como servicio interno aislado (PA #37); precisa el punto 2 del ADR-0004 | Aceptado (2026-11-24); en lo de la API, reemplazo propuesto por el ADR-0021 (2026-12-02) |
+| [ADR-0021](adrs/0021-api-java-spring-boot.md) | API en Java 21 con Spring Boot; motor y simuladores siguen en Python (PA #37, el MININTER exige Java en la API); reemplaza al 0019 en lo de la API y al 0012 | **Propuesto (2026-12-02)** |
 | [ADR-0020](adrs/0020-keycloak-al-final.md) | Keycloak documentado, sin construir en el MVP; Supabase Auth sigue (PA #38) | Aceptado con ajuste (2026-11-24) |
 
 Impacto, estimado y plan decidido de los ADR-0017 a 0020: [evaluación del stack del MININTER](evaluaciones/PA-37-39-stack-mininter.md). El diagrama de componentes y su tabla, los diagramas de `archify` (sección Diagramas) y los SVG de `diagramas/osigp/` (paquetes, clases, despliegue y red) se regeneraron el 2026-11-24 con Flutter, NGINX y el servicio `motor`.
@@ -257,7 +258,7 @@ Los valores numéricos vienen de los ADR-0004 y ADR-0011 y son provisionales has
 - **Capturas de candidatos en reposo hasta 24 h** en la nube, fuera del Perú: es el riesgo principal de la evaluación de impacto (ADR-0008, ADR-0009).
 - **Consentimiento ampliado** para las fotos del equipo: debe estar firmado antes del día 6, o la prueba biométrica temprana se retrasa.
 - **Datos biométricos poco representativos** (unas 20 personas del equipo): la evaluación no se puede extrapolar a producción; se reporta por subgrupo y con la regla de 3. Además, la galería del MVP tiene fotos de referencia recientes y de buena calidad, y las de producción pueden ser una sola, vieja o de baja calidad (PA #40): el informe de la evaluación biométrica debe decirlo de forma explícita como límite, y la recalibración queda en la brecha 6.
-- **Stack del MININTER (PA #37 a #39, ADR-0017 a 0020 aceptados el 2026-11-24):** la migración a Flutter consume la reserva del cronograma y la demo del 10-dic queda sin margen. Plan decidido: escenario 1, HU-09 entra en lugar de construir Keycloak, y HU-05 E8 a E10 y HU-10 quedan fuera de la construcción. Si el MININTER no acepta Python (ADR-0019), la API en Java suma de 8 a 10 días de DEV y hay que recortar alcance.
+- **Stack del MININTER (PA #37 a #39, ADR-0017 a 0020 aceptados el 2026-11-24):** la migración a Flutter consume la reserva del cronograma y la demo del 10-dic queda sin margen. Plan decidido: escenario 1, HU-09 entra en lugar de construir Keycloak, y HU-05 E8 a E10 y HU-10 quedan fuera de la construcción. Si el MININTER no acepta Python (ADR-0019), la API en Java suma de 8 a 10 días de DEV y hay que recortar alcance. **2026-12-02:** el MININTER exigió Java en la API. Con la API de hoy, la reescritura cuesta unos 14 días de DEV (de 12 a 17) y llega al 30-dic sin margen ([reestimación](evaluaciones/PA-37-api-java-reestimacion.md), ADR-0021 Propuesto).
 - ~~Licencias de YuNet y SFace sin verificar~~: **verificadas el 2026-11-18** (ver "Modelos biométricos fijados"). La prueba de la API en la imagen Linux del contenedor `api` es un requisito del contrato de HU-05 (LEAD).
 - **Expresión regular de placa** no verificada contra la normativa (PA #20).
 - **Contratos de las fuentes** diseñados sin conocer las reales (PA #6): pueden requerir reescribir los adaptadores.

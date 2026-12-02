@@ -2,7 +2,7 @@
 
 ## Estado
 
-Aceptado (2026-11-18)
+Aceptado (2026-11-18). **Reemplazado por el [ADR-0021](0021-api-java-spring-boot.md) (Propuesto el 2026-12-02; el reemplazo rige cuando el humano lo acepte):** la API pasa a Java 21 con Spring Boot (PA #37). El acceso a datos pasa a JDBC con SQL explícito y las migraciones, a Flyway (decisión abierta D2 del ADR-0021). Siguen vigentes las reglas de fondo: SQL explícito, rol `api_app` con permisos mínimos, bitácora blindada y no tocar el esquema `auth`.
 
 ## Contexto
 
