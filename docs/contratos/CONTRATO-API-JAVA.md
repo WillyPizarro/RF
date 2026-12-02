@@ -1,8 +1,8 @@
 # CONTRATO — API-JAVA Reescritura de la API en Java 21 con Spring Boot 4.1.x
 
 **Tipo:** Refactor. La API hace lo mismo que hoy, con el mismo contrato HTTP; cambian el lenguaje, el framework y la herramienta de migraciones.
-**Versión:** v1.5
-**Estado:** **Aprobado** (humano vía PM, 2026-12-02), con las 7 decisiones propuestas · v1.5 (2026-12-02): pedido HTTP mal formado (V24) · **v1.4 aprobada (humano vía PM, 2026-12-02): rostro y revisión se portan ya, desde `hu-05` `89c7808` (opción B)** · v1.3 (2026-12-02): dos 500 raros de la bitácora que se conservan · v1.2 (2026-12-02): hallazgos de DEV-B contra Python (V18, orden del 1.9, HEAD de `/openapi.json`) · v1.1 (2026-12-02): precisiones del LEAD que aplican la regla de la §1 (la referencia es Python), sin decisiones nuevas; se informan al humano
+**Versión:** v1.6
+**Estado:** **Aprobado** (humano vía PM, 2026-12-02), con las 7 decisiones propuestas · v1.6 (2026-12-02): V25 **pendiente de aprobación** (versión de HTTP desconocida) y el orden de `Allow` · v1.5 (2026-12-02): pedido HTTP mal formado (V24) · **v1.4 aprobada (humano vía PM, 2026-12-02): rostro y revisión se portan ya, desde `hu-05` `89c7808` (opción B)** · v1.3 (2026-12-02): dos 500 raros de la bitácora que se conservan · v1.2 (2026-12-02): hallazgos de DEV-B contra Python (V18, orden del 1.9, HEAD de `/openapi.json`) · v1.1 (2026-12-02): precisiones del LEAD que aplican la regla de la §1 (la referencia es Python), sin decisiones nuevas; se informan al humano
 **Origen:** encargo PM → LEAD (2026-12-02); PRD PA #37 (`7fa61e1`, adenda `e0cc4f3`); ADR-0021 **Aceptado** (rama `arch-api-java`, `01dba10`), con las decisiones D1 a D4 del humano; evaluación `docs/arch/evaluaciones/PA-37-api-java-reestimacion.md` (`01dba10`), §1, §2, §3, §4.4 y §5
 **Rama de trabajo:** `api-java`, desde `hu-05` `e0cc4f3`. Worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-java`. Sin push ni merge. Cuando `hu-05` se mergee a `main`, el LEAD la rebasa sobre `main` (§9)
 **Quién trabaja:** **DEV-B** (segundo DEV, solo Java), **DEV-A** (el DEV de siempre: bloque, HU-09 en la app, VPS) y **el TESTER**. Las rutas de cada uno están en la §10
@@ -55,7 +55,7 @@ Regla general: **todo lo que hoy se observa por las cuatro interfaces de arriba 
 | 1.2 | `GET /openapi.json` | Devuelve **el archivo publicado `contratos/api/openapi.json` tal cual** (byte a byte en su contenido JSON). Sin springdoc en la API en marcha | ADR-0021 punto 2; `test_contrato_openapi.py` |
 | 1.3 | Formato de error | `{"codigo", "mensaje", "id_traza"}` (más `bloqueado_hasta` en el 423). Mismos códigos y mensajes | `errores.py:16-32`, `:37-55` |
 | 1.4 | Errores genéricos por estado | 404 `NO_ENCONTRADO`; 405 `METODO_NO_PERMITIDO` **con la cabecera `Allow`**; 422 `SOLICITUD_INVALIDA`; 500 `ERROR_INTERNO`. **Cualquier otro estado que genere el framework se responde como 500 `ERROR_INTERNO`** (se conserva aunque sea raro) | `errores.py:27-32`, `:57-62`, `:75-80` |
-| 1.5 | 401 | Lleva `WWW-Authenticate: Bearer` | `errores.py:69-73` |
+| 1.5 | 401 | Lleva `WWW-Authenticate: Bearer` (v1.6: en la cabecera `Allow` del 405 cuentan los métodos, **no su orden**, que en Python cambia de un proceso a otro) | `errores.py:69-73` |
 | 1.6 | Excepción no controlada | 500 `ERROR_INTERNO` con el formato de error, nunca HTML ni la traza de la pila; una línea de log `error_no_controlado` sin datos | `traza.py` (bloque `except Exception`) |
 | 1.7 | Cabeceras | **Toda** respuesta (2xx, 4xx, 5xx, las de seguridad, la imagen de la revisión, `/openapi.json`) lleva `X-Id-Traza` (UUID) y `Cache-Control: no-store`, y una sola vez | `traza.py`; CONTRATO-HU-04 v4 |
 | 1.8 | Logs | Una línea JSON por pedido (`solicitud`, con `metodo`, `ruta`, `estado`, `duracion_ms`, `id_traza`). Sin cuerpos, sin `Authorization`, sin claves, tokens, URL de la base ni `CAPTURA_LLAVE`. Sin registro de acceso de Tomcat. Al arrancar no se imprime la configuración | `traza.py`; `test_logs.py`; ADR-0021 punto 7 |
@@ -105,6 +105,7 @@ Valores de Python en `e0cc4f3`. **El TESTER fotografía cada fila contra Python 
 | V22 | `bitacora`: `desde` o `hasta` con zona horaria que, al pasar a UTC, cae fuera de los años 1 a 9999 (por ejemplo `0001-01-01T00:00:00+05:00`) | **500 `ERROR_INTERNO`** con el formato de error, como en Python (excepción no atrapada). **Se conserva aunque sea raro**: corregirlo a 422 es un cambio de comportamiento y queda como deuda para después del corte (v1.3) | La de Python | ESTADO DEV-B bloque 2, `92f6b50` |
 | V23 | `bitacora`: `cursor` con fecha válida e `id` que no es texto ni `null` | **500 `ERROR_INTERNO`**, como en Python. Se conserva; misma deuda (v1.3) | La de Python | ESTADO DEV-B bloque 2 |
 | V24 | Pedido HTTP mal formado, que el servidor rechaza antes de la app (línea de pedido o cabeceras que no son HTTP válido) | Python: 400 en texto plano (uvicorn). Java: **el mismo estado 400**, con el cuerpo en el **formato de error del contrato** (`SOLICITUD_INVALIDA`), `X-Id-Traza` y `no-store`. Nunca HTML ni traza de la pila. **La única diferencia admitida es el cuerpo**, porque el ADR-0021 punto 6 (aceptado) exige el formato del contrato en lo que Tomcat rechaza. Si Tomcat no permite el 400, se escala (v1.5) | La de Python en el estado; ADR-0021 punto 6 en el cuerpo | ESTADO DEV-B bloque 3, `721285c` |
+| V25 | Versión de HTTP desconocida en la línea de pedido (por ejemplo `GET /v1/salud HTTP/9.9`) | Python (uvicorn) la sirve como si fuera HTTP/1.1. Tomcat la corta con 505 antes de la app. **Propuesta (PENDIENTE del humano):** se admite la diferencia y Java responde 500 `ERROR_INTERNO` con el formato del contrato (§1.4), nunca HTML. **Por qué:** por el camino real no se puede dar, porque NGINX siempre le habla a la API en HTTP/1.1 (`infra/nginx/templates/default.conf.template:73`), y la app no manda otra versión | Diferencia admitida, si se aprueba | ESTADO DEV-B `ce4faf0` (v1.6) |
 | V21 | JSON con `NaN`, `Infinity` o `-Infinity` | La de Python (el `json` de Python los acepta); el TESTER fotografía qué responde cada operación | La de Python | (f) (v1.1) |
 
 #### 3.2 `POST /v1/consultas/rostro` (multipart propio, en memoria)
@@ -187,7 +188,7 @@ El TESTER las escribe y **las corre primero contra Python**: lo que Python hace 
 
 | # | Qué comprueba | Origen |
 |---|---|---|
-| N1 | Cada fila V1 a V24 y R1 a R5 (la fotografía de §3.1 y §3.2) | ADR-0021, consecuencias |
+| N1 | Cada fila V1 a V25 y R1 a R5 (la fotografía de §3.1 y §3.2) | ADR-0021, consecuencias |
 | N2 | Después de una consulta de rostro sin candidato y con candidato, ningún archivo del contenedor `api` (incluidos `/tmp` y el directorio de *multipart*) tiene la marca del JPEG | R6 |
 | N3 | El motor recibe los mismos bytes que se mandaron (el `motor-doble` devuelve o registra el sha256 de lo que recibe) | R7 |
 | N4 | 401 y 403 de seguridad con el formato de error, `WWW-Authenticate`, `X-Id-Traza` y `no-store`; ninguna respuesta con HTML ni traza de la pila (URL mal codificada, cabecera inválida, `/error`) | §1.4 a 1.7 |
@@ -296,6 +297,7 @@ La estructura de paquetes y clases, `JdbcTemplate` o `JdbcClient`, cómo se conv
 | Versión | Fecha | Cambio | Motivo | Aprobado por |
 |---|---|---|---|---|
 | v1 | 2026-12-02 | Versión inicial | Encargo PM (PA #37, ADR-0021 aceptado `01dba10`) | Humano vía PM (2026-12-02), con las decisiones 1 a 7 |
+| v1.6 | 2026-12-02 | V25 propuesta (HTTP/9.9: diferencia admitida, 500 en el formato del contrato), pendiente del humano. Orden de `Allow` fuera del contrato | Hallazgos de DEV-B (`ce4faf0`). V25 se aparta de Python, así que va al humano | V25: pendiente. `Allow`: LEAD (Python no es determinista) |
 | v1.5 | 2026-12-02 | V24: pedido HTTP mal formado, con el estado 400 de Python y el cuerpo en el formato del contrato | Hallazgo de DEV-B (diferencial de rutas, `721285c`). El cuerpo lo fija el ADR-0021 punto 6, ya aceptado: sin decisión nueva | LEAD; se informa al humano vía PM |
 | v1.4 | 2026-12-02 | §6: rostro y revisión se portan desde `hu-05` `89c7808` y no después del veredicto; el diff hasta el commit con veredicto se porta con una M-n | DEV-B iba adelantado y quedaba parado; la API en Python no cambió desde `e0cc4f3` | Humano vía PM (2026-12-02), opción B |
 | v1.3 | 2026-12-02 | V22 y V23: dos casos de la bitácora en que Python da 500; se conservan y quedan como deuda | Hallazgo de DEV-B (bloque 2, `92f6b50`). Regla de la §1 (refactor: no se arregla lo observable) | LEAD; se informa al humano vía PM |
