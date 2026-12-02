@@ -609,3 +609,10 @@ Todo va como **k/n con el denominador a la vista**, más la cota superior por la
 **M-31, adenda 2 (2026-12-01): el ARCH resuelve las dos dudas del TESTER sobre `d3baae2`** (plan §6.1, `c9a1806`, rama `arch-sanidad-sfhq`):
 1. **CORRIGE la falla de captura.** El denominador son las fotos que **llegaron al motor**, es decir, las tomadas **menos** las perdidas en el procesado K1. Las perdidas K1 no entran en esa tasa, ni arriba ni abajo: van en su propia fila, "pérdida del procesamiento K1", como k/tomadas.
 2. **CONFIRMA lo de la galería "sin A" y "sin B".** Es la galería sin la persona que se busca: las búsquedas de A van contra la galería sin A y las de B contra la galería sin B, nunca sin las dos a la vez. Ahí, cualquier candidato de 0,363 o más es falso. Con la galería completa (20), cuenta como falso un candidato, de los hasta 3, que no sea la persona.
+
+**M-31, adenda 3 (2026-12-01): el LEAD autoriza la corrida de humo de B2** (script `2ea4620`). Hoy no choca con nada: el compose está arriba y quieto, el DEV no tiene encargo y el día 2 y la sanidad son mañana.
+- **Solo `--humo`:** 2 agentes, unos 30 s y entre 20 y 30 consultas de `agente1` y `agente2`. No es la corrida medida, y sus números no van como resultado de B2, solo como ensayo.
+- **`estado_carga.py` antes y después:** `motor/salud` igual a la línea base, 0 revisiones nuevas y los contenedores sin recrear.
+- **En el informe:** la ventana de hora exacta y la cantidad de consultas, para que el DEV las excluya en H10.
+- **Si aparece un 401 o un 423, un candidato o una violación de la regla 7:** se detiene, no se reintenta y me avisas.
+- La corrida medida sigue el **miércoles 3-dic**, después de la sanidad y con mi aviso.
