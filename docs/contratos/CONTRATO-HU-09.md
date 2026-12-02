@@ -2,7 +2,7 @@
 
 **Tipo:** Feature
 **Versión:** v1
-**Estado:** **Pendiente de aprobación** (humano vía PM)
+**Estado:** **Aprobado** (humano vía PM, 2026-12-02): P1 = no (solo la placa), P2 = A (todos los candidatos) y las decisiones 1 a 6
 **Origen:** encargo PM → LEAD (2026-12-02, aprobado por el humano): "el CONTRATO de HU-09, con el endpoint en Java según el ADR-0021 y la app a cargo del DEV-A". HU-09 aprobada el 2026-11-20 y dentro del MVP (PRD, decisión del humano del 2026-11-24). ADR-0016 (supuestos de trabajo del PA #32 y del PA #34). Wireframes aprobados (`docs/ux/wireframes/HU-09-aviso-simulado-105.md`)
 **Quién:** **DEV-A**, la app (Flutter) y `contratos/api/openapi.json` · **DEV-B**, el *endpoint* en Java · **TESTER**, las pruebas de la API y de la app y la sesión en el S23 · **UX**, la revisión de AVI-00 a AVI-03, PLA-05 y VER-02
 **Rama:** `hu-09`, que sale de `main` cuando se mergee `hu-05`. Ver §8 para el orden con la API en Java
@@ -168,12 +168,12 @@ Este *endpoint* **no** puede entrar en `api-java` antes del veredicto de la API 
 
 | # | Decisión | Por qué hace falta | Estado |
 |---|---|---|---|
-| 1 | Ramas y orden de la §8: la app en `hu-09` desde el 7-dic; el *endpoint* después del merge de la API en Java, en `services/api/`, por DEV-B | Si el *endpoint* va antes del veredicto de Java, rompe la equivalencia con Python (`openapi.json`) | Pendiente |
-| 2 | Dos operaciones (`GET` vista previa, `POST` registro) en `/v1/consultas/{id}/aviso-105` con los códigos de §1 | El ADR-0016 deja "el endpoint y su contrato" al LEAD. La vista previa necesita datos de la API (nombre y código) **sin** registrar (E5) | Pendiente |
-| 3 | `POST` rechaza con 422 cualquier campo que no sea `ubicacion_disponible` | Que las coordenadas no puedan llegar a la API ni por error (ADR-0016 punto 4). Es distinto de la regla general de "campos de más se ignoran" (CONTRATO-API-JAVA V7), porque es una operación nueva | Pendiente |
-| 4 | La vista previa no deja evento en la bitácora | E5 dice que cancelar no registra ningún aviso; un evento de "vista previa" no lo pide la HU | Pendiente |
-| 5 | Tiempo máximo de la lectura de ubicación: 10 s (provisional) | El ADR-0016 lo propone "a fijar en el ADR-0011" | Pendiente |
-| 6 | 409 `AVISO_YA_REGISTRADO` en la app se muestra como "ya registrado" (A3), no como error | Es verdad que hay aviso; mostrar AVI-03 mentiría al revés | Pendiente |
+| 1 | Ramas y orden de la §8: la app en `hu-09` desde el 7-dic; el *endpoint* después del merge de la API en Java, en `services/api/`, por DEV-B | Si el *endpoint* va antes del veredicto de Java, rompe la equivalencia con Python (`openapi.json`) | Aprobada (humano vía PM, 2-dic) |
+| 2 | Dos operaciones (`GET` vista previa, `POST` registro) en `/v1/consultas/{id}/aviso-105` con los códigos de §1 | El ADR-0016 deja "el endpoint y su contrato" al LEAD. La vista previa necesita datos de la API (nombre y código) **sin** registrar (E5) | Aprobada (humano vía PM, 2-dic) |
+| 3 | `POST` rechaza con 422 cualquier campo que no sea `ubicacion_disponible` | Que las coordenadas no puedan llegar a la API ni por error (ADR-0016 punto 4). Es distinto de la regla general de "campos de más se ignoran" (CONTRATO-API-JAVA V7), porque es una operación nueva | Aprobada (humano vía PM, 2-dic) |
+| 4 | La vista previa no deja evento en la bitácora | E5 dice que cancelar no registra ningún aviso; un evento de "vista previa" no lo pide la HU | Aprobada (humano vía PM, 2-dic) |
+| 5 | Tiempo máximo de la lectura de ubicación: 10 s (provisional) | El ADR-0016 lo propone "a fijar en el ADR-0011" | Aprobada (humano vía PM, 2-dic) |
+| 6 | 409 `AVISO_YA_REGISTRADO` en la app se muestra como "ya registrado" (A3), no como error | Es verdad que hay aviso; mostrar AVI-03 mentiría al revés | Aprobada (humano vía PM, 2-dic) |
 
 ## Fuera del contrato (deciden DEV-A y DEV-B)
 
@@ -181,15 +181,15 @@ Cómo se garantiza "un solo aviso" en la base (índice, bloqueo), cómo se lee l
 
 ## Preguntas abiertas para el humano
 
-1. **P1 (placa, PA #15):** ¿el mensaje de una placa lleva el **código de requisitoria**? **Recomendación: no**, solo la placa. La HU dice "placa **o** código de requisitoria" (E1 se cumple con la placa) y el PA #15 sigue abierto. Si lleva código, la API tendría que guardarlo al consultar (migración V5) o volver a preguntar a la fuente: más trabajo y más datos.
-2. **P2 (rostro, varios candidatos):** el revisor confirma **la consulta**, no un candidato (HU-06), y una consulta puede tener hasta 3. ¿Qué persona va en el aviso?
+1. **RESUELTA (humano, 2-dic): NO, solo la placa.** **P1 (placa, PA #15):** ¿el mensaje de una placa lleva el **código de requisitoria**? **Recomendación: no**, solo la placa. La HU dice "placa **o** código de requisitoria" (E1 se cumple con la placa) y el PA #15 sigue abierto. Si lleva código, la API tendría que guardarlo al consultar (migración V5) o volver a preguntar a la fuente: más trabajo y más datos.
+2. **RESUELTA (humano, 2-dic): opción A.** **P2 (rostro, varios candidatos):** el revisor confirma **la consulta**, no un candidato (HU-06), y una consulta puede tener hasta 3. ¿Qué persona va en el aviso?
    - **A.** Todos los candidatos de la consulta, en su orden, con código y nombre, bajo "Posible coincidencia — requiere revisión". Con un solo candidato es exactamente la HU. **Recomendada:** no cambia HU-06 y no supone a quién confirmó el revisor.
    - **B.** Solo el candidato 1 (el de mayor score). Puede nombrar a una persona que el revisor no confirmó.
    - **C.** El revisor elige el candidato al confirmar. Es lo más exacto, pero cambia HU-06 (API, app y pruebas) justo después de su veredicto.
-3. ¿Aprueba las decisiones propuestas 1 a 6?
+3. ~~¿Aprueba las decisiones propuestas 1 a 6?~~ Aprobadas (2-dic).
 
 ## Changelog
 
 | Versión | Fecha | Cambio | Motivo | Aprobado por |
 |---|---|---|---|---|
-| v1 | 2026-12-02 | Versión inicial | Encargo PM (2-dic) | Pendiente |
+| v1 | 2026-12-02 | Versión inicial | Encargo PM (2-dic) | Humano vía PM (2026-12-02): P1 no, P2 A, decisiones 1 a 6 |
