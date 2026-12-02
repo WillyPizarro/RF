@@ -147,3 +147,12 @@ El PRD deja el mínimo del VPS (2 vCPU y 4 GB) como **no verificado con la JVM**
 - **NO VERIFICADO hasta el turno:** que el auxiliar pueda leer `/proc/1/root` en Docker Desktop. Si falla, la prueba falla y no da verde: lo arbitro en el turno. Los enlaces simbólicos quedan sin ensayar en Windows (esa parte del recorrido es la de antes).
 - **Rojos de antes, fuera del gate:** `services/simuladores/tests/test_aislamiento.py::test_caddyfile_no_enruta_a_simuladores` y `::test_app_no_conoce_el_simulador`. Ya fallan sin `--integracion` con el arnés de hoy. **No se tocan antes del gate**, para que las dos corridas sean comparables. Después del gate los arbitro aparte (el proxy pasó de Caddy a NGINX; la app es Flutter).
 - **TESTER: en espera.** El gate va con mi M-n de turno, después de la sesión del viernes 4-dic. Hasta entonces, nada de API-JAVA.
+
+### M-9 (2026-12-02): DEV-B, interfaz `VerificadorCredenciales` (CONTRATO-API-JAVA v1.10, aprobado por el humano)
+
+**Reemplaza:** nada. Se suma a lo entregado (`11bee83`). **El LEAD ahora es herdr `w5:pA`, nombre `lead`.**
+
+1. **Qué:** la verificación de la clave del login pasa por una interfaz `VerificadorCredenciales` (por ejemplo `claveValida(usuario, clave)`), con **una sola** implementación, la de Supabase de hoy. `AuthControlador` (hoy `new SupabaseAuth(config)`, `auth/AuthControlador.java:53`) recibe la interfaz. Sin implementación de Keycloak, sin variables de entorno nuevas y sin cambio observable. El orden del login no cambia: el bloqueo por intentos (`control_acceso`) va antes de verificar la clave, dentro de la misma transacción. Referencia: `docs/arch/viabilidad/KEYCLOAK.md` patrón 1, rama `arch-viabilidad` `5b7c6eb` (lo lees con `git show 5b7c6eb:docs/arch/viabilidad/KEYCLOAK.md`).
+2. **Cómo se comprueba:** tu diferencial contra Python (escritura, rutas, rostro) y el humo de HU-01 (login correcto, clave incorrecta, bloqueo, cuenta desconocida) dan lo mismo que antes. Todo en tu compose propio aislado; nunca en el del proyecto. En el informe van los conteos antes y después.
+3. **Calendario:** **jueves 3-dic, libre**. **Viernes 4-dic, durante la sesión del bloque: sin contenedores ni Maven** hasta mi aviso (puedes escribir código).
+4. **Aviso:** `ESTADO DEV-B: VerificadorCredenciales <commit>`, con la ruta del informe.
