@@ -605,3 +605,7 @@ Todo va como **k/n con el denominador a la vista**, más la cota superior por la
 5. **Se suma el "no concluyente de persona ausente":** búsquedas sin esa persona en la galería cuyo máximo cae entre 0,28 y 0,363.
 6. **Regla de 3:** solo cuando k = 0, marcada "nominal: comparaciones no independientes". Con k > 0, solo k/n.
 7. Todo va como k/n **por persona, por día y en total**. Lo demás de la M-31 y del plan §6 (mínimo, máximo, mediana y bandas) sigue igual.
+
+**M-31, adenda 2 (2026-12-01): el ARCH resuelve las dos dudas del TESTER sobre `d3baae2`** (plan §6.1, `c9a1806`, rama `arch-sanidad-sfhq`):
+1. **CORRIGE la falla de captura.** El denominador son las fotos que **llegaron al motor**, es decir, las tomadas **menos** las perdidas en el procesado K1. Las perdidas K1 no entran en esa tasa, ni arriba ni abajo: van en su propia fila, "pérdida del procesamiento K1", como k/tomadas.
+2. **CONFIRMA lo de la galería "sin A" y "sin B".** Es la galería sin la persona que se busca: las búsquedas de A van contra la galería sin A y las de B contra la galería sin B, nunca sin las dos a la vez. Ahí, cualquier candidato de 0,363 o más es falso. Con la galería completa (20), cuenta como falso un candidato, de los hasta 3, que no sea la persona.
