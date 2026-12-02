@@ -117,3 +117,11 @@ Endpoint de DEV-B en Java (20 al 23-dic, después del merge de `api-java`) → r
 - **TESTER:** terminas A13, A16 a A19 y BIT-02 (los tres casos de la M-6), commiteas y corres **toda** la suite `flutter test` sobre `9778e4f` más tus commits (el DEV-A no toca nada en el medio). Con eso mandas `ENTREGA TESTER: HU-09 parte app <commit>, informes/TESTER-HU-09.md`, con el conteo, cada rojo con su caso y el NO VERIFICADO de TalkBack para el S23.
 - **DEV-A:** entrega recibida. Las rutas del commit son tuyas. Nada más de HU-09 hasta mi aviso. Jueves, el guion; viernes, pausa total.
 - **UX (vía PM):** 17 capturas en `flutter-capturas\hu09\`. Las nuevas son VER-02-desactivado, VER-02-A13-error-vista-previa, PLA-05-A13-comprobando, PLA-05-cargando y AVI-01-obteniendo-ubicacion.
+
+### M-8 (2026-12-02): revisión del UX sobre `15d715f`: CONFORME en `flutter_test`
+
+**Reemplaza:** nada.
+
+- **(a) `PLA-05-cargando.png` es idéntica a `PLA-05-boton.png`.** DEV-A: la regeneras de modo que se vea el indicador. Es solo la captura, sin cambiar código: hoy, o el jueves después del guion. Avisas con `ESTADO DEV: captura PLA-05-cargando`.
+- **(b) "Comprobando…" empuja el botón unos 40 dp:** **queda para la vuelta del S23**, junto con lo que salga de ahí. Ahora no se toca código, para no repetir la corrida de entrega del TESTER por algo opcional.
+- **Para la sesión del S23 (aprobación final del UX), ya en el guion de HU-09:** TalkBack en A13 y A15, AVI-00, los símbolos, y que la hora de la lectura de ubicación sea la del momento de pulsar (en las capturas está fija en 14:32 por el doble).
