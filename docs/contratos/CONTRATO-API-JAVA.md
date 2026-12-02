@@ -1,0 +1,285 @@
+# CONTRATO — API-JAVA Reescritura de la API en Java 21 con Spring Boot 4.1.x
+
+**Tipo:** Refactor. La API hace lo mismo que hoy, con el mismo contrato HTTP; cambian el lenguaje, el framework y la herramienta de migraciones.
+**Versión:** v1
+**Estado:** **Pendiente de aprobación** (humano vía PM)
+**Origen:** encargo PM → LEAD (2026-12-02); PRD PA #37 (`7fa61e1`, adenda `e0cc4f3`); ADR-0021 **Aceptado** (rama `arch-api-java`, `01dba10`), con las decisiones D1 a D4 del humano; evaluación `docs/arch/evaluaciones/PA-37-api-java-reestimacion.md` (`01dba10`), §1, §2, §3, §4.4 y §5
+**Rama de trabajo:** `api-java`, desde `hu-05` `e0cc4f3`. Worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-java`. Sin push ni merge. Cuando `hu-05` se mergee a `main`, el LEAD la rebasa sobre `main` (§9)
+**Quién trabaja:** **DEV-B** (segundo DEV, solo Java), **DEV-A** (el DEV de siempre: bloque, HU-09 en la app, VPS) y **el TESTER**. Las rutas de cada uno están en la §10
+**Plazo:** el plan con fechas está en `ENCARGO-API-JAVA.md` §Plan. Base: evaluación §4.4. La meta es la entrega del 30-dic; el 2-ene es **solo reserva** (adenda del humano, 2-dic)
+**Pasa por UX:** no. Nada visible cambia en la app; si algo cambiara, es un rojo (§1)
+
+---
+
+## Paquete de contexto
+
+| Fuente | Por qué entra |
+|---|---|
+| ADR-0021 (`01dba10`) | Toda la decisión: Spring Boot 4.1.x, contrato sin cambios, Spring Security con el token propio, Flyway V1 a V4, borrado a las 24 h, regla 7, logs y `no-store`, corte, motor sin cambios |
+| Evaluación PA #37, §2 | Qué partes del arnés no sirven con Java (7 puntos) y lo que la suite no cubre (5 puntos) |
+| Evaluación PA #37, §4.4 y §5 | Plan con R3 (DEV-A y DEV-B) y cambios en la imagen, el compose y DESPLIEGUE-01 |
+| ADR-0003, ADR-0007, ADR-0008, ADR-0012 (reglas de fondo), ADR-0014, ADR-0019 punto 5 | Sesión y rol desde el servidor; contrato *contract-first*; borrado de la captura; SQL explícito y bitácora blindada; ningún error es un negativo; recalibrar solo si cambia el preprocesamiento |
+| `contratos/api/openapi.json` (último cambio `96e07e7`) | **La interfaz observable.** 16 operaciones (§2) |
+| `services/api/app/` en `e0cc4f3` (Python, 2.817 líneas) | **La referencia ejecutable** del comportamiento que no cambia. Las líneas citadas en este contrato son de ese commit |
+| `services/api/tests/` en `e0cc4f3` (204 pruebas) | **El criterio de equivalencia** (§4) |
+| CONTRATO-HU-01 a HU-08, HU-05 v1.8, HU-06 v1.2 | Los comportamientos que la suite comprueba. **Ninguno cambia de versión** por esta reescritura |
+| CONTRATO-DESPLIEGUE-01 v2.1 | Lo que cambia en el VPS va en una versión nueva de ese contrato, después del corte (§8) |
+
+## Alcance
+
+| Entra | No entra (no se toca) |
+|---|---|
+| La API completa en Java 21 con Spring Boot 4.1.x, en `services/api-java/` hasta el corte y en `services/api/` desde el corte | La app (`apps/movil/`), el motor (`services/motor/`), los simuladores, NGINX, Supabase Auth |
+| Las migraciones V1 a V4 en Flyway, traducidas 1 a 1 desde `services/api/alembic/versions/0001` a `0004` | `contratos/api/openapi.json`, `contratos/motor/`, `contratos/fuentes/` (**sin cambios**; el *endpoint* de HU-09 lo cambia su propio contrato) |
+| Los comandos `migrar` y `cargar-usuarios` de la imagen nueva (§3.6) | Los umbrales (0,363 / 0,28, opción A), los modelos, la galería, `version_modelo` y `version_umbral` |
+| El *override* de compose para correr la suite contra Java (§5) | Nuevas funciones. El *endpoint* de HU-09 lo construye DEV-B, pero con el contrato de HU-09, no con este |
+| La adaptación del arnés del TESTER (§4.2) y sus pruebas nuevas (§4.3) | El VPS (fase B de DESPLIEGUE-01), que hace DEV-A con su contrato |
+| El corte (§7) | Keycloak (ADR-0020): solo documentado |
+
+## Interfaz observable
+
+1. **HTTP:** las 16 operaciones de `contratos/api/openapi.json`, más `GET /openapi.json`, por NGINX y por la red `interna` (`http://api:8000`).
+2. **La base:** el esquema que dejan las migraciones, los permisos de `api_app` y lo que se escribe en `bitacora`, `consulta`, `candidato`, `revision`, `sesion` y `captura_pendiente`.
+3. **El contenedor `api`:** variables de entorno, comandos, logs (stdout), sistema de archivos (que no quede ninguna captura) y lo que hay instalado en la imagen.
+4. **Lo que recibe el motor:** los bytes de la captura.
+
+## Comportamiento
+
+### 1. Lo que no cambia (refactor)
+
+Regla general: **todo lo que hoy se observa por las cuatro interfaces de arriba se conserva**, incluso lo que parece raro. Si el TESTER encuentra una diferencia entre Python y Java que este contrato no menciona, **la referencia es Python en `e0cc4f3`** (o el commit con veredicto de HU-05/06, §9), y el caso se agrega a este contrato en una versión nueva.
+
+| # | Qué | Se conserva | Origen |
+|---|---|---|---|
+| 1.1 | Rutas, métodos, cuerpos, códigos de estado y códigos de error de las 16 operaciones | Idénticos | ADR-0021 punto 2; `openapi.json` |
+| 1.2 | `GET /openapi.json` | Devuelve **el archivo publicado `contratos/api/openapi.json` tal cual** (byte a byte en su contenido JSON). Sin springdoc en la API en marcha | ADR-0021 punto 2; `test_contrato_openapi.py` |
+| 1.3 | Formato de error | `{"codigo", "mensaje", "id_traza"}` (más `bloqueado_hasta` en el 423). Mismos códigos y mensajes | `errores.py:16-32`, `:37-55` |
+| 1.4 | Errores genéricos por estado | 404 `NO_ENCONTRADO`; 405 `METODO_NO_PERMITIDO` **con la cabecera `Allow`**; 422 `SOLICITUD_INVALIDA`; 500 `ERROR_INTERNO`. **Cualquier otro estado que genere el framework se responde como 500 `ERROR_INTERNO`** (se conserva aunque sea raro) | `errores.py:27-32`, `:57-62`, `:75-80` |
+| 1.5 | 401 | Lleva `WWW-Authenticate: Bearer` | `errores.py:69-73` |
+| 1.6 | Excepción no controlada | 500 `ERROR_INTERNO` con el formato de error, nunca HTML ni la traza de la pila; una línea de log `error_no_controlado` sin datos | `traza.py` (bloque `except Exception`) |
+| 1.7 | Cabeceras | **Toda** respuesta (2xx, 4xx, 5xx, las de seguridad, la imagen de la revisión, `/openapi.json`) lleva `X-Id-Traza` (UUID) y `Cache-Control: no-store`, y una sola vez | `traza.py`; CONTRATO-HU-04 v4 |
+| 1.8 | Logs | Una línea JSON por pedido (`solicitud`, con `metodo`, `ruta`, `estado`, `duracion_ms`, `id_traza`). Sin cuerpos, sin `Authorization`, sin claves, tokens, URL de la base ni `CAPTURA_LLAVE`. Sin registro de acceso de Tomcat. Al arrancar no se imprime la configuración | `traza.py`; `test_logs.py`; ADR-0021 punto 7 |
+| 1.9 | Orden de los controles | Primero sesión y rol (401/403), después el cuerpo (422). Un pedido sin token con cuerpo inválido da **401** | FastAPI resuelve `requiere_rol` antes del cuerpo; TESTER lo confirma (§1.11) |
+| 1.10 | Sesión (HU-01, HU-02) | Login contra Supabase Auth con `password` y cierre inmediato de esa sesión; token propio HS256 con `JWT_SECRETO`, emisor `movil-buscador-api`, sin el rol; renovación aleatoria guardada como sha256; inactividad, bloqueo, `SESION_VENCIDA` registrada una vez, rol desde `usuario_perfil` | ADR-0003; ADR-0021 punto 3; `sesion.py`, `auth.py` |
+| 1.11 | Reglas de validación | La **tabla de la §3.1**. Es la parte de mayor riesgo | ADR-0021, consecuencias; evaluación §2.3 |
+| 1.12 | Captura (HU-05) | La tabla de la §3.2 y el formato de cifrado de la §3.3 | `rostro.py`, `captura.py` |
+| 1.13 | Purga a las 24 h | Cada `CAPTURA_PURGA_CADA_S`, en una transacción: revisiones pendientes vencidas (`FOR UPDATE SKIP LOCKED`, de a 100) → borra la captura, revisión y consulta a `vencida`, `CAPTURA_ELIMINADA` y `REVISION_VENCIDA`; además borra capturas vencidas huérfanas. Si falla: log `purga_fallida` sin datos y reintento en el ciclo siguiente | `captura.py:54-110`; ADR-0008 |
+| 1.14 | Regla 7 | Ningún error del motor, de una fuente, de Auth o de la base se convierte en "Sin coincidencia" ni en "sin requisitoria". La respuesta del motor y la de las fuentes se validan de forma estricta (§3.4); lo que no calza es error controlado | ADR-0014; `cliente_motor.py:28-29`; `fuente_placas.py:30-31` |
+| 1.15 | Sin registro no hay resultado | Si no se puede escribir la bitácora, la operación responde 503 `SERVICIO_NO_DISPONIBLE` y no devuelve resultado | `placas.py` (`consulta_no_registrada`); ADR-0005 §2 |
+| 1.16 | Variables de entorno | Mismos nombres, mismos valores por defecto y mismo formato (los 26 campos de `config.py`, más `MIGRACION_DATABASE_URL`, `API_APP_CLAVE` y `CLAVE_USUARIOS_PRUEBA`). `DATABASE_URL` y `MIGRACION_DATABASE_URL` siguen siendo `postgresql://…` | `config.py`; ADR-0021 punto 4 |
+| 1.17 | `GET /v1/salud` | Misma forma; `version` en semver. **Decisión propuesta 6:** la versión de la imagen Java es `0.2.0` | `salud.py`; `test_salud.py` |
+| 1.18 | La palabra prohibida | No aparece en ninguna respuesta, log, código ni mensaje de la API (regla de negocio 1) | AGENTS.md regla 1 |
+
+### 2. Operaciones
+
+Las 16 de `openapi.json`: `GET /v1/salud`, `POST /v1/auth/login`, `POST /v1/auth/refresh`, `POST /v1/auth/logout`, `GET /v1/me`, `GET /v1/motivos`, `POST /v1/consultas/placa`, `POST /v1/consultas/rostro`, `GET /v1/revisiones`, `GET /v1/revisiones/{id}`, `GET /v1/revisiones/{id}/captura`, `GET /v1/revisiones/{id}/referencia/{orden}`, `POST /v1/revisiones/{id}/decision`, `GET /v1/consultas`, `GET /v1/consultas/{id}`, `GET /v1/bitacora`. No se agrega ni se quita ninguna (salvo HU-09, con su propio contrato).
+
+### 3. Detalles que la suite no fija por completo
+
+#### 3.1 Reglas de validación (Pydantic → Java)
+
+Valores de Python en `e0cc4f3`. **El TESTER fotografía cada fila contra Python antes de la reescritura** (§4.3). Si una fila no coincide con lo que hace Python, se corrige el contrato, no el código Python.
+
+| # | Dónde | Regla de hoy | Respuesta | Origen |
+|---|---|---|---|---|
+| V1 | Cualquier cuerpo JSON que no es JSON válido (o con basura al final) | Se rechaza | 422 `SOLICITUD_INVALIDA` | FastAPI; `errores.py:82-83` |
+| V2 | `login`: `usuario`, `clave` | Tipo texto **estricto** (un número o un booleano no se convierte), largo ≥ 1 y al menos un carácter que no sea espacio | 422 `SOLICITUD_INVALIDA` | `auth.py:29-35` |
+| V3 | `refresh`: `token_renovacion` | Igual que V2 | 422 `SOLICITUD_INVALIDA` | `auth.py:42-43` |
+| V4 | `consultas/placa`: `placa` | Texto estricto y obligatorio; `motivo_codigo` y `motivo_texto` texto estricto u omitidos | 422 `SOLICITUD_INVALIDA` | `placas.py:57-62` |
+| V5 | `consultas/placa`: orden | Motivo primero (`MOTIVO_REQUERIDO`), formato después (`PLACA_FORMATO_INVALIDO`, con la descripción configurada en el mensaje). La placa se compara después de `strip()` y mayúsculas, con `fullmatch` | 422 con su código | `placas.py:117-145`, `:167-168` |
+| V6 | Motivo `otro` | `motivo_texto` con `strip()` de 10 caracteres o más | 422 `MOTIVO_REQUERIDO` ("Describa el motivo (mínimo 10 caracteres)") | `placas.py:129-134` |
+| V7 | Campos de más en un cuerpo JSON | **Se ignoran** (no se rechazan) | Como si no estuvieran | Pydantic por defecto (`extra="ignore"`) |
+| V8 | Claves repetidas en un cuerpo JSON | **Gana la última** | Como si solo estuviera la última | `json` de Python; el TESTER lo confirma |
+| V9 | `decision`: cuerpo que no es JSON o no es un objeto | Se trata como `{}` | 422 **`DECISION_REQUERIDA`** (no `SOLICITUD_INVALIDA`; se conserva aunque sea raro) | `revisiones.py:366-371` |
+| V10 | `decision`: `decision` | Una de `confirmar`, `descartar`, `no_concluyente` | 422 `DECISION_REQUERIDA` | `revisiones.py:39`, `:373-374` |
+| V11 | `decision`: `motivo` | Texto; si no es texto cuenta como vacío; `strip()` de 10 o más | 422 `MOTIVO_REQUERIDO` | `revisiones.py:40`, `:375-377` |
+| V12 | `bitacora`: `limite` | Entero de 1 a 100; 50 por defecto | 422 `SOLICITUD_INVALIDA` | `consulta_bitacora.py:36-37`, `:127` |
+| V13 | `bitacora`: `desde`, `hasta` | Fecha y hora que acepte Pydantic (ISO 8601; **el TESTER fotografía si acepta números como segundos epoch**) | 422 si no se puede leer | `consulta_bitacora.py:123-124` |
+| V14 | `bitacora`: `tipo` | Uno de los tipos de evento del contrato | 422 | `consulta_bitacora.py:125` |
+| V15 | Parámetro `{id}` que no es UUID | La fotografía del TESTER fija la respuesta (404 o 422) | La de Python | `revisiones.py`, `consultas.py` |
+
+#### 3.2 `POST /v1/consultas/rostro` (multipart propio, en memoria)
+
+| # | Caso | Respuesta | Origen |
+|---|---|---|---|
+| R1 | `Content-Length` mayor que 4 × `CAPTURA_MAX_BYTES`, o cuerpo leído que lo supera | 413 `CAPTURA_DEMASIADO_GRANDE`, sin leer el resto | `rostro.py:45`, `:126-136`, `:182` |
+| R2 | `Content-Type` que no es `multipart/form-data` o sin `boundary` | Se trata como sin partes → falla primero el motivo | `rostro.py:90-96`, `:185` |
+| R3 | Orden | Motivo (V5/V6) → captura vacía o ausente (422 `SOLICITUD_INVALIDA`) → captura de más de `CAPTURA_MAX_BYTES` (413) → no empieza con `FF D8 FF` (422 `SOLICITUD_INVALIDA`) → motor | `rostro.py:182-196` |
+| R4 | Parte repetida con el mismo nombre | **Gana la primera** | `rostro.py:110` (`setdefault`) |
+| R5 | Nombre de archivo y tipo declarado de la parte | No se miran: se mira el contenido | `rostro.py` (`startswith(b"ÿØÿ")`) |
+| R6 | Nada a disco | La captura **nunca** se escribe en disco, tampoco como temporal de *multipart* | ADR-0008; ADR-0021 punto 5; `test_no_candidato_no_deja_nada` |
+| R7 | Bytes al motor | El motor recibe **exactamente** los bytes de la parte `captura`, sin decodificar, recodificar, reescalar ni quitar metadatos | ADR-0021 punto 5; ADR-0019 punto 5 |
+
+#### 3.3 Formato del cifrado de la captura (compatibilidad Python ↔ Java)
+
+- AES-256-GCM. Llave: `CAPTURA_LLAVE`, base64 estándar con validación estricta, **32 bytes** al decodificar; si falta o no cumple, no se guarda la captura del candidato y la API responde 503 (como hoy).
+- *Nonce* de 12 bytes aleatorios, en la columna `nonce`.
+- `imagen_cifrada` = texto cifrado seguido de la etiqueta de 16 bytes (el formato de `cryptography` `AESGCM.encrypt`, el mismo que da `Cipher` `AES/GCM/NoPadding` con etiqueta de 128 bits).
+- Dato asociado (AAD): el `consulta_id` como texto UTF-8, en la forma canónica del UUID en minúsculas con guiones.
+- **Compatibilidad exigida:** una fila escrita por la API en Python se lee con la API en Java (`GET /v1/revisiones/{id}/captura` devuelve los mismos bytes), y al revés.
+
+Origen: `captura.py:33-50`; ADR-0021 punto 5.
+
+#### 3.4 Validación de las respuestas del motor y de las fuentes
+
+- **Motor:** estricta, sin conversión de tipos y **rechazando campos de más** (`extra="forbid"`): `score` y `score_max` entre −1 y 1, a lo sumo 3 candidatos. Lo que no calza con `contratos/motor/` es error controlado (502/503 según el contrato de HU-05), nunca una banda. Origen: `cliente_motor.py:28-64`.
+- **Fuente de placas:** estricta sin conversión de tipos; **los campos de más se ignoran** (no tiene `extra="forbid"`; se conserva). Timeout `FUENTE_TIMEOUT_S` y un reintento solo en lecturas. Origen: `fuente_placas.py:30-105`.
+- Motor: timeout `MOTOR_TIMEOUT_S`, **sin reintento**. Origen: `config.py` (decisión 5 de HU-05).
+
+#### 3.5 Lo que cambia por dentro y se ve desde afuera
+
+| # | Qué | Antes (Python) | Después (Java) | Origen |
+|---|---|---|---|---|
+| C1 | Imagen de `api` | `python:3.12-slim` | Temurin 21 JRE con versión fijada (sin `latest`), usuario sin privilegios UID 10001, **sin `python` instalado**, sin código fuente ni pruebas | ADR-0021; evaluación §5.1 |
+| C2 | *Healthcheck* | `python -c urllib…` | Sin `python`, con `start_period` suficiente para la JVM | evaluación §5.1 |
+| C3 | Memoria | — | Tope de la JVM de unos 512 MB por `JAVA_TOOL_OPTIONS` | ADR-0021, consecuencias |
+| C4 | Directorio temporal | — | En `tmpfs` | ADR-0021 punto 5 |
+| C5 | Montaje `../services/api/tests:/app/tests:ro` en `api` | Sí | **No** (en el *override* de Java y, desde el corte, en el compose base) | evaluación §2.1 punto 7 |
+| C6 | Migraciones | Alembic, tabla `alembic_version` | Flyway, tabla `flyway_schema_history` | ADR-0021 punto 4 (D2) |
+| C7 | Spring | — | Sin Actuator expuesto, sin banner, sin página de error por defecto, `include-stacktrace` e `include-message` en `never` | ADR-0021 puntos 3 y 7 |
+
+#### 3.6 Comandos de la imagen (DECISIÓN PROPUESTA 2)
+
+| Hoy | Java | Qué hace (sin cambios) |
+|---|---|---|
+| `python -m app.migrar` (al arrancar) | `migrar` | Flyway V1 a V4 como el dueño (`MIGRACION_DATABASE_URL`, o `DATABASE_URL` si falta), y después la clave de `api_app` como parámetro, sin que aparezca en una sentencia ni en un log. Imprime `api_app: clave fijada` si hay `API_APP_CLAVE` |
+| `python -m app.cargar_usuarios` | `cargar-usuarios` | Carga idempotente de los usuarios de prueba, sin imprimir la clave |
+| `alembic upgrade head` (prueba de HU-07) | `migrar` | — |
+
+Uso: `docker compose … run --rm api migrar` y `docker compose … run --rm api cargar-usuarios`. Sin argumento, la imagen migra y después sirve (como hoy). Lo mismo con `herramientas` en el VPS.
+
+## 4. Criterio de equivalencia
+
+### 4.1 La suite es el criterio
+
+Java es equivalente cuando **la misma suite, en el mismo commit de pruebas**, da el mismo resultado contra Python y contra Java:
+
+```text
+# desde el anfitrión, con el venv de pruebas (C:\Willy\Trabajo\MININTER\venv-pruebas), en segundo plano (~10 min)
+pytest services/api/tests --integracion              # contra la API en Python (compose base)
+pytest services/api/tests --integracion --api-java   # contra la API en Java (compose base + override, §5)
+```
+
+Lo mismo para `services/motor/tests` y `services/simuladores/tests`, que no deben cambiar de resultado.
+
+### 4.2 Primero el arnés, probado contra Python
+
+El TESTER adapta el arnés antes de que cuente ningún rojo de Java (evaluación §2.1, puntos 1 a 7):
+
+- Nada del arnés corre `python` dentro del contenedor `api`: los pedidos desde la red interna salen de un contenedor de pruebas propio en la red `interna`; el entorno se lee con `docker inspect`; la búsqueda de la marca del JPEG se hace sobre una copia del sistema de archivos del contenedor (`docker export` o `docker cp`).
+- Las pruebas de HU-01 (`cargar_usuarios`) y HU-07 (`alembic upgrade head`) usan los comandos de la §3.6 cuando corren contra Java, y los de hoy contra Python.
+- La opción `--api-java` agrega el *override* de la §5. Sin la opción, el arnés corre contra Python como hoy.
+- **Ninguna aserción se quita ni se afloja.** El veredicto lo comprueba con `git diff` de las pruebas.
+- **Gate:** el arnés adaptado da contra Python el mismo resultado que el arnés de hoy (204 pruebas, mismos verdes, mismas omitidas). El TESTER lo informa con el commit del arnés. Hasta ese gate, un rojo de Java no se arbitra.
+
+### 4.3 Pruebas nuevas (riesgos propios de Java)
+
+El TESTER las escribe y **las corre primero contra Python**: lo que Python hace es lo esperado.
+
+| # | Qué comprueba | Origen |
+|---|---|---|
+| N1 | Cada fila V1 a V15 y R1 a R5 (la fotografía de §3.1 y §3.2) | ADR-0021, consecuencias |
+| N2 | Después de una consulta de rostro sin candidato y con candidato, ningún archivo del contenedor `api` (incluidos `/tmp` y el directorio de *multipart*) tiene la marca del JPEG | R6 |
+| N3 | El motor recibe los mismos bytes que se mandaron (el `motor-doble` devuelve o registra el sha256 de lo que recibe) | R7 |
+| N4 | 401 y 403 de seguridad con el formato de error, `WWW-Authenticate`, `X-Id-Traza` y `no-store`; ninguna respuesta con HTML ni traza de la pila (URL mal codificada, cabecera inválida, `/error`) | §1.4 a 1.7 |
+| N5 | Nada de Actuator expuesto (`/actuator`, `/actuator/health` → 404 con el formato de error) | C7 |
+| N6 | Captura cifrada por Python se lee con Java y al revés (§3.3) | §3.3 |
+| N7 | El esquema que deja Flyway es igual al que deja Alembic: `pg_dump --schema-only` de las dos bases, normalizado, difiere **solo** en `alembic_version` / `flyway_schema_history`. Mismos `GRANT`/`REVOKE`, trigger y roles | ADR-0021 punto 4 |
+| N8 | La imagen de `api` no tiene `python` ni `python3` | C1 |
+| N9 | Purga concurrente con una decisión en curso: la revisión termina `decidida` o `vencida`, nunca las dos ni ninguna, y la bitácora es coherente | evaluación §2.3 punto 5 |
+
+### 4.4 Mejora medible (lo que el refactor tiene que lograr)
+
+| Qué se mide | Hoy | Esperado | Cómo se comprueba |
+|---|---|---|---|
+| Lenguaje de la API | Python | Ningún `.py` en `services/api/` fuera de `tests/` después del corte | `git ls-files services/api ':!services/api/tests' \| grep -c '\.py$'` → 0 |
+| Suite contra Java | — | El mismo resultado que contra Python en el mismo commit de pruebas (204 + nuevas) | §4.1 |
+| Esquema | Alembic | Igual al de Alembic | N7 |
+| Desempeño (B2) | Python `934124b`: p95 placa 71 ms, rostro 140 ms, login 190 ms; 1.093 pedidos 200 | **Se informa** con el mismo guion. **Decisión propuesta 5:** si algún p95 pasa del doble del de Python, o la memoria de `api` pasa de 768 MB, se escala | `pruebas/carga/`, `docker stats` |
+| Umbrales | 0,363 / 0,28 | Sin cambios, sin recalibrar (si R7 se cumple) | ADR-0021 punto 9 |
+
+## 5. Cómo se corre Java antes del corte
+
+- **Hasta el corte, el compose base construye `api` desde `services/api/` (Python)**, como hoy (ADR-0021 punto 8).
+- DEV-B crea **`services/api-java/docker-compose.java.yml`**, un *override* que solo cambia el servicio `api` (`build:` a `services/api-java/`, sin el montaje de las pruebas, `tmpfs`, `JAVA_TOOL_OPTIONS`, *healthcheck*). Se usa así: `docker compose -f infra/docker-compose.yml -f services/api-java/docker-compose.java.yml …` (DECISIÓN PROPUESTA 3).
+- **El compose del proyecto es uno solo y lo usa uno a la vez** (DECISIÓN PROPUESTA 4). El turno lo da el LEAD en una M-n del encargo. Mientras DEV-A, el TESTER o el humano usan el compose (bloque del 4 y 5-dic, suite de HU-05/06, sesiones en el S23), **DEV-B no lo levanta, no lo recrea y no toca sus volúmenes ni sus puertos**. Para probar por su cuenta usa contenedores propios con otro nombre de proyecto, sin puertos publicados que choquen y con sus propios volúmenes.
+- **El volumen `datos-bd` del proyecto no lo migra Flyway antes del corte:** la base de Python guarda la evidencia del bloque (H10/K2, ventanas de carga). Java corre con su propia base hasta el corte (cómo, lo decide DEV-B dentro del *override*).
+
+## 6. Cómo se reparten DEV-A y DEV-B
+
+| | DEV-A | DEV-B |
+|---|---|---|
+| Qué | Bloque HU-05/06 en Python (4-5 dic) y sus arreglos; HU-09 en la app; VPS (fase B de DESPLIEGUE-01); en el corte, `infra/`, `scripts/` y `docs/despliegue/` | La API en Java en `services/api-java/`; el *endpoint* de HU-09 en Java (con el contrato de HU-09); en el corte, el paso de `services/api-java/` a `services/api/` |
+| Rutas | Las del DEV en `AGENTS.md`, **salvo** `services/api-java/` | Solo `services/api-java/` e `informes/DEV-B-*.md` (y, en la ventana de corte, `services/api/` salvo `tests/`) |
+| `services/api/` (Python) | **Congelado** desde el veredicto de HU-05/06: solo cambios que pida una M-n del LEAD | No la toca antes del corte; la lee como referencia |
+| Arreglos de Python después del veredicto | Los hace DEV-A con M-n del LEAD | **Los porta a Java**: el LEAD los lista en una M-n con el commit de Python |
+| Commits | `[DEV]` (o `[DEV-A]`) | `[DEV-B]` |
+| Compose | El base (`infra/`) | Solo su *override* (§5) |
+
+Rostro y revisión (HU-05, HU-06) **se portan desde el commit con veredicto** del bloque, no antes (evaluación §4.4).
+
+## 7. El corte
+
+1. **Condición:** DEV-B entregó (`ENTREGA DEV-B`) con la suite en verde contra Java con el *override*, y el TESTER confirmó el gate del arnés (§4.2).
+2. **Etiqueta:** el LEAD pone `api-python-referencia` en el último commit con la API en Python (local; se sube solo con el OK del humano).
+3. **Ventana de corte** (una M-n del LEAD; DEV-A y DEV-B no tocan los archivos del otro durante la ventana):
+   - DEV-B: el código Java pasa de `services/api-java/` a `services/api/` (salvo `tests/`, que no se toca). El Python de `services/api/` y `services/api-java/` se borran. El *override* desaparece.
+   - DEV-A: el compose base (`api` y `herramientas`, sin el montaje de las pruebas, con lo de C1 a C5), los comandos de `herramientas`, `scripts/desplegar.ps1` (líneas 68 a 77) y `docs/despliegue/MANUAL-DESPLIEGUE.md` (líneas 179 a 181). El servicio sigue llamándose `api`, en el puerto 8000, con las mismas redes y variables.
+   - El LEAD saca de `AGENTS.md` la fila temporal de DEV-B.
+4. **Una sola suite completa**, con la orden expresa del LEAD, sobre el commit de corte (ya sin `--api-java`), más la carga B2 con Java → veredicto → PR. El corte vive en la rama `api-java`: **`main` sigue con Python hasta que el humano mergee el PR**, así que Python es la referencia hasta el veredicto (ADR-0021 punto 8).
+5. **La ruta final es `services/api/`** (por defecto del ADR-0021 punto 8; no se conserva `services/api-java/`).
+6. Después del merge: DEV-A vuelve a desplegar en el VPS solo `api` y `herramientas`, sin tocar el motor ni la galería (K3 sigue valiendo). **La demo al MININTER va con la API en Java, después del veredicto de Java y del VPS** (adenda del humano, 2-dic).
+
+## 8. Lo que este contrato deja para otros
+
+- **DESPLIEGUE-01 v3** (LEAD, después del corte): §1, §3 (Flyway por el *Session pooler*, `sslmode`, `JWT_SECRETO` ≥ 32 bytes), §4 y §6 (evaluación §5.3).
+- **HU-09:** su contrato (LEAD) define el *endpoint*; lo construye DEV-B en Java y DEV-A la app.
+- **B4 y TECH-DESIGN:** los actualiza el ARCH (evaluación §5.4 y §5.5).
+
+## Nombres que no se negocian
+
+`services/api-java/` · `services/api-java/docker-compose.java.yml` · `--api-java` · comandos `migrar` y `cargar-usuarios` · etiqueta `api-python-referencia` · rama `api-java` · `ENTREGA DEV-B` · prefijo `[DEV-B]` · `informes/DEV-B-API-JAVA.md` · `informes/TESTER-API-JAVA.md` · `informes/VEREDICTO-API-JAVA.md`. Y todos los nombres de `openapi.json`, de las variables de entorno y de la bitácora, que no cambian.
+
+## 9. Ramas y rebase
+
+- `api-java` sale de `hu-05` `e0cc4f3`. DEV-B trabaja ahí desde el día 1 (base, migraciones, sesión, placa, bitácora).
+- Cuando `hu-05` tenga veredicto y el humano la mergee a `main`, el LEAD rebasa `api-java` sobre `main` y avisa a DEV-B y al TESTER. Desde ese commit, el Python de referencia es el del veredicto.
+- El TESTER adapta el arnés en `api-java`, después del rebase.
+
+## 10. Rutas de cada rol
+
+| Rol | Rutas | Origen |
+|---|---|---|
+| TESTER | Las de `AGENTS.md` (`services/api/tests/`, `pruebas/carga/`, `pruebas/datos/`, `informes/TESTER-*.md`, …). El contenedor de pruebas del arnés y su compose van en `services/api/tests/` | AGENTS.md; DECISIÓN PROPUESTA 1 |
+| DEV-B | `services/api-java/` e `informes/DEV-B-*.md`. En la ventana de corte, además, `services/api/` (salvo `tests/`) | ADR-0021 D4; DECISIÓN PROPUESTA 1 |
+| DEV-A | Las del DEV en `AGENTS.md`, salvo `services/api-java/` | AGENTS.md |
+| LEAD | `docs/contratos/`, `AGENTS.md`, `informes/VEREDICTO-*.md` | AGENTS.md |
+
+**No hay pruebas dentro de `services/api-java/`** como criterio. Si DEV-B escribe pruebas unitarias propias (JUnit, en `services/api-java/src/test/`), son suyas y no cuentan para el veredicto (DECISIÓN PROPUESTA 1).
+
+## Decisiones propuestas (no venían en la tarea)
+
+| # | Decisión | Por qué hace falta | Estado |
+|---|---|---|---|
+| 1 | Rutas: DEV-B = `services/api-java/` (incluido `src/test/`, solo para sus pruebas unitarias) + `informes/DEV-B-*.md`; las pruebas que cuentan siguen en `services/api/tests/` (TESTER) | D4 fija la carpeta, no quién es dueño de las pruebas ni del informe | Pendiente |
+| 2 | Comandos `migrar` y `cargar-usuarios` como argumento de la imagen (§3.6) | Las pruebas de HU-01 y HU-07 y `herramientas` los llaman por nombre | Pendiente |
+| 3 | El *override* vive en `services/api-java/docker-compose.java.yml` (ruta de DEV-B) y no en `infra/` | Así DEV-B no toca `infra/`, que es de DEV-A (evaluación §4.4) | Pendiente |
+| 4 | Un solo compose a la vez, con turno que da el LEAD; DEV-B no migra `datos-bd` antes del corte | Los dos DEV y el TESTER comparten la máquina y el nombre del proyecto de compose; la base guarda la evidencia del bloque | Pendiente |
+| 5 | B2 con Java: se informa; se escala si un p95 pasa del doble de Python o la memoria de `api` pasa de 768 MB | La tarea pide volver a medir, no fija un límite | Pendiente |
+| 6 | `version` de la API en Java = `0.2.0` | `test_salud.py` exige semver; distingue en `/v1/salud` qué API responde | Pendiente |
+| 7 | El corte vive en la rama `api-java` antes de la suite final; `main` sigue en Python hasta el merge | El playbook pide una sola suite sobre el commit definitivo, y el ADR pide que Python sea referencia hasta el veredicto: así se cumplen las dos | Pendiente |
+
+## Fuera del contrato (decide DEV-B)
+
+La estructura de paquetes y clases, `JdbcTemplate` o `JdbcClient`, cómo se convierte la URL `postgresql://` a JDBC, la herramienta del *healthcheck*, Maven (versiones fijas sin rangos, tomadas del BOM de Spring Boot 4.1.x, anotadas en su informe, incluida la de Flyway), cómo arma su base de desarrollo aislada. Todo respetando el ADR-0021: sin JPA, sin WebFlux, sin springdoc en marcha, SQL explícito, `STATELESS`, sin CSRF.
+
+## Preguntas abiertas para el humano
+
+1. ¿Aprueba las decisiones propuestas 1 a 7?
+2. **Hallazgo:** la purga de Python **ya** usa `FOR UPDATE SKIP LOCKED` (`captura.py:54-62`); el ADR-0021 punto 5 lo da como brecha "si alguna vez hay dos instancias". El contrato lo conserva (§1.13). Va al ARCH como precisión, sin acción del humano.
+
+## Changelog
+
+| Versión | Fecha | Cambio | Motivo | Aprobado por |
+|---|---|---|---|---|
+| v1 | 2026-12-02 | Versión inicial | Encargo PM (PA #37, ADR-0021 aceptado `01dba10`) | Pendiente |
