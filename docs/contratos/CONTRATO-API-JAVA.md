@@ -2,7 +2,7 @@
 
 **Tipo:** Refactor. La API hace lo mismo que hoy, con el mismo contrato HTTP; cambian el lenguaje, el framework y la herramienta de migraciones.
 **Versión:** v1
-**Estado:** **Pendiente de aprobación** (humano vía PM)
+**Estado:** **Aprobado** (humano vía PM, 2026-12-02), con las 7 decisiones propuestas
 **Origen:** encargo PM → LEAD (2026-12-02); PRD PA #37 (`7fa61e1`, adenda `e0cc4f3`); ADR-0021 **Aceptado** (rama `arch-api-java`, `01dba10`), con las decisiones D1 a D4 del humano; evaluación `docs/arch/evaluaciones/PA-37-api-java-reestimacion.md` (`01dba10`), §1, §2, §3, §4.4 y §5
 **Rama de trabajo:** `api-java`, desde `hu-05` `e0cc4f3`. Worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-java`. Sin push ni merge. Cuando `hu-05` se mergee a `main`, el LEAD la rebasa sobre `main` (§9)
 **Quién trabaja:** **DEV-B** (segundo DEV, solo Java), **DEV-A** (el DEV de siempre: bloque, HU-09 en la app, VPS) y **el TESTER**. Las rutas de cada uno están en la §10
@@ -202,14 +202,14 @@ El TESTER las escribe y **las corre primero contra Python**: lo que Python hace 
 
 - **Hasta el corte, el compose base construye `api` desde `services/api/` (Python)**, como hoy (ADR-0021 punto 8).
 - DEV-B crea **`services/api-java/docker-compose.java.yml`**, un *override* que solo cambia el servicio `api` (`build:` a `services/api-java/`, sin el montaje de las pruebas, `tmpfs`, `JAVA_TOOL_OPTIONS`, *healthcheck*). Se usa así: `docker compose -f infra/docker-compose.yml -f services/api-java/docker-compose.java.yml …` (DECISIÓN PROPUESTA 3).
-- **El compose del proyecto es uno solo y lo usa uno a la vez** (DECISIÓN PROPUESTA 4). El turno lo da el LEAD en una M-n del encargo. Mientras DEV-A, el TESTER o el humano usan el compose (bloque del 4 y 5-dic, suite de HU-05/06, sesiones en el S23), **DEV-B no lo levanta, no lo recrea y no toca sus volúmenes ni sus puertos**. Para probar por su cuenta usa contenedores propios con otro nombre de proyecto, sin puertos publicados que choquen y con sus propios volúmenes.
+- **El compose del proyecto es uno solo y lo usa uno a la vez** (DECISIÓN PROPUESTA 4). El turno lo da el LEAD en una M-n del encargo. Mientras DEV-A, el TESTER o el humano usan el compose (preparación del 3-dic y sesión del bloque del 4-dic, suite de HU-05/06, sesiones en el S23), **DEV-B no lo levanta, no lo recrea y no toca sus volúmenes ni sus puertos**. Para probar por su cuenta usa contenedores propios con otro nombre de proyecto, sin puertos publicados que choquen y con sus propios volúmenes.
 - **El volumen `datos-bd` del proyecto no lo migra Flyway antes del corte:** la base de Python guarda la evidencia del bloque (H10/K2, ventanas de carga). Java corre con su propia base hasta el corte (cómo, lo decide DEV-B dentro del *override*).
 
 ## 6. Cómo se reparten DEV-A y DEV-B
 
 | | DEV-A | DEV-B |
 |---|---|---|
-| Qué | Bloque HU-05/06 en Python (4-5 dic) y sus arreglos; HU-09 en la app; VPS (fase B de DESPLIEGUE-01); en el corte, `infra/`, `scripts/` y `docs/despliegue/` | La API en Java en `services/api-java/`; el *endpoint* de HU-09 en Java (con el contrato de HU-09); en el corte, el paso de `services/api-java/` a `services/api/` |
+| Qué | Bloque HU-05/06 en Python (preparación el 3-dic, sesión el 4-dic) y sus arreglos; HU-09 en la app; VPS (fase B de DESPLIEGUE-01); en el corte, `infra/`, `scripts/` y `docs/despliegue/` | La API en Java en `services/api-java/`; el *endpoint* de HU-09 en Java (con el contrato de HU-09); en el corte, el paso de `services/api-java/` a `services/api/` |
 | Rutas | Las del DEV en `AGENTS.md`, **salvo** `services/api-java/` | Solo `services/api-java/` e `informes/DEV-B-*.md` (y, en la ventana de corte, `services/api/` salvo `tests/`) |
 | `services/api/` (Python) | **Congelado** desde el veredicto de HU-05/06: solo cambios que pida una M-n del LEAD | No la toca antes del corte; la lee como referencia |
 | Arreglos de Python después del veredicto | Los hace DEV-A con M-n del LEAD | **Los porta a Java**: el LEAD los lista en una M-n con el commit de Python |
@@ -242,7 +242,7 @@ Rostro y revisión (HU-05, HU-06) **se portan desde el commit con veredicto** de
 
 ## 9. Ramas y rebase
 
-- `api-java` sale de `hu-05` `e0cc4f3`. DEV-B trabaja ahí desde el día 1 (base, migraciones, sesión, placa, bitácora).
+- `api-java` sale de `hu-05` `e0cc4f3`. DEV-B trabaja ahí desde el 3-dic (base, migraciones, sesión, placa, bitácora).
 - Cuando `hu-05` tenga veredicto y el humano la mergee a `main`, el LEAD rebasa `api-java` sobre `main` y avisa a DEV-B y al TESTER. Desde ese commit, el Python de referencia es el del veredicto.
 - El TESTER adapta el arnés en `api-java`, después del rebase.
 
@@ -261,13 +261,13 @@ Rostro y revisión (HU-05, HU-06) **se portan desde el commit con veredicto** de
 
 | # | Decisión | Por qué hace falta | Estado |
 |---|---|---|---|
-| 1 | Rutas: DEV-B = `services/api-java/` (incluido `src/test/`, solo para sus pruebas unitarias) + `informes/DEV-B-*.md`; las pruebas que cuentan siguen en `services/api/tests/` (TESTER) | D4 fija la carpeta, no quién es dueño de las pruebas ni del informe | Pendiente |
-| 2 | Comandos `migrar` y `cargar-usuarios` como argumento de la imagen (§3.6) | Las pruebas de HU-01 y HU-07 y `herramientas` los llaman por nombre | Pendiente |
-| 3 | El *override* vive en `services/api-java/docker-compose.java.yml` (ruta de DEV-B) y no en `infra/` | Así DEV-B no toca `infra/`, que es de DEV-A (evaluación §4.4) | Pendiente |
-| 4 | Un solo compose a la vez, con turno que da el LEAD; DEV-B no migra `datos-bd` antes del corte | Los dos DEV y el TESTER comparten la máquina y el nombre del proyecto de compose; la base guarda la evidencia del bloque | Pendiente |
-| 5 | B2 con Java: se informa; se escala si un p95 pasa del doble de Python o la memoria de `api` pasa de 768 MB | La tarea pide volver a medir, no fija un límite | Pendiente |
-| 6 | `version` de la API en Java = `0.2.0` | `test_salud.py` exige semver; distingue en `/v1/salud` qué API responde | Pendiente |
-| 7 | El corte vive en la rama `api-java` antes de la suite final; `main` sigue en Python hasta el merge | El playbook pide una sola suite sobre el commit definitivo, y el ADR pide que Python sea referencia hasta el veredicto: así se cumplen las dos | Pendiente |
+| 1 | Rutas: DEV-B = `services/api-java/` (incluido `src/test/`, solo para sus pruebas unitarias) + `informes/DEV-B-*.md`; las pruebas que cuentan siguen en `services/api/tests/` (TESTER) | D4 fija la carpeta, no quién es dueño de las pruebas ni del informe | Aprobada (humano vía PM, 2-dic) |
+| 2 | Comandos `migrar` y `cargar-usuarios` como argumento de la imagen (§3.6) | Las pruebas de HU-01 y HU-07 y `herramientas` los llaman por nombre | Aprobada (humano vía PM, 2-dic) |
+| 3 | El *override* vive en `services/api-java/docker-compose.java.yml` (ruta de DEV-B) y no en `infra/` | Así DEV-B no toca `infra/`, que es de DEV-A (evaluación §4.4) | Aprobada (humano vía PM, 2-dic) |
+| 4 | Un solo compose a la vez, con turno que da el LEAD; DEV-B no migra `datos-bd` antes del corte | Los dos DEV y el TESTER comparten la máquina y el nombre del proyecto de compose; la base guarda la evidencia del bloque | Aprobada (humano vía PM, 2-dic) |
+| 5 | B2 con Java: se informa; se escala si un p95 pasa del doble de Python o la memoria de `api` pasa de 768 MB | La tarea pide volver a medir, no fija un límite | Aprobada (humano vía PM, 2-dic) |
+| 6 | `version` de la API en Java = `0.2.0` | `test_salud.py` exige semver; distingue en `/v1/salud` qué API responde | Aprobada (humano vía PM, 2-dic) |
+| 7 | El corte vive en la rama `api-java` antes de la suite final; `main` sigue en Python hasta el merge | El playbook pide una sola suite sobre el commit definitivo, y el ADR pide que Python sea referencia hasta el veredicto: así se cumplen las dos | Aprobada (humano vía PM, 2-dic) |
 
 ## Fuera del contrato (decide DEV-B)
 
@@ -275,11 +275,11 @@ La estructura de paquetes y clases, `JdbcTemplate` o `JdbcClient`, cómo se conv
 
 ## Preguntas abiertas para el humano
 
-1. ¿Aprueba las decisiones propuestas 1 a 7?
+1. ~~¿Aprueba las decisiones propuestas 1 a 7?~~ Aprobadas (2-dic).
 2. **Hallazgo:** la purga de Python **ya** usa `FOR UPDATE SKIP LOCKED` (`captura.py:54-62`); el ADR-0021 punto 5 lo da como brecha "si alguna vez hay dos instancias". El contrato lo conserva (§1.13). Va al ARCH como precisión, sin acción del humano.
 
 ## Changelog
 
 | Versión | Fecha | Cambio | Motivo | Aprobado por |
 |---|---|---|---|---|
-| v1 | 2026-12-02 | Versión inicial | Encargo PM (PA #37, ADR-0021 aceptado `01dba10`) | Pendiente |
+| v1 | 2026-12-02 | Versión inicial | Encargo PM (PA #37, ADR-0021 aceptado `01dba10`) | Humano vía PM (2026-12-02), con las decisiones 1 a 7 |
