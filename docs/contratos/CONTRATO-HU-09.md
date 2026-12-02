@@ -1,11 +1,11 @@
 # CONTRATO — HU-09 Aviso simulado al 105
 
 **Tipo:** Feature
-**Versión:** v1
+**Versión:** v1.1 (PROPUESTA, pendiente del humano vía PM)
 **Estado:** **Aprobado** (humano vía PM, 2026-12-02): P1 = no (solo la placa), P2 = A (todos los candidatos) y las decisiones 1 a 6
 **Origen:** encargo PM → LEAD (2026-12-02, aprobado por el humano): "el CONTRATO de HU-09, con el endpoint en Java según el ADR-0021 y la app a cargo del DEV-A". HU-09 aprobada el 2026-11-20 y dentro del MVP (PRD, decisión del humano del 2026-11-24). ADR-0016 (supuestos de trabajo del PA #32 y del PA #34). Wireframes aprobados (`docs/ux/wireframes/HU-09-aviso-simulado-105.md`)
 **Quién:** **DEV-A**, la app (Flutter) y `contratos/api/openapi.json` · **DEV-B**, el *endpoint* en Java · **TESTER**, las pruebas de la API y de la app y la sesión en el S23 · **UX**, la revisión de AVI-00 a AVI-03, PLA-05 y VER-02
-**Rama:** `hu-09`, que sale de `main` cuando se mergee `hu-05`. Ver §8 para el orden con la API en Java
+**Rama:** `hu-09`, que sale **ya** de `hu-05` `89c7808` (v1.1, adelanto autorizado por el humano vía PM el 2-dic) y se rebasa sobre `main` cuando se mergee `hu-05`. Worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-hu09`. Ver §8 para el orden con la API en Java
 **Pasa por UX:** sí (§7)
 
 ---
@@ -118,6 +118,38 @@ Cualquier otra (sin requisitoria, placa no registrada, error, pendiente de revis
 
 **La palabra prohibida** (regla 1) no aparece en ningún texto.
 
+#### 3.1 Borde de la ubicación (v1.1)
+
+Como la cámara y el OCR (CONTRATO-MIGRACION-FLUTTER §2), la ubicación entra a la app por un **borde** que las pruebas reemplazan con un doble:
+
+```dart
+// apps/movil/lib/bordes/ubicacion.dart, exportado por package:movil_buscador/bordes/bordes.dart
+enum PermisoUbicacion { concedido, denegado }
+
+class LecturaUbicacion {
+  const LecturaUbicacion({required this.latitud, required this.longitud,
+      required this.precisionM, required this.hora});
+  final double latitud;
+  final double longitud;
+  final double precisionM;   // el "± N m"
+  final DateTime hora;       // hora de la lectura
+}
+
+abstract class UbicacionAviso {
+  /// Si nunca se pidió, lo pide al sistema (AVI-00). Si ya se pidió, devuelve el estado sin preguntar.
+  Future<PermisoUbicacion> asegurarPermisoUbicacion();
+
+  /// UNA lectura nueva, sin la última ubicación conocida. null = no disponible
+  /// (GPS apagado, sin respuesta dentro de tiempoMaximo o error del sistema).
+  Future<LecturaUbicacion?> leerUnaVez({required Duration tiempoMaximo});
+}
+```
+
+- `Dependencias` suma `final UbicacionAviso? ubicacion;` (opcional, como `camaraRostro`). Si es `null`, AVI-01 muestra "Ubicación no disponible." sin pedir permiso.
+- La app llama `asegurarPermisoUbicacion()` solo al pulsar el botón (A4), **a lo sumo una vez por consulta** (A6), y `leerUnaVez(tiempoMaximo: Duration(seconds: 10))` una vez por apertura de AVI-01 (A5). Si `leerUnaVez` lanza una excepción, cuenta como `null` (A7).
+- Fuera de `apps/movil/lib/bordes/`, ningún archivo importa `package:geolocator` (se comprueba con `grep` en `apps/movil/lib/`). La implementación real (`geolocator` con `forceLocationManager: true`) va en `dispositivo.dart` y solo la usa `lib/main.dart`.
+- La API se reemplaza como siempre: `Dependencias.clienteHttp` (`MockClient`) con las formas de la §1.
+
 ### 4. Teléfono y red (DEV-A, en el S23)
 
 - **Permisos:** `ACCESS_FINE_LOCATION` y `ACCESS_COARSE_LOCATION`. **Sin** `ACCESS_BACKGROUND_LOCATION`. Comprobación: el manifiesto del APK con `aapt`/`apkanalyzer`.
@@ -130,8 +162,8 @@ Cualquier otra (sin requisitoria, placa no registrada, error, pendiente de revis
 | Dónde | Qué |
 |---|---|
 | `services/api/tests/` (contra Java) | §1 y §2 completos, incluidos los dos `POST` a la vez, el rechazo de cualquier campo de más, y que la bitácora no tiene coordenadas |
-| `apps/movil/test/` (`flutter_test`, con dobles de la ubicación y de la API) | A1 a A15 |
-| `apps/movil/integration_test/` y la sesión en el S23 | A4 a A7 con el GPS real, §4 (permisos, red) |
+| `apps/movil/test/` (`flutter_test`, con el doble de `UbicacionAviso` de la §3.1 y `MockClient` con las formas de la §1) | A1 a A15. **Se escribe y se corre ya** (v1.1), sin contenedores |
+| `apps/movil/integration_test/` y la sesión en el S23 | A4 a A7 con el GPS real, §4 (permisos, red). **Después** del *endpoint* real (§8 punto 3) |
 
 ### 6. `contratos/api/openapi.json` (DEV-A)
 
@@ -145,7 +177,7 @@ El UX revisa con capturas de `flutter_test` y del S23: PLA-05 y VER-02 con el bo
 
 Este *endpoint* **no** puede entrar en `api-java` antes del veredicto de la API en Java: cambia `openapi.json`, y la API en Python, que es la referencia de la equivalencia, fallaría `test_contrato_openapi.py`. Por eso:
 
-1. **`hu-09` sale de `main`** cuando se mergee `hu-05` (hacia el 6-dic). DEV-A hace ahí la app y el cambio de `openapi.json` **desde el 7-dic**, contra dobles de la API.
+1. **`hu-09` sale ya de `hu-05` `89c7808`** (v1.1, adelanto autorizado por el humano vía PM, 2-dic). DEV-A hace ahí la app y el cambio de `openapi.json`, contra dobles de la API (§3.1). **Nada de contenedores, compose ni `--integracion`** hasta el *endpoint* real: el compose del proyecto es el de `hu-05`. Cuando el humano mergee `hu-05` a `main`, el LEAD rebasa `hu-09` sobre `main` y los arreglos del veredicto de HU-05/06 entran ahí.
 2. Cuando el humano mergee `api-java` a `main` (hacia el 19-dic), el LEAD rebasa `hu-09` sobre `main`. **DEV-B construye el *endpoint* en `services/api/` (ya en Java)**, con una M-n que le abre esa ruta para HU-09.
 3. El TESTER corre §5 contra Java y la sesión en el S23 → UX → suite → veredicto de HU-09 (hacia el 23-dic) → PR.
 4. **Flyway:** si DEV-B necesita una migración (por ejemplo, un índice único para "un aviso por consulta"), va como **V5**, solo en Java. El esquema no se compara con Alembic después del corte.
@@ -154,7 +186,7 @@ Este *endpoint* **no** puede entrar en `api-java` antes del veredicto de la API 
 
 ## Nombres que no se negocian
 
-`GET` / `POST /v1/consultas/{id}/aviso-105` · `ubicacion_disponible` · `habilitado` · `registrado_en` · `mensaje.placa` · `mensaje.candidatos[].orden`, `codigo_requisitoria`, `nombre` · `AVISO_105_SIMULADO` · `AVISO_YA_REGISTRADO` · `AVISO_NO_HABILITADO` · "Avisar al 105 (simulado)" · "Registrar aviso simulado" · "Cancelar" · "SIMULACIÓN" · "No incluye fotos." · "Posible coincidencia — requiere revisión" · "Ubicación no disponible." · "Ubicación no disponible: la app no tiene permiso de ubicación." · "Aviso simulado registrado" · "Aviso simulado registrado · hh:mm" · "No se pudo registrar el aviso simulado; intente nuevamente." · "Reintentar" · "Volver" · "Aviso simulado al 105" (etiqueta de la bitácora) · "Ubicación disponible: sí/no"
+`GET` / `POST /v1/consultas/{id}/aviso-105` · `UbicacionAviso` · `asegurarPermisoUbicacion` · `leerUnaVez` · `tiempoMaximo` · `PermisoUbicacion.concedido` / `.denegado` · `LecturaUbicacion` (`latitud`, `longitud`, `precisionM`, `hora`) · `Dependencias.ubicacion` · `apps/movil/lib/bordes/ubicacion.dart` · `ubicacion_disponible` · `habilitado` · `registrado_en` · `mensaje.placa` · `mensaje.candidatos[].orden`, `codigo_requisitoria`, `nombre` · `AVISO_105_SIMULADO` · `AVISO_YA_REGISTRADO` · `AVISO_NO_HABILITADO` · "Avisar al 105 (simulado)" · "Registrar aviso simulado" · "Cancelar" · "SIMULACIÓN" · "No incluye fotos." · "Posible coincidencia — requiere revisión" · "Ubicación no disponible." · "Ubicación no disponible: la app no tiene permiso de ubicación." · "Aviso simulado registrado" · "Aviso simulado registrado · hh:mm" · "No se pudo registrar el aviso simulado; intente nuevamente." · "Reintentar" · "Volver" · "Aviso simulado al 105" (etiqueta de la bitácora) · "Ubicación disponible: sí/no"
 
 ## Rutas de cada rol
 
@@ -192,4 +224,5 @@ Cómo se garantiza "un solo aviso" en la base (índice, bloqueo), cómo se lee l
 
 | Versión | Fecha | Cambio | Motivo | Aprobado por |
 |---|---|---|---|---|
+| v1.1 | 2026-12-02 | §8: `hu-09` sale ya de `hu-05` `89c7808`; sin contenedores hasta el *endpoint*. §3.1 nueva: borde `UbicacionAviso` (nombres fijos). §5: `flutter_test` ya; `integration_test` y S23 después | El humano autorizó adelantar HU-09 (PM, 2-dic). Sin un borde con nombre, el TESTER no puede escribir A4 a A7 y A14 sin ver el código del DEV | **PENDIENTE** (humano vía PM) |
 | v1 | 2026-12-02 | Versión inicial | Encargo PM (2-dic) | Humano vía PM (2026-12-02): P1 no, P2 A, decisiones 1 a 6 |
