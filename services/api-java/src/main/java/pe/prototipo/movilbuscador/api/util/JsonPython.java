@@ -49,10 +49,25 @@ public final class JsonPython {
     }
 
     private final String texto;
+    private final boolean comoJiter;
     private int pos;
 
-    private JsonPython(String texto) {
+    private JsonPython(String texto, boolean comoJiter) {
         this.texto = texto;
+        this.comoJiter = comoJiter;
+    }
+
+    /**
+     * Lectura como {@code model_validate_json} de pydantic 2.14 (jiter): solo UTF-8 valido, sin BOM,
+     * y un escape de un surrogado suelto (barra, u, D800) es un error. Lo demas igual que {@link #leer(byte[])} (NaN e
+     * Infinity se aceptan, la ultima clave repetida gana).
+     */
+    public static Object leerComoPydantic(byte[] datos) throws ErrorSintaxis {
+        Optional<String> texto = Py.decodificarEstricto(datos, 0, StandardCharsets.UTF_8);
+        if (texto.isEmpty()) {
+            throw new ErrorSintaxis("no es UTF-8");
+        }
+        return leer(texto.get(), true);
     }
 
     /** {@code json.loads(bytes)}. */
@@ -82,10 +97,14 @@ public final class JsonPython {
 
     /** {@code json.loads(str)}. */
     public static Object leer(String texto) throws ErrorSintaxis {
+        return leer(texto, false);
+    }
+
+    private static Object leer(String texto, boolean comoJiter) throws ErrorSintaxis {
         if (texto.startsWith("﻿")) {
             throw new ErrorSintaxis("BOM");
         }
-        JsonPython lector = new JsonPython(texto);
+        JsonPython lector = new JsonPython(texto, comoJiter);
         lector.espacios();
         Object valor = lector.valor();
         lector.espacios();
@@ -283,15 +302,23 @@ public final class JsonPython {
                             sb.append(alto).append(bajo);
                         } else {
                             pos = marca;
-                            sb.append(alto);
+                            sb.append(suelto(alto));
                         }
                     } else {
-                        sb.append(alto);
+                        sb.append(Character.isSurrogate(alto) ? suelto(alto) : alto);
                     }
                 }
                 default -> throw new ErrorSintaxis("escape invalido");
             }
         }
+    }
+
+    /** Surrogado suelto: json.loads lo acepta; jiter no. */
+    private char suelto(char c) throws ErrorSintaxis {
+        if (comoJiter) {
+            throw new ErrorSintaxis("surrogado suelto");
+        }
+        return c;
     }
 
     private char hex4() throws ErrorSintaxis {
