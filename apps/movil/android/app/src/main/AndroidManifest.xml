@@ -6,6 +6,12 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
+    <!-- Ubicación para el aviso simulado al 105 (HU-09, ADR-0016): solo en primer plano, pedida
+         al pulsar el botón. Nunca en segundo plano, aunque algún plugin la declare. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" tools:node="remove" />
+
     <!-- Los mismos permisos bloqueados que la app anterior (la referencia de HU-04):
          sin micrófono ni almacenamiento externo, aunque algún plugin los declare. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
