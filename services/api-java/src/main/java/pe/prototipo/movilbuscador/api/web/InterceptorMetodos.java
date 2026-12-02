@@ -30,7 +30,7 @@ public class InterceptorMetodos implements HandlerInterceptor {
         if (metodos.isEmpty()) {
             throw new NoHandlerFoundException(metodo, request.getRequestURI(), new HttpHeaders());
         }
-        if (!metodos.get().contains(metodo)) {
+        if (!Rutas.completa(FiltroTraza.camino(request), metodo)) {
             throw new ManejadorErrores.MetodoNoPermitido();
         }
         return true;

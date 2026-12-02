@@ -1,6 +1,6 @@
 # DEV-B — API en Java 21 + Spring Boot 4.1.x (avance)
 
-Contrato: `docs/contratos/CONTRATO-API-JAVA.md` v1.2 (api-java 97175f6). Encargo: `ENCARGO-API-JAVA.md` (M-2 c68f05a, M-3 fe4950d).
+Contrato: `docs/contratos/CONTRATO-API-JAVA.md` v1.4 (api-java 319b305). Encargo: `ENCARGO-API-JAVA.md` (M-2 c68f05a, M-3 fe4950d).
 Rama `api-java`, solo `services/api-java/` y este informe. Sin push.
 
 ## Bloque 1 (M-2): base, Flyway V1 a V4 y sesión
@@ -90,19 +90,21 @@ Resultados:
 
 `JWT_SECRETO` del `infra/.env` del proyecto mide 64 bytes (64 caracteres). No se imprimió el valor.
 
-### C1 a C7 (estado al bloque 1)
+### C1 a C7
 
-| Criterio | Cómo |
-|---|---|
-| C1 versiones fijas | Parent 4.1.3 y BOM, imágenes por etiqueta exacta |
-| C2 sin python en la imagen | JRE Temurin; healthcheck con `curl` de la imagen base |
-| C3 tope de memoria | `JAVA_TOOL_OPTIONS=-Xmx512m -XX:+ExitOnOutOfMemoryError` en el override |
-| C4 temporal en memoria | `tmpfs: /tmp` en el override y `-Djava.io.tmpdir=/tmp` |
-| C5 sin montajes de pruebas | `volumes: !reset []` en el override |
-| C6 usuario sin privilegios | UID 10001 (`api`) |
-| C7 sin secretos en logs ni imagen | `Config.toString` oculto, `.dockerignore` excluye `.env`, la clave de api_app no se imprime, Flyway sin telemetría (`REDGATE_DISABLE_TELEMETRY`) |
+En el bloque 1 numeré C1 a C7 de memoria y C6 y C7 no coincidían con el contrato. Esta tabla sigue el contrato v1.4 §3 y se comprobó sobre la imagen construida y sobre el compose del proyecto con el override aplicado. El compose solo se renderizó con `config` y valores ficticios: no se levantó nada ni se expandió ningún secreto.
 
-La versión final de C1 a C7 queda para la ENTREGA, con la imagen completa.
+| Criterio | Cómo se cumple | Comprobación |
+|---|---|---|
+| C1 imagen | `eclipse-temurin:21.0.13.1_2-jre-noble` (etiqueta fija); usuario `api` UID 10001; en `/app` solo `api.jar` (sin fuentes ni pruebas); build en otra etapa | `id` → `uid=10001(api)`; `which python python3` → nada (N8). Los únicos `.py` de la imagen son scripts de gdb/gcc de la base Ubuntu, sin intérprete |
+| C2 healthcheck | `curl -fsS` a `/openapi.json`; `start_period` 60 s | `docker image inspect`; el contenedor queda `healthy` |
+| C3 memoria | `JAVA_TOOL_OPTIONS=-Xmx512m -XX:+ExitOnOutOfMemoryError` en el override | `compose config` con el override; log `Picked up JAVA_TOOL_OPTIONS` |
+| C4 temporal | `tmpfs: /tmp` en el override y `-Djava.io.tmpdir=/tmp` en el ENTRYPOINT | `compose config` |
+| C5 sin montaje de pruebas | `volumes: !reset []` en el override | `compose config` → `volumes: None` |
+| C6 migraciones | Flyway V1 a V4, tabla `flyway_schema_history`; comandos `migrar` y `cargar-usuarios` | Historial 1 a 4 con éxito; `cargar-usuarios` crea los 5 usuarios |
+| C7 Spring | Sin dependencia de Actuator; `banner-mode=off`; whitelabel apagado; `include-stacktrace` e `include-message` en `never`; problem details apagados; errores de Tomcat por `ValvulaErrores` en JSON | `/actuator`, `/actuator/health`, `/actuator/env` y `/error` → 404 `NO_ENCONTRADO` (N5); sin banner en el log |
+
+Además, sin secretos: `Config.toString` oculto, `.dockerignore` excluye `.env`, la clave de `api_app` no se imprime, Flyway sin telemetría (`REDGATE_DISABLE_TELEMETRY=true`).
 
 ### Desvío de proceso que declaro
 
@@ -146,11 +148,16 @@ Antes de escribir código leí sin querer las líneas 1 a 60 de `services/api/te
 | Cursor con id null, fecha inválida, base64 roto o JSON roto | 422 | 422 |
 | Error en la query y además sin token | 401 primero (la sesión se resuelve antes que la query) | 401 |
 
-Los dos 500 son defectos menores de Python; los copio porque el contrato manda copiar Python. Si prefieres 422 ahí, es un cambio de una línea en cada lado.
+Los dos 500 se conservan por decisión del LEAD: son V22 y V23 del contrato v1.3, deuda para después del corte. No se cambian ni en Java ni en Python.
 
 ### Comprobación del bloque
 
-- **Prueba diferencial propia** (`src/test/.../DiferencialPythonTest.java`, no cuenta para el veredicto). Los esperados se generaron corriendo Python 3.12.16 + pydantic 2.14.4 + FastAPI 0.165.0 dentro de la imagen de la API en Python, en un contenedor sin red:
+- **Prueba diferencial propia** (`src/test/.../DiferencialPythonTest.java`, no cuenta para el veredicto). Los comandos para regenerar los esperados están en `services/api-java/diferencial/README.md`. La prueba se corre así, desde la raíz del worktree (Git Bash):
+
+      MSYS_NO_PATHCONV=1 docker run --rm -v devb-m2:/root/.m2 -v "$(pwd -W):/build" \
+        -w /build/services/api-java maven:3.10.2-eclipse-temurin-21-noble mvn -B test
+
+  Los esperados se generaron corriendo Python 3.12.16 + pydantic 2.14.4 + FastAPI 0.165.0 dentro de la imagen de la API en Python, en un contenedor sin red:
   - **3.975 entradas** de utilidades, fijas y aleatorias: `datetime` de pydantic, `fromisoformat` + `_utc`, base64 de Python, `int` de pydantic, `repr(float)` y el cursor completo;
   - **286 respuestas de fuente**, juzgadas con la propia `app.fuente_placas._interpretar`: tipos, faltantes, JSON raro, códigos HTTP.
   - Resultado: **0 diferencias**.
@@ -161,7 +168,29 @@ Los dos 500 son defectos menores de Python; los copio porque el contrato manda c
   - fuente malformada → 502 y fuente con 500 → 503, con los dos intentos en el log y ERROR_FUENTE en la bitácora;
   - bitácora: 403 para agente; paginación con cursor; filtros, incluido un parámetro repetido; `desde`/`hasta`; los 422 de la query y el cursor; `limite=5.0` (200); el desborde (500); 405 en PUT/DELETE; 404 en GET `/v1/bitacora/x`.
 
+## Bloque 3: C1 a C7 y enrutamiento como Starlette
+
+### Diferencial de enrutamiento
+
+`services/api-java/diferencial/rutas.sh` manda 44 pedidos raros a la API en Python (uvicorn de la imagen `movil-buscador-api:latest`, sin migrar) y a la Java, en la red interna del entorno aislado, con `curl --path-as-is`. Compara estado, código, Allow, Location y Content-Type.
+
+Antes de este bloque había 12 diferencias de 44. Las corregí:
+
+| Pedido | Python | Java antes | Arreglo |
+|---|---|---|---|
+| `/v1/./salud`, `/v1/me/../salud`, `/v1/salud;x` | 404 | 500 (cortafuegos de Spring Security) o 503 (Tomcat normaliza) | `Desvio`: si el camino como lo ve Starlette difiere del que normalizó Tomcat y no es una ruta, 307 por la barra final o 404, antes de la cadena |
+| `/v1%2Fsalud` | 503 (uvicorn decodifica `%2F` y la ruta existe) | 500 | `encodedSolidusHandling=decode` y, para Spring, la URI con la barra decodificada |
+| `/v1/bitacora/%2F`, `/v1/bitacora/a%2Fb` | 307 / 404 | 500 | Lo mismo |
+| `/v1/%ZZ`, `/v1/m%E9`, `/v1/%00`, `/v1/me\x` | 404 | 500 | La válvula de Tomcat decide con el camino de Starlette (404 o 307); la barra invertida ya no se rechaza (`allowBackslash` y `\\` en `relaxed-path-chars`) |
+| `TRACE /v1/me` | 405 `Allow: GET` | 405 con el Allow de Tomcat | `allowTrace` en el conector y `spring.mvc.dispatch-trace-request` |
+| Errores de Tomcat | `application/json` | `application/json;charset=UTF-8` | La válvula escribe bytes, sin charset |
+
+Ahora van **42 de 44 iguales**. Las dos diferencias que quedan (`GET /v1/revisiones/x/referencia/1` y `GET /v1/consultas/placa`, que en Python dan 401) son rutas de HU-05/06 que todavía no existen en Java y llegan con la M-5. `Rutas.completa` ya prefiere, como Starlette, una ruta que coincide en camino y método antes que el 405 de una coincidencia parcial anterior.
+
+Queda una diferencia fuera de la app: un pedido HTTP mal formado (p. ej. `Content-Length: abc`) lo responde uvicorn con un 400 en texto plano y Tomcat con el 500 JSON del contrato. En ninguno de los dos casos el pedido llega a la API.
+
+Los humos de los bloques 1 y 2 se repitieron sin regresiones.
+
 ### Pendiente
 
-- Las consultas del agente (`GET /v1/consultas` y `/v1/consultas/{id}`) son de HU-06: van con rostro y revisión.
-- Rostro y revisión, solo con una M-n del LEAD.
+- M-5: rostro y revisión (HU-05 y HU-06, incluido `GET /v1/consultas`), desde la base hu-05 89c7808.

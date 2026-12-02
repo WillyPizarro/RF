@@ -72,7 +72,9 @@ public class FiltroTraza implements Filter {
         try {
             ponerCabeceras(response, idTraza);
             try {
-                chain.doFilter(req, res);
+                if (!Desvio.responder(request, response)) {
+                    chain.doFilter(Desvio.conBarraDecodificada(request), res);
+                }
             } catch (Exception e) {
                 LOG_ERROR.atError().setCause(e).log("error_no_controlado");
                 if (!response.isCommitted()) {
