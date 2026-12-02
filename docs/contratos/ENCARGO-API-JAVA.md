@@ -70,3 +70,9 @@ La entrega es el **30-dic**. El **31-dic al 2-ene es solo reserva** (R4) y no se
 - **DEV-B:** hoy, solo lees: el contrato v1, `AGENTS.md` (tu fila) y la API en Python (`services/api/app/`, `alembic/versions/`, `Dockerfile`, `infra/docker-compose.yml` servicio `api`). Desde el **jueves 3-dic**: base y migraciones, en `services/api-java/`, con contenedores propios aislados. **Viernes 4-dic:** solo código, sin contenedores ni Maven hasta mi aviso de fin de la sesión. Avisas cada bloque con `ESTADO DEV-B`. Rostro y revisión, solo con una M-n mía (después del veredicto de HU-05/06).
 - **TESTER:** nada de API-JAVA hasta la entrega del bloque. Tu prioridad es `ENCARGO-HU-05.md` (M-34, guion y sesión). El arnés (contrato §4.2) empieza con una M-n mía, después del rebase.
 - **DEV-A:** nada de API-JAVA ahora. Tu prioridad es `ENCARGO-HU-05.md` (M-25, M-34 y sesión). No tocas `services/api-java/`.
+
+### M-2 (2026-12-02): DEV-B arranca HOY (aprobado por el humano vía PM)
+
+**Reemplaza:** en la M-1 y en el Plan, "hoy solo lees" y "desde el jueves 3-dic".
+
+- **DEV-B:** desde hoy, 2-dic, escribes código en `services/api-java/`: base, Flyway V1 a V4 y sesión. **Solo código.** Sin contenedores ni Maven contra el compose del proyecto, ni contra sus volúmenes o puertos (decisión 4). Si para compilar o probar necesitas un contenedor, va **propio y aislado**: otro nombre de proyecto, sin puertos publicados y tus propios volúmenes, como estaba fijado para el 3-dic. **El viernes 4-dic, durante la sesión del bloque, no corres contenedores ni Maven** hasta mi aviso. El resto del contrato v1.1 sigue igual. Avisas cada bloque terminado con `ESTADO DEV-B: <bloque> <commit>`.
