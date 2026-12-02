@@ -316,3 +316,36 @@ V22 y V23 quedan como están, sin cambios ni en Java ni en Python.
 ### Pendiente
 
 - El diff de HU-05/06 que mande el LEAD después del veredicto.
+
+## M-9: interfaz `VerificadorCredenciales` (contrato v1.10)
+
+### Qué hay
+
+- `auth/VerificadorCredenciales.java`: interfaz con un solo método, `claveValida(usuario, clave)`. Si el proveedor falla, lanza SERVICIO_NO_DISPONIBLE y no responde "clave incorrecta" (regla 7).
+- `auth/SupabaseAuth.java`: es la **única** implementación (`@Component`, `implements VerificadorCredenciales`). El cuerpo de `claveValida` no cambió. `normalizarUsuario` y `correoDe` siguen siendo estáticos (los usan `AuthControlador` y `cargar-usuarios`).
+- `auth/AuthControlador.java`: ya no hace `new SupabaseAuth(config)`; recibe la interfaz por el constructor. El orden del login no cambió: dentro de la misma transacción va primero `control_acceso` (insertar, `FOR UPDATE`, bloqueada → 423 sin verificar la clave) y después `verificador.claveValida`.
+- No hay implementación de Keycloak ni variables de entorno nuevas. El arnés del TESTER no se desactualiza: no cambia nada observable.
+
+### Comprobación (compose aislado `devb`, nunca el del proyecto)
+
+"Antes" es la imagen construida desde `git archive` de HEAD `925b817` (`87b8fb8a9339`); "después" es la del cambio (`36d2047ca7c7`). La base y las cuentas de prueba fueron las mismas, y `control_acceso` se vació antes de cada corrida.
+
+| Comprobación | Antes | Después |
+|---|---|---|
+| `diferencial/escritura.py` | 109 iguales, 0 distintos | 109 iguales, 0 distintos |
+| `diferencial/rostro.py` | 139 iguales, 0 distintos | 139 iguales, 0 distintos |
+| `diferencial/rutas.sh` | 96 iguales, 0 distintos | 96 iguales, 0 distintos |
+| Humo HU-01 (Java y Python): 20 respuestas, `control_acceso` y bitácora | Java = Python | Java = Python, y Java después = Java antes |
+| JUnit propio (`mvn test`) | — | verde |
+
+En el humo de HU-01, la comparación se hace sin `id_traza` ni la hora de `bloqueado_hasta`. Casos que cubre:
+
+- login correcto (`Agente1 ` con espacio) → 200;
+- clave incorrecta → 401 CREDENCIALES_INVALIDAS;
+- bloqueo: 5 claves malas dan 401 ×4 y después 423; ya bloqueada, la clave buena y la mala dan 423, sin alargar el bloqueo;
+- cuenta desconocida → 401, y se bloquea igual que una real (401 ×4, después 423), sin `usuario_id`;
+- usuario con forma inválida → 401;
+- cuenta inactiva con la clave buena → 401;
+- clave buena después de una mala → 200, con los intentos de nuevo en 0.
+
+Las filas de `control_acceso` y de `bitacora` (tipo, código, usuario, rol y parámetros) son las mismas en Java y en Python, antes y después.

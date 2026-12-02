@@ -40,17 +40,17 @@ public class AuthControlador {
     private final Bitacora bitacora;
     private final Acceso acceso;
     private final Tokens tokens;
-    private final SupabaseAuth supabase;
+    private final VerificadorCredenciales verificador;
 
     public AuthControlador(Config config, JdbcClient jdbc, TransactionTemplate transacciones, Bitacora bitacora,
-            Acceso acceso, Tokens tokens) {
+            Acceso acceso, Tokens tokens, VerificadorCredenciales verificador) {
         this.config = config;
         this.jdbc = jdbc;
         this.transacciones = transacciones;
         this.bitacora = bitacora;
         this.acceso = acceso;
         this.tokens = tokens;
-        this.supabase = new SupabaseAuth(config);
+        this.verificador = verificador;
     }
 
     private static ErrorApi credencialesInvalidas() {
@@ -132,7 +132,7 @@ public class AuthControlador {
             return new Resultado(null, null, bloqueada((OffsetDateTime) control.get("bloqueado_hasta")));
         }
         int intentos = control.get("bloqueado_hasta") == null ? (Integer) control.get("intentos_fallidos") : 0;
-        boolean valida = supabase.claveValida(usuario, clave);
+        boolean valida = verificador.claveValida(usuario, clave);
         if (valida && perfil.isPresent() && Boolean.TRUE.equals(perfil.get().get("activo"))) {
             jdbc.sql("""
                     UPDATE control_acceso SET intentos_fallidos = 0, bloqueado_hasta = NULL,

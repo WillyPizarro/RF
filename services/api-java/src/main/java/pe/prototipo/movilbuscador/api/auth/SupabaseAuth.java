@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
@@ -23,9 +24,11 @@ import pe.prototipo.movilbuscador.api.web.ErrorApi;
 /**
  * Cliente de Supabase Auth (GoTrue), solo desde la API ({@code app/supabase_auth.py}, ADR-0003 §3).
  * La API valida la clave con el grant {@code password} y cierra de inmediato la sesion de Supabase
- * que eso abre: la sesion de la app la emite y controla la API.
+ * que eso abre: la sesion de la app la emite y controla la API. Unica implementacion de
+ * {@link VerificadorCredenciales} (CONTRATO-API-JAVA v1.10).
  */
-public class SupabaseAuth {
+@Component
+public class SupabaseAuth implements VerificadorCredenciales {
 
     private static final Logger LOG = LoggerFactory.getLogger("api.auth");
 
@@ -59,6 +62,7 @@ public class SupabaseAuth {
      * {@code clave_valida}: true si Supabase Auth acepta la clave. Un error de Supabase no es "clave
      * incorrecta": lanza SERVICIO_NO_DISPONIBLE (regla 7).
      */
+    @Override
     public boolean claveValida(String usuario, String clave) {
         if (!USUARIO_VALIDO.matcher(normalizarUsuario(usuario)).matches()) {
             return false;
