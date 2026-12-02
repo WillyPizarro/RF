@@ -491,6 +491,7 @@ En la búsqueda 1:N con el motor real y la galería completa, las 58 dan `candid
 |---|---|---|---|---|
 | 2026-11-30 15:48 (dato del LEAD) | PM | Los 6 originales del **primer piloto**: P1_1, P1_2, P1_3, P2_1, P2_2 y P2_3, en `pruebas-rostros\consentidas\` | Lo informa el PM | Al empezar el borrado del TESTER, el listado del nivel 1 de `consentidas\` ya no los tenía (0 de 6) |
 | 2026-11-30 15:49:20 −05:00 | TESTER | Los 6 recortes del primer piloto: la carpeta `consentidas\piloto-procesadas\` entera (P1_1 a P1_3 y P2_1 a P2_3) | `Remove-Item -Recurse -Force`, definitivo y **sin Papelera** | `Test-Path` da `False`. Una búsqueda en todo `consentidas\` de P1_1 a P1_3 y P2_1 a P2_3 da **0 archivos** |
+| 2026-12-01 23:16:28 −05:00 (2026-12-02 04:16:28 UTC) | TESTER | **Mini piloto y controles** (M-33 punto 2, orden del humano vía LEAD). En el nivel 1 de `consentidas\`, 16 originales: P1_4 a P1_9, P2_4 a P2_9, P1_C1, P1_C2, P2_C1 y P2_C2. Además, 5 carpetas enteras: `minipiloto-entrada\` (12: P1_4 a P1_9 y P2_4 a P2_9), `minipiloto-procesadas\` (12, los mismos nombres), `control-dia1-entrada\` (4: P1_C1, P1_C2, P2_C1 y P2_C2), `control-dia1-procesadas\` (2: P1_C1 y P2_C1) y `control-dia1-procesadas-c2\` (4: P1_C1, P1_C2, P2_C1 y P2_C2). **En total, 50 archivos** | `Remove-Item -Force` para los originales y `Remove-Item -Recurse -Force` para las carpetas; definitivo y **sin Papelera** | `Test-Path` da `False` en las 5 carpetas. Los originales que quedan en el nivel 1 son 0, y una búsqueda recursiva en `consentidas\` de esos nombres da **0 archivos** |
 
 - **Motivo:** el primer piloto no cuenta para la sanidad (plan del ARCH, sección 5: el piloto es un set aparte). Sus números ya están en este informe, y lo que no se usa se borra con acta (ADR-0008). La orden de borrado la aprobó el humano y la pasó el LEAD.
 - **Qué quedó** (listado del 2026-11-30, solo nombres y cantidades):
@@ -498,6 +499,15 @@ En la búsqueda 1:N con el motor real y la galería completa, las 58 dan `candid
   - Carpetas: `minipiloto-entrada\` (12), `minipiloto-procesadas\` (12), `control-dia1-entrada\` (4), `control-dia1-procesadas\` (2), `control-dia1-procesadas-c2\` (4, con los duplicados de C1), `dia1-entrada\` (24) y `dia1-procesadas\` (22).
   - Nada de eso se tocó.
 - **Otras copias del primer piloto:** ninguna. No está en el repositorio, el scratchpad del TESTER no tiene imágenes, y las fotos del piloto nunca se mandaron al motor ni a la `api` (los scores se calcularon en la PC, en memoria).
+
+**Borrado del 2026-12-01 (M-33):**
+- **Antes de borrar:** se comprobó que ninguna salida de la sanidad depende de estos archivos. La sanidad usó solo `dia1-procesadas\`, `dia2-procesadas\`, la galería y las SFHQ. Los números del mini piloto y de los controles que ya están en este informe se conservan.
+- **Qué quedó** (listado del 2026-12-01 a las 23:16, solo nombres y cantidades):
+  - Nivel 1 de `consentidas\`: 64 archivos. Son el día 1 (13 `D1_P1_*` y 11 `D1_P2_*`), el día 2 (16 `D2_P1_*` y 20 `D2_P2_*`), `P1_GAL` y `P2_GAL`, y los 2 CSV de la M-26.
+  - Carpetas: `dia1-entrada\` (24), `dia1-procesadas\` (22), `dia2-entrada\` (36), `dia2-procesadas\` (36), `galeria-entrada\` (2), `galeria-procesadas\` (2) y `sanidad-2026-12-01\` (2).
+  - `SIM_FOTOS_ORIGEN` sigue con 20 archivos.
+  - **No se tocó** nada del día 1, del día 2, de la galería, de la sanidad ni de `SIM_FOTOS_ORIGEN`.
+- **Otras copias:** ninguna. No están en el repositorio y el scratchpad del TESTER no tiene imágenes.
 
 ## Día 1 contra SFHQ (M-26, 2026-11-30; NO es la sanidad)
 
