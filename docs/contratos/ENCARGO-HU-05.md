@@ -642,3 +642,16 @@ Todo va como **k/n con el denominador a la vista**, más la cota superior por la
 4. **No corras la sanidad** hasta mi aviso. `ESTADO TESTER` al terminar.
 
 **ARCH:** decide si las genuinas del día 2 se reportan aparte o con una marca, dado que se tomaron el mismo día que la galería (un sesgo optimista posible). También decide cómo se separan con y sin lentes en las filas de la §6.1 (un subgrupo de P2 con k/n propio). Responde con `ESTADO ARCH`.
+
+**M-32, adenda (2026-12-01): el ARCH define cómo entra el día 2 en la sanidad** (plan §6.2, `1579392`, rama `arch-sanidad-sfhq`). Se suma a la §6.1 y a las adendas de la M-31.
+1. **Mismo día que la galería:**
+   - Las genuinas del día 2 van en **su propia columna**, con la marca "mismo día que la galería (unos 75 min después): posible sesgo optimista", más "noche, luz artificial; P1 con el pelo suelto". El total de los 2 días lleva la misma marca.
+   - **Para el umbral bajo manda el día 1.** Un genuino del día 2 por debajo de 0,28 cuenta igual, pero un día 2 mejor no justifica el 0,28.
+   - Las filas de impostores no llevan marca.
+2. **Lentes:**
+   - En **todas** las filas de la §6.1 donde entra P2 del día 2, la columna se parte en "P2 sin lentes" (14) y "P2 con lentes" (6, `D2_P2_11` a `D2_P2_16`), cada una con su k/n, más el total de P2 del día 2. P1 no se parte.
+   - El informe dice si `P2_GAL` tiene lentes o no.
+   - Para las 6 con lentes van k/6, el score mínimo y el máximo, y la nota "n < 30, sin cota".
+3. **Ajuste general de la §6.1:** la regla de 3 va **solo con k = 0 y n ≥ 30**. Con n < 30 va solo k/n, con la nota "n < 30, sin cota".
+
+**Autorización del LEAD:** con el procesado del día 2 terminado y el chequeo de identidad **sin anomalías**, el TESTER ajusta `sanidad_personas.py` a esta adenda y **corre la sanidad esta noche** con los dos días, los códigos por argumento y `--tomadas` de cada día. Si el chequeo de identidad muestra algo raro (una foto que se parece más a la otra persona, o genuinos muy bajos), **no corre** y me avisa.
