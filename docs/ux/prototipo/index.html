@@ -121,6 +121,19 @@ body.nomarks .pa{display:none!important}
 .vhint{color:#E2E8F0;font-size:16px;text-align:center;padding:14px 18px 6px}
 .shutter{width:84px;height:84px;border-radius:42px;border:6px solid #94A3B8;background:#fff;cursor:pointer;margin:6px auto 0;display:block;box-shadow:0 0 0 4px rgba(255,255,255,.2)}
 .shutter-lbl{color:#fff;text-align:center;font-weight:700;letter-spacing:.1em;font-size:14px;margin-top:6px}
+/* PA #31 · botón ⓘ de ML Kit (CONTRATO-HU-04 v9 / HU-05 v1.7; revisiones/PA-31-boton-ml-kit.md) */
+.caprow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-top:6px}
+.caprow .shutter{margin:0}
+.shutter:disabled{background:#64748B;border-color:#475569;box-shadow:none;cursor:default}
+.shutter-lbl.off{color:#64748B}
+.mlk-i{justify-self:end;margin-right:12px;width:56px;height:56px;border:1.5px solid #93C5FD;background:transparent;border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.mlk-i svg{width:28px;height:28px;stroke:#93C5FD;fill:none;stroke-width:2;stroke-linecap:round}
+.mlk-i:disabled{opacity:.4;cursor:default}
+.mlk-bg{position:absolute;inset:0;z-index:3;background:rgba(2,6,23,.6);display:flex;align-items:center;justify-content:center;padding:14px}
+.mlk-card{background:var(--blue-bg);border:1.5px solid var(--blue-line);color:#1E3A8A;border-radius:14px;padding:16px;max-height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:12px;text-align:left}
+.mlk-card h2{font-size:18px;margin:0}
+.mlk-card h2:focus{outline:2px solid var(--blue);outline-offset:3px;border-radius:4px}
+.mlk-card p{margin:0;font-size:16px;line-height:1.4}
 .spin{width:56px;height:56px;border-radius:28px;border:5px solid #CBD5E1;border-top-color:var(--blue);animation:sp 0.9s linear infinite;margin:0 auto}
 @keyframes sp{to{transform:rotate(360deg)}}
 .cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -329,8 +342,20 @@ const ICON = {
   car:'<svg viewBox="0 0 24 24"><path d="M5 17h14v-5l-2-5H7l-2 5z"/><path d="M3 12h18"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/></svg>',
   face:'<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
   cam:'<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
-  shield:'<svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>'
+  shield:'<svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>',
+  info:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.1"/></svg>'
 };
+/* PA #31 (decisión A): explicación de ML Kit solo a pedido, con el botón ⓘ a la izquierda de Capturar. Sin aviso automático. */
+const MLK = {
+  placa:{ t:'Antes de leer la placa', b:'Para leer la placa, la app usa ML Kit, una herramienta de Google que funciona en este teléfono. Según Google, ML Kit no le envía la foto ni la placa leída, pero sí le envía datos técnicos del teléfono y de uso, y un código de esta instalación.' },
+  rostro:{ t:'Antes de capturar el rostro', b:'Para revisar la calidad de la foto, la app usa ML Kit, una herramienta de Google que funciona en este teléfono. Según Google, ML Kit no le envía la foto del rostro ni los datos de la detección, pero sí le envía datos técnicos del teléfono y de uso, y un código de esta instalación.' }
+};
+function mlkCard(k){ return `<div class="mlk-bg"><div class="mlk-card" role="dialog" aria-labelledby="mlk-t"><h2 id="mlk-t" tabindex="-1">${MLK[k].t}</h2><p>${MLK[k].b}</p><button class="btn primary" data-a="mlkCerrar">Entendido</button></div></div>`; }
+function capRow(act, open, lblStyle){
+  return `<div class="caprow"><button class="mlk-i" data-a="mlkAbrir" aria-label="Datos que usa ML Kit" title="Datos que usa ML Kit" ${open?'disabled':''}>${ICON.info}</button>
+    <button class="shutter" data-a="${act}" aria-label="Capturar" ${open?'disabled':''}></button><span></span></div>
+    <div class="shutter-lbl${open?' off':''}"${lblStyle?` style="${lblStyle}"`:''}>CAPTURAR</div>`;
+}
 /* Siluetas genéricas (no son personas). variant cambia la forma para distinguir captura y referencias. */
 function silhouette(variant){
   const bgs = ['#E2E8F0','#DDE3EA','#E5E7EB','#E0E7EF'];
@@ -552,12 +577,12 @@ def('PLA-07', { role:'agente', fname:'Consultar placa', render(){
       <button class="btn text" data-a="volverForm">Volver</button></div>
   </div>`;
 }});
-def('OCR-01', { role:'agente', fname:'Leer placa', dark:true, render(){
-  return bar('Leer placa', {close:true}) + `<div class="viewer"><div class="plate-frame"></div></div>
+def('OCR-01', { role:'agente', fname:'Leer placa', dark:true, render(p){
+  return bar('Leer placa', {close:true}) + `<div class="viewer"><div class="plate-frame"></div>${p.mlk?mlkCard('placa'):''}</div>
     <div class="vhint">Encuadre la placa y toque Capturar</div>
-    <button class="shutter" data-a="capturarPlaca" aria-label="Capturar"></button><div class="shutter-lbl">CAPTURAR</div>
+    ${capRow('capturarPlaca', p.mlk)}
     <div style="text-align:center;padding:8px 0 18px"><button class="btn text" data-a="back">Ingresar manualmente</button></div>`;
-}});
+}, idOf(p){ return p.mlk ? 'OCR-01 · explicación' : 'OCR-01'; }});
 def('OCR-02', { role:'agente', fname:'Leer placa', render(p){
   return bar('Placa leída', {backA:'retakeOcr'}) + `<div class="body">
     <div class="field"><label class="lbl" for="ocrp">Placa leída ✎</label>
@@ -599,12 +624,12 @@ def('ROS-01', { role:'agente', fname:'Verificar rostro', render(p){
     <div style="margin-top:auto"><button class="btn primary" data-a="continuarCamara">Continuar a cámara</button></div>
   </div>`;
 }, idOf(p){ return p.errs && p.errs.motivo ? 'ROS-01 · falta motivo' : 'ROS-01'; }});
-def('ROS-02', { role:'agente', fname:'Verificar rostro', dark:true, render(){
-  return bar('Verificar rostro', {right:'<span class="step">2 de 2</span>'}) + `<div class="viewer" style="min-height:360px"><div class="face-oval"></div></div>
+def('ROS-02', { role:'agente', fname:'Verificar rostro', dark:true, render(p){
+  return bar('Verificar rostro', {right:'<span class="step">2 de 2</span>'}) + `<div class="viewer" style="min-height:360px"><div class="face-oval"></div>${p.mlk?mlkCard('rostro'):''}</div>
     <div class="vhint">Rostro de frente, buena luz. Si hay varias personas, después elegirá una.</div>
     <div style="padding:4px 16px 8px">${reserved('Aviso a la persona — por definir', 'Espacio reservado para el aviso de tratamiento de datos.', pa(25))}</div>
-    <button class="shutter" data-a="capturarRostro" aria-label="Capturar"></button><div class="shutter-lbl" style="padding-bottom:16px">CAPTURAR</div>`;
-}});
+    ${capRow('capturarRostro', p.mlk, 'padding-bottom:16px')}`;
+}, idOf(p){ return p.mlk ? 'ROS-02 · explicación' : 'ROS-02'; }});
 def('ROS-10', { role:'agente', fname:'Verificar rostro', render(p){
   // HU-05 E8/E9: se elige un solo rostro; nada se compara antes de elegir; salir descarta la foto.
   const sel = p.sel;
@@ -919,7 +944,9 @@ def('BIT-02', { role:'supervisor', fname:'Bitácora', render(p){
 
 /* ================= Acciones ================= */
 const ACT = {
-  navBack(){ back(); },
+  navBack(){ if (S.cur.p && S.cur.p.mlk) return ACT.mlkCerrar(); back(); },   // decisión 7: "atrás" cierra la tarjeta de ML Kit
+  mlkAbrir(){ S.cur.p = Object.assign({}, S.cur.p, { mlk:true }); S.focus = '#mlk-t'; render(); },
+  mlkCerrar(){ const q = Object.assign({}, S.cur.p); delete q.mlk; S.cur.p = q; S.focus = '.mlk-i'; render(); },
   navHome(){ if (S.user) ACT.home(); },
   back(){ back(); },
   home(){ syncDraft(); S.stack = []; setCur(homeOf()); },
@@ -1230,6 +1257,7 @@ function render(){
     ${S.demo.open ? demoPanel() : ''}`;
   const inv = document.querySelector('#scr .invalid');
   if (inv) { const f = inv.matches('input,select,textarea') ? inv : inv.querySelector('input'); if (f) f.focus(); }
+  if (S.focus) { const f = document.querySelector('#scr ' + S.focus); S.focus = null; if (f) f.focus(); }   // PA #31: foco al título y de vuelta al ⓘ
 }
 
 /* ================= Eventos ================= */

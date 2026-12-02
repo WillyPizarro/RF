@@ -48,7 +48,7 @@ Si en alguna el ⓘ tapa el visor, achica "Capturar" hasta cortar el texto o la 
 ## Fuera de esta revisión
 
 - La línea escrita para el acta de entrega del teléfono o la guía de uso (PA #31, decisión A) la redacta el PM. El UX puede revisarla si se la pasan.
-- El prototipo navegable (`../prototipo/index.html`) nunca tuvo el aviso ni el botón. No se toca en este encargo.
+- El prototipo navegable (`../prototipo/index.html`) nunca tuvo el aviso ni el botón. No se tocó en este encargo; se corrigió después, en el encargo del PM del 1-dic (sección siguiente).
 
 ## Confirmación con capturas (M-5, DEV `ade821d`, 2026-11-30)
 
@@ -71,3 +71,18 @@ Si en alguna el ⓘ tapa el visor, achica "Capturar" hasta cortar el texto o la 
 - El ⓘ mide 56 de alto y "Capturar" algo más (su relleno interno), así que el ⓘ queda unos dp más bajo y centrado. Se acepta: cumple el mínimo táctil, y con la letra grande igual quedaría más bajo.
 - La barra de desplazamiento gris sobre el fondo oscuro tiene poco contraste. Ya estaba anotado para la fase de pruebas desde la M-15.
 - En el teléfono hay que confirmar que ✕, ← y ◉ se vean, porque aquí salen como cuadro por el arnés.
+
+## Prototipo navegable con el botón ⓘ (encargo PM, 2026-12-01)
+
+El humano pidió que el prototipo (`../prototipo/index.html`) muestre el botón de la decisión A. Se agregó solo eso; el resto del prototipo no cambió.
+
+| Pantalla | Qué se agregó |
+|---|---|
+| OCR-01 | Botón ⓘ a la izquierda de Capturar, en la misma fila, 56 × 56, borde claro y fondo transparente, ícono de tamaño fijo. Etiqueta accesible y pista al pasar el puntero: "Datos que usa ML Kit". Sin aviso automático |
+| OCR-01 · explicación | Al tocar ⓘ: tarjeta de información sobre el visor atenuado con el título, el texto de CONTRATO-HU-04 v9 y "Entendido". Capturar y ⓘ en gris y sin responder; "Ingresar manualmente" sigue activo. Cierra con "Entendido" o con "atrás" de la barra de Android; tocar fuera no la cierra. El foco va al título al abrir y vuelve al ⓘ al cerrar |
+| ROS-02 y ROS-02 · explicación | Lo mismo, con el texto de CONTRATO-HU-05 v1.7, decisión 12 |
+| OCR-04 y ROS-09 | Sin cambios: sin ⓘ y sin tarjeta |
+
+**Diferencias con la app que se mantienen a propósito:** el prototipo sigue usando su obturador redondo, así que el ⓘ queda a la izquierda del obturador y no de un botón ancho; y la pista "Datos que usa ML Kit" aparece al pasar el puntero (en el navegador), no al dejar presionado. El texto de ROS-02 "Si hay varias personas, después elegirá una." y el espacio del PA 25 no se tocaron (el encargo pide no cambiar nada más del prototipo), aunque en la app ya no estén.
+
+**Comprobado** en Chrome sin interfaz: las cuatro vistas y 22 verificaciones de comportamiento (sin tarjeta al abrir, posición y fila, etiqueta, tarjeta, gris, foco, cierre con "Entendido" y "atrás", tocar fuera, "Ingresar manualmente", OCR-04 y ROS-09 sin ⓘ). El archivo no tiene la palabra prohibida ni recursos externos. El guion de validación (`../prototipo/GUION-VALIDACION.md`, minutos 5–6 y 6–9) ahora incluye tocar ⓘ.
