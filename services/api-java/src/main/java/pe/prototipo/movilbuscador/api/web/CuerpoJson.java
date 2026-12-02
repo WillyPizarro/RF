@@ -63,7 +63,8 @@ public final class CuerpoJson {
             return new Cuerpo(Optional.of(JsonPython.leer(bytes)));
         } catch (JsonPython.ErrorSintaxis e) {
             throw ErrorApi.solicitudInvalida();
-        } catch (JsonPython.ErrorCodificacion e) {
+        } catch (JsonPython.ErrorCodificacion | JsonPython.ErrorValor e) {
+            // FastAPI: cualquier otra excepcion de json.loads da 400, que el formato de error vuelve 500.
             throw new ErrorApi(500, "ERROR_INTERNO", "Ocurrio un error interno.");
         }
     }

@@ -104,12 +104,12 @@ public class PlacaControlador {
     }
 
     /** Columna {@code motivo} de la bitacora: el codigo y, si es "Otro", su texto (CONTRATO-HU-07 §2). */
-    static String textoMotivo(String codigo, String texto) {
+    public static String textoMotivo(String codigo, String texto) {
         return codigo.equals(MOTIVO_OTRO) && texto != null && !texto.isEmpty() ? codigo + ": " + texto : codigo;
     }
 
     /** {@code _validar_motivo}: devuelve {codigo, texto o null}. */
-    private String[] validarMotivo(String codigoRecibido, String textoRecibido) {
+    public String[] validarMotivo(String codigoRecibido, String textoRecibido) {
         String codigo = Py.strip(codigoRecibido == null ? "" : codigoRecibido);
         if (codigo.isEmpty()) {
             throw motivoRequerido("Indique el motivo de la consulta");
@@ -189,6 +189,7 @@ public class PlacaControlador {
         Object[] fila;
         try {
             fila = transacciones.execute(estado -> {
+                Py.comoAsyncpg(motivoTexto); // asyncpg no escribe un surrogado suelto: 503 como en Python
                 Map<String, Object> valores = new LinkedHashMap<>();
                 valores.put("agente_id", usuario.id());
                 valores.put("motivo_codigo", motivoCodigo);

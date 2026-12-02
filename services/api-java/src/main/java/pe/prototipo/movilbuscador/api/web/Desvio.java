@@ -16,16 +16,13 @@ final class Desvio {
     private Desvio() {
     }
 
-    /** El camino que enruta Spring (ya normalizado por Tomcat). */
-    private static String normalizado(HttpServletRequest request) {
-        String info = request.getPathInfo();
-        return request.getServletPath() + (info != null ? info : "");
-    }
-
-    /** Si el camino de Starlette difiere del normalizado y no es una ruta: responde y devuelve true. */
+    /**
+     * Si el camino como lo ve Starlette no es una ruta: responde (307 por la barra final o 404) y
+     * devuelve true. Asi Spring nunca enruta un camino que Starlette no tiene (p. ej.
+     * /v1/revisiones/a%2Fb, que Spring tomaria como un {id}).
+     */
     static boolean responder(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        String camino = FiltroTraza.camino(request);
-        if (camino.equals(normalizado(request)) || Rutas.existe(camino)) {
+        if (Rutas.existe(FiltroTraza.camino(request))) {
             return false;
         }
         escribir(request, response);

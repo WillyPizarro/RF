@@ -8,6 +8,12 @@ casos=(
 "FOO /v1/me" "GET /v1/revisiones/x/referencia/1" "PUT /v1/revisiones/x/decision" "GET /v1/consultas/placa" "GET /docs" "GET /redoc"
 "GET /" "GET /v1" "GET /v1/" "GET /v1/me/x" "GET /v1/bitacora/" "TRACE /v1/me" "GET /v1/me#x" "GET /v1/m%C3%A9"
 "GET /v1/m%E9" "GET /v1/%00" "GET /v1/salud?%ZZ=1" "GET /v1/me\x"
+"GET /v1/revisiones/%E9" "GET /v1/consultas/%E9" "GET /v1/revisiones/a%2Fb" "GET /v1/revisiones/a%2Fb/captura"
+"GET /v1/revisiones/../captura" "GET /v1/revisiones/%2e%2e/captura" "GET /v1/revisiones/x;y/captura"
+"GET /v1/revisiones/x/referencia/%C2%B2" "POST /v1/revisiones/x/captura" "GET /v1/revisiones/x/decision"
+"GET /v1/revisiones//captura" "GET /v1/revisiones/x/referencia/" "GET /v1/consultas/" "POST /v1/consultas"
+"DELETE /v1/consultas/x" "GET /v1/consultas/rostro" "PUT /v1/consultas/rostro" "HEAD /v1/revisiones/x"
+"GET /v1/revisiones/%FF%FE/referencia/1" "GET /v1/revisiones/x/referencia/1/" "GET /v1/consultas/x%3Fy"
 )
 for c in "${casos[@]}"; do
   m=${c%% *}; p=${c#* }
