@@ -77,3 +77,26 @@ Endpoint de DEV-B en Java (20 al 23-dic, después del merge de `api-java`) → r
 - **TESTER, con la v1.2 aprobada (mi aviso):** escribes A13 y A16 a A19 y revisas tus pruebas de PLA-05 con requisitoria en los demás archivos. Desde A13, la app pide `GET …/aviso-105` en PLA-05 y VER-02 confirmada, y si el `MockClient` no tiene esa ruta muestra el bloque gris. Después corres **toda** la suite `flutter test` sobre `b7d6eba` (o el commit que te indique) y me mandas la ENTREGA TESTER. Si alguna prueba vieja falla por esto, se adapta el doble, nunca la aserción.
 - **DEV-A:** entrega recibida. Hasta nuevo aviso, nada más de HU-09. Mañana jueves, el guion (M-36).
 - **UX (vía PM):** capturas en `C:\Willy\Trabajo\MININTER\flutter-capturas\hu09\` (12; AVI-00 queda para el S23).
+
+### M-5 (2026-12-02): CONTRATO-HU-09 v1.2 APROBADA (con los agregados del humano) y revisión del UX
+
+**Reemplaza:** en la M-4, "todo sigue pendiente de la aprobación". En A13, el texto del bloque de la v1.2 propuesta.
+
+**Lo aprobado** (contrato v1.2):
+- A13, con el texto **"No se pudo preparar el aviso simulado al 105; intente nuevamente"** y la accesibilidad del UX: sin `liveRegion` en la carga inicial, "Comprobando…" con "Reintentar" desactivado mientras reintenta, el foco al botón si el reintento sale bien, y "Reintentar" de 48 × 48 con la etiqueta "Reintentar, aviso al 105 (simulado)".
+- A16 a A19.
+- BIT-02 con el ID de la consulta (`C-…` o `V-…`).
+
+**DEV-A** (hoy, o el jueves **después** del guion):
+1. A13 con el texto y la accesibilidad de la v1.2, y el ID en BIT-02.
+2. Lo que el código no respetó del wireframe (sin decisión): **✕ a la izquierda del título** en AVI-00 a AVI-03, y el botón desactivado "Aviso simulado registrado · hh:mm" con contraste legible (`Colores.tenue` o más oscuro).
+3. Capturas nuevas en `flutter-capturas\hu09\`: VER-02 con el botón desactivado y VER-02 con el bloque gris. Opcionales: PLA-05 cargando y AVI-01 "Obteniendo ubicación…". Rehaces las que cambien.
+4. Aviso: `ENTREGA DEV: HU-09 v1.2 <commit>`.
+
+**TESTER:**
+1. Escribes A13 (texto, orden y accesibilidad de la v1.2: etiqueta, 48 × 48, "Comprobando…" y el foco después del reintento), A16 a A19 y el ID en BIT-02.
+2. Revisas tus pruebas de PLA-05 con requisitoria en los demás archivos: desde A13, la app pide `GET …/aviso-105` en PLA-05 y en VER-02 confirmada. Se adapta el doble, nunca la aserción.
+3. **La corrida de entrega** (toda la suite `flutter test`) va sobre el commit de la `ENTREGA DEV: HU-09 v1.2`. Te aviso cuál es. Antes de eso puedes correr lo tuyo, pero esa corrida no cuenta.
+4. El ✕ a la izquierda y el contraste los revisa el UX con las capturas, no hace falta prueba.
+
+**Calendario:** el de la regla 4. **Viernes 4-dic: pausa total.**
