@@ -746,3 +746,24 @@ Todo va como **k/n con el denominador a la vista**, más la cota superior por la
   3. **DESPUÉS de O4:** repites el mismo `dumpsys location` filtrado y anotas lo mismo.
 - **Dónde va:** en `informes/DEV-HU-09.md` (rama `hu-09`, worktree `-hu09`, con `git commit -- informes/DEV-HU-09.md`): fecha y hora, y una tabla **antes / después de O4** con el paquete de `fused`, el de `network` y el estado de la precisión de Google. Me avisas con `ESTADO DEV: dumpsys location <commit>`. Yo lo paso al PM y al ARCH. No es tráfico ni PCAPdroid: eso va en la sesión de HU-09, después del *endpoint*.
 - **Después del viernes, sin urgencia (DEV-A):** O4 entra en `docs/despliegue/MANUAL-DESPLIEGUE.md` (instalación de los teléfonos) y en la guía de los probadores si corresponde: "Precisión de la ubicación de Google", la búsqueda de Wi-Fi y la de Bluetooth, apagadas; en producción, por MDM. Fuente: evaluación §7. Va en la rama que te indique, después del veredicto de HU-05/06, con un aviso `ESTADO DEV: O4 en el manual <commit>`.
+
+### M-38 (2026-12-02, noche): arbitraje de la revisión del guion del DEV-A (`c488edb`) — correcciones al guion (TESTER) y H10.0 (DEV-A)
+
+**Reemplaza:** en el guion `pruebas/datos/GUION-HU05-HU06-dispositivo.md` (`445536a`), los pasos que se nombran abajo. **No cambia ningún contrato**: las 8 observaciones son "se apartó el guion" del encargo, del código o del registro. Verifiqué las fuentes que cita el DEV-A: registro `resultados-sesion.md` ("App en el teléfono": build de `flutter test` de `0ebbbe7`); §9.1 del guion (R.0 no se corre); `services/api/app/rostro.py:271-275` (`score_max` → `bitacora.score`, evento `CONSULTA_ROSTRO`). Fuente de la revisión: `informes/DEV-HU-05.md`, sección "Revisión del guion del bloque (M-36)".
+
+**TESTER: corrige el guion con esto, en un solo commit, y nada más:**
+
+| Obs. | Paso | Corrección (literal de la propuesta del DEV-A salvo lo que se precisa) |
+|---|---|---|
+| O-1 **BLOQUEA** | 0.4 / 0.7 / Orden 1 | Paso nuevo **0.6b** entre 0.6 y 0.7: `adb uninstall pe.prototipo.movilbuscador` y `adb install <APK de 0.4>` (`Success`). En 0.7, se quita "`flutter test` la instala"; va **después** de 0.6b. Después de 0.6b se repite 0.10. Así H1 a H10 corren sobre el APK `07ca9f28…` anotado en 0.4 (M-25), no sobre la build de `flutter test` |
+| O-2 **BLOQUEA** | e.5 / e.1 | Paso nuevo **0.11** antes de H1: `adb shell touch /data/local/tmp/marca-bloque`. e.5: `-newer /data/local/tmp/marca-bloque`. e.1: borrarla al final (`adb shell rm -f /data/local/tmp/marca-bloque`), **después** de e.5 |
+| O-3 | H10.0 / H10.4 | El score está en `bitacora.score` (evento `CONSULTA_ROSTRO`), la banda en `bitacora.resultado` y el rechazo del motor es `CAPTURA_RECHAZADA` (`parametros->>'rechazo'`), no en la fila de `consulta`. H10.0 apunta a la consulta del DEV-A en `informes/DEV-HU-05.md` y queda "verificada el viernes" (ver DEV-A abajo) |
+| O-4 | H10 | Paso nuevo **H10.3a** entre H10.2 y H10.3: hora del servidor (`Date`, como H10.1) al pasar de P1 a P2. H10.4 separa P1/P2 por esa hora. Los rechazos **locales** de ML Kit (ROS-03 sin llegar a la API) se anotan desde la pantalla, uno por captura, sin fila de base |
+| O-5 | H3 | Comandos: `adb uninstall …`; `adb install <APK de 0.4>` **sin** `pm grant`; 0.10; después actúa el humano. Si se elige `pm clear`, anotar que quita también los permisos. Al terminar H3, el permiso queda concedido por el humano (no hace falta 0.7 de nuevo) |
+| O-6 | Orden / (e) | Fila **12**: "M-37 (DEV-A, fuera del bloque): `dumpsys location` filtrado antes y después de O4; se omite si la sesión se alarga". En (e), nota: **no desconectar el S23 hasta terminar la M-37**; e.6 (`adb reverse --remove-all`) y e.8 (`stayon false`) no impiden la M-37 |
+| O-7 | H8.1 | "PCAPdroid ya instalado (M-34 adenda 2); el humano confirma la versión en *Acerca de* y se anota" |
+| O-8 | 0.3 | Comando de `motor/salud`: `$C exec -T motor python -c "import urllib.request;print(urllib.request.urlopen('http://localhost:8002/salud').read().decode())"` (el mismo de la M-30/M-34) |
+
+Sin contenedores, `adb` ni S23. Al terminar: `ESTADO TESTER: guion M-38 <commit>`.
+
+**DEV-A:** H10.0 es tuyo. La consulta de solo lectura de tu O-3 queda **aprobada en su forma**. Se verifica contra la base **el viernes 4-dic, en la preparación (después de 0.3 y antes de H1)**: se corre una vez y debe devolver 0 filas o filas sin ninguna columna de imagen. Si un nombre de tabla o columna no existe, lo corriges ahí y lo anotas. Hoy no se corre. Nada más hasta el viernes.
