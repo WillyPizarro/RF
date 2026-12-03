@@ -725,6 +725,15 @@ Todo va como **k/n con el denominador a la vista**, más la cota superior por la
 - **TESTER:** el guion del bloque del **viernes 4-dic** se escribe **hoy, 2-dic**, para que DEV-A y el humano lo revisen el jueves 3-dic. Va todo lo que ya pedían la M-25, la M-28/M-29 (H10/K2), la M-31 adenda 4 y la M-33 adenda (ventanas que H10 excluye), la M-33 punto 1 (ausente con "No concluyente" = comportamiento prudente) y la M-34 (requisitos: CA de NGINX, PCAPdroid y P1/P2 avisadas). **No toques el compose del proyecto ni el S23.** Al terminar: `ESTADO TESTER` con el commit.
 - **DEV-A:** el jueves 3-dic revisa el guion y me pasa sus observaciones con `ESTADO DEV`. Hasta entonces, nada.
 
+**Adenda M-36 (2026-12-02, noche; decisión del humano vía PM).** **Reemplaza:** en la viñeta DEV-A de arriba, "el jueves 3-dic" pasa a **hoy, miércoles 2-dic por la noche**. La sesión del **viernes 4-dic no se mueve**.
+
+- **DEV-A, qué revisas:** `pruebas/datos/GUION-HU05-HU06-dispositivo.md` en `hu-05` (worktree `-hu05`), commit del TESTER **`445536a`**, lo que da por hecho de tu lado y lo que pide la M-37 al final. Para cada paso, contesta tres preguntas:
+  1. **¿Lo puedo correr como está escrito?** Revisa los comandos `adb`, el `--dart-define`, la carpeta `files/rostros-prueba` (opción c), `stayon` y su reversión, `adb reverse`, el orden de instalación y el APK que nombra. Señala cualquier comando, ruta o nombre que no coincida con el código o con tu informe `informes/DEV-HU-05.md`.
+  2. **¿Falta algo de lo que exigen las M-25, M-28/M-29 (H10/K2), M-31 adenda 4, M-33 (punto 1 y adenda), M-34 y M-35?** Lo comparas contra este encargo, no de memoria.
+  3. **¿Hay algún riesgo para el viernes?** Por ejemplo un orden que deje la sesión retomada o sin `adb reverse`, un paso que necesite un APK que no existe o algo que choque con la M-37 o con la regla de no guardar coordenadas ni la clave sintética.
+- **Forma de la respuesta:** observaciones numeradas **O-1, O-2, …**. Cada una lleva el paso del guion (y su línea), qué falla, la fuente que lo respalda (código, informe o M-n) y una propuesta. Marca **BLOQUEA** solo lo que impide correr el paso el viernes. Si no tienes observaciones, dilo. Me avisas con `ESTADO DEV: guion M-36 — <n> observaciones (<k> BLOQUEA)` y las observaciones en el mismo mensaje. Si son largas, las escribes en `informes/DEV-HU-05.md`, sección "Revisión del guion del bloque (M-36)", con `git commit -- informes/DEV-HU-05.md`, y me pasas el commit.
+- **Prohibido en esta revisión:** contenedores (compose, `docker`), `adb`, APK, compilar o tocar el S23. Tampoco editas el guion: es del TESTER. Arbitro yo, y lo que haya que corregir le llega al TESTER por mi M-n.
+
 ### M-37 (2026-12-02): DEV-A, chequeo de 5 min de la ubicación al FINAL de la sesión del viernes 4-dic (HU-09, decisión del humano)
 
 **Reemplaza:** nada. **No toca el bloque:** va después de H1 a H10 y de la limpieza del guion, con el S23 todavía conectado. Si la sesión se alarga o el humano tiene que irse, se omite y se avisa.
