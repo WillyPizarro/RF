@@ -4,9 +4,9 @@
 **Quién:** los `adb`, `flutter test` y los programas de la PC los corre el **DEV**. El DEV avisa al **LEAD** antes de cada paso del humano, el LEAD se lo pasa al **PM** y el DEV espera el "hecho". El **humano** opera el teléfono. El **TESTER no usa `adb`**: escribe este guion, prepara las fotos de prueba y pasa los resultados a `informes/TESTER-HU-05.md`.
 **Cuándo:** lo automatizado (§9.1, sin el humano) ya se corrió en la **sesión corta** por adb (M-5, M-7, M-8 y M-23). Lo del humano (§9.2, H1 a H10) va en la **sesión del bloque, el viernes 4-dic**, en el **S23** (ver la sección siguiente).
 
-## Sesión del bloque · viernes 4-dic (M-25, M-28, M-33, M-34, M-35, M-36 y M-38)
+## Sesión del bloque · viernes 4-dic (M-25, M-28, M-33, M-34, M-35, M-36, M-38 y M-39)
 
-**Equipo:** solo el **S23** (el de depuración). El **S26 Ultra no se usa** en esta sesión ni recibe nada de depuración (regla de equipos, M-29). **Personas:** el humano opera el teléfono; **P1 y P2 presentes** desde H1 hasta H9.3 (avisadas, M-34); el DEV corre los `adb` y avisa al LEAD antes de cada paso del humano; el LEAD/PM dirige. **Duración:** unos 80 a 95 min, más H9 y unos 15 a 20 min de H10.
+**Equipo:** solo el **S23** (el de depuración). El **S26 Ultra no se usa** en esta sesión ni recibe nada de depuración (regla de equipos, M-29). **Personas:** el humano opera el teléfono; (**M-39**) **P1** presente desde H1 hasta H9.3 (llega ~T+0:35, cuando 0.x y H10.0 están en verde, y se va al terminar H9.3, ~T+1:50, o ~T+2:10 si se corre el nivel 2 de H8: unos 75 min, o 95); **P2** solo en H10 (llega en H7.1, ~T+0:50, y se va al terminar H10, ~T+1:15: unos 25 min). Las dos avisadas (M-34); la hora real la da el aviso del PM. El DEV corre los `adb` y avisa al LEAD antes de cada paso del humano; el LEAD/PM dirige. **Duración:** la de la tabla "Orden propuesto": hasta H9.3, ~T+1:50 (~T+2:10 con nivel 2), y después, sin P1 ni P2, H9.4 a M-37. Si H1 necesita los 3 intentos, todo corre unos 10 min.
 
 **Requisitos que ya están (M-34, punto 1, y adenda 2):**
 - CA de NGINX en el S23, en "Usuario", huella `14:74:99:F3…98:D2`: verificada por el humano el 2-dic (por adb no se puede leer; el primer login de la sesión la confirma de hecho).
@@ -17,22 +17,25 @@
 
 **APK:** el de depuración `07ca9f28…` (M-25), o uno nuevo si el DEV cambió código de la app; su SHA-256 va en 0.4. **Con un APK nuevo**, antes de H1 van H0 y, si el LEAD lo pide, las R de §9.1 que él diga; con `07ca9f28…`, §9.1 no se repite.
 
-**Orden propuesto** (el LEAD lo puede cambiar; las dependencias van entre paréntesis):
+**Orden propuesto (M-39**, T = inicio de 0.1; los tiempos son estimados y la hora real la da el aviso del PM). **Dependencias:** H7.1 va después de H1 y H2 y **antes del primer `run -f`** (H8.1), porque forzar el job vacía la cola. H10 se acota con las horas de H10.1, H10.3a y H10.6, así que el orden con H8 y H9 no lo afecta. H9 reinstala y va después de H10 (H10.6 cierra antes de la captura de H9.3). H3 reinstala y va al final. H5 solo necesita el candidato de H1, que vive 24 h; no necesita a P1 ni a P2.
 
-| # | Paso | Con P1/P2 | Nota |
+| # | Paso | Presentes | Tiempo estimado |
 |---|---|---|---|
-| 1 | 0.1 a 0.11 (lo que haga falta el viernes; el resto lo dejó el DEV el jueves) | No | 0.10 antes de cada paso por adb. **M-38 O-1:** 0.6b reinstala el APK de 0.4, así H1 a H10 corren sobre él y no sobre la build de `flutter test` |
-| 2 | H1 | Sí | Deja el candidato para H5 |
-| 3 | H5 | No (revisor1 y agente1) | Con el candidato de H1, antes de seguir capturando |
-| 4 | H2 | No (cualquiera del equipo con consentimiento, o P1/P2) | |
-| 5 | H7 | No | Después de H1 y H2 |
-| 6 | H8 | Sí (una captura en vivo por corrida) | Nivel 2 solo si toca (H8.4) |
-| 7 | H10 | Sí | Con hora de inicio **y de fin** (H10.1 y H10.6) |
-| 8 | H6, H6.1 a H6.3 (con B1 a B6) | No | Cámara contra una pared |
-| 9 | H3 y H4 | No | H3 desinstala o borra los datos |
-| 10 | H9 | Sí (H9.3) | Al final: reinstala en modo avión |
-| 11 | (e) Limpieza | No | Siempre, aunque algo salga `ROJO` |
-| 12 | M-37 (DEV-A, fuera del bloque): `dumpsys location` filtrado antes y después de O4; se omite si la sesión se alarga | No | **M-38 O-6.** No se desconecta el S23 hasta terminar la M-37 |
+| 1 | 0.1 a 0.11 y H10.0 (lo que haga falta el viernes; el resto lo dejó el DEV el jueves). 0.10 antes de cada paso por adb. **M-38 O-1:** 0.6b reinstala el APK de 0.4, así H1 a H10 corren sobre él y no sobre la build de `flutter test` | Nadie | T+0:00 a T+0:35 |
+| 2 | H1 con **P1**. Al salir ROS-05 se anota el ID "V-xxxx" de la consulta (VER-01), para encontrar la tarjeta en H5 | P1 | T+0:35 a T+0:45 |
+| 3 | H2 con P1 | P1 | T+0:45 a T+0:50 |
+| 4 | H7.1 (solo la copia de la cola; H7.2 a H7.4 van después en la PC) | P1 espera; **P2 llega** | T+0:50 a T+0:55 |
+| 5 | H10 completo con H10.1, H10.2, H10.3a, H10.3 y H10.6 (H10.4, H10.5 y H10.7 van después, sin ellas) | P1 y P2. **P2 se va** al terminar | T+0:55 a T+1:15 |
+| 6 | H8.1 a H8.4 (la captura de cada corrida es de P1) | P1 | T+1:15 a T+1:40 |
+| 6b | H8.5, **solo si H8.4 dice que se corre el nivel 2**: P1 hace la captura que genera los eventos | P1 | T+1:40 a T+2:00 |
+| 7 | H9.1 a H9.3 (la captura de H9.3 es de P1; al final: reinstala en modo avión). **P1 se va** al terminar H9.3 | P1 | T+1:40 a T+1:50 (o T+2:00 a T+2:10 con nivel 2) |
+| 8 | H9.4 y H9.5 | Nadie | |
+| 9 | H5 con la tarjeta "V-xxxx" anotada en H1 (en REV-01 puede haber otras tarjetas, las de H8, H9.3 y H10; **solo se decide la de H1**, H10.5 sigue igual) | Nadie (revisor1 y agente1) | |
+| 10 | H7.2 a H7.4, H10.4, H10.5 y H10.7 | Nadie | |
+| 11 | H6 y H6.1 a H6.3 (con B1 a B6; cámara contra una pared) | Nadie | |
+| 12 | H3 y H4 (H3 desinstala o borra los datos) | Nadie | |
+| 13 | (e) Limpieza. Siempre, aunque algo salga `ROJO` | Nadie | |
+| 14 | M-37 (DEV-A, fuera del bloque): `dumpsys location` filtrado antes y después de O4; se omite si la sesión se alarga. **M-38 O-6.** No se desconecta el S23 hasta terminar la M-37 | Nadie | |
 
 ## Reglas durante la sesión
 
@@ -119,11 +122,11 @@ Comando base, desde `apps/movil` (la clave sale del entorno, no se escribe):
 
 | Paso | Qué hace | Esperado | Resultado |
 |---|---|---|---|
-| H1 | Como `agente1`, motivo "Operativo": el humano captura en vivo a **P1 o P2** (en la galería como `SIM-P-0019` o `SIM-P-0020`, con consentimiento firmado). Se anota a quién, sin el código de galería | ROS-05 "Posible coincidencia — requiere revisión". Si sale ROS-06 o ROS-07, se anota `REVISAR UMBRALES` (no es un `ROJO` de la app), se avisa al LEAD **en el momento** y se vuelve a capturar, **hasta 3 veces en total**, para tener el candidato de H5. **Cada intento es una consulta nueva, con su motivo**, y se anota con su hora y su resultado (pantalla). **Durante la sesión nadie cambia los umbrales.** Si ninguno de los 3 intentos da ROS-05, H5 queda `NO HECHO` (aprobado por el LEAD, 2-dic) | |
+| H1 | Como `agente1`, motivo "Operativo": el humano captura en vivo a **P1** (**M-39**; en la galería como `SIM-P-0019` o `SIM-P-0020`, con consentimiento firmado). Se anota a quién, sin el código de galería. (**M-39**) Se anota el ID **V-xxxx de la consulta que dio ROS-05** (VER-01), para encontrar la tarjeta en H5; en el registro va solo ese ID, sin el código de galería | ROS-05 "Posible coincidencia — requiere revisión". Si sale ROS-06 o ROS-07, se anota `REVISAR UMBRALES` (no es un `ROJO` de la app), se avisa al LEAD **en el momento** y se vuelve a capturar, **hasta 3 veces en total**, para tener el candidato de H5. **Cada intento es una consulta nueva, con su motivo**, y se anota con su hora y su resultado (pantalla). **Durante la sesión nadie cambia los umbrales.** Si ninguno de los 3 intentos da ROS-05, H5 queda `NO HECHO` (aprobado por el LEAD, 2-dic) | |
 | H2 | Una captura de perfil y otra a contraluz | ROS-03 con su motivo ("Mire de frente", "Más luz" o el que toque); el UX confirma que se lee bien | |
 | H3 | (**M-38 O-5**) DEV: `adb uninstall pe.prototipo.movilbuscador`; `adb install <APK de 0.4>` **sin** `pm grant`; 0.10. Después actúa el humano: **Denegar** el permiso en el primer uso; "Abrir ajustes", dar el permiso y volver. Si en lugar de reinstalar se elige `adb shell pm clear`, se anota que quita también los permisos. Al terminar H3 el permiso queda concedido por el humano (no hace falta 0.7 de nuevo) | ROS-09; al volver, ROS-02 **con el mismo motivo** si la app siguió en memoria, o ROS-01 si Android la recreó (PA #30) | |
 | H4 | Con la app abierta en ROS-02, retirar el permiso desde Ajustes y volver | Android termina el proceso; la app vuelve con la sesión retomada y ROS-09 al intentar capturar (E7) | |
-| H5 | Con el candidato en vivo de H1: el humano entra como `revisor1`, compara lado a lado en REV-02 y decide **Confirmar coincidencia** con motivo; después entra como `agente1` y abre VER-02 (CONTRATO-HU-06 v1.2 §9) | REV-04 "Decisión registrada"; VER-01 "Revisada" y VER-02 "Revisión: coincidencia confirmada por el revisor" con la hora, **sin** el motivo ni el nombre del revisor. La foto real se borra tras la decisión (`CAPTURA_ELIMINADA`, `causa = "decision"`); no se toman capturas de REV-02 (lleva rostros) | |
+| H5 | (**M-39**) Con el candidato de H1 (tarjeta V-xxxx anotada en H1), después de H9; en REV-01 se decide **solo** esa tarjeta: el humano entra como `revisor1`, compara lado a lado en REV-02 y decide **Confirmar coincidencia** con motivo; después entra como `agente1` y abre VER-02 (CONTRATO-HU-06 v1.2 §9) | REV-04 "Decisión registrada"; VER-01 "Revisada" y VER-02 "Revisión: coincidencia confirmada por el revisor" con la hora, **sin** el motivo ni el nombre del revisor. La foto real se borra tras la decisión (`CAPTURA_ELIMINADA`, `causa = "decision"`); no se toman capturas de REV-02 (lleva rostros) | |
 | H6 | Capturas de pantalla de ROS-01 a ROS-09 (y las de HU-06) para el UX, **sin ningún rostro en la imagen**. **v1.7 / HU-04 v9 (M-5):** además, OCR-01 y ROS-02 con el botón ⓘ, y cada una con la tarjeta abierta (cámara contra una pared). **B1 a B6 en el teléfono** (M-5 adenda; lista de `docs/ux/revisiones/PA-31-boton-ml-kit.md`): B1 OCR-01 recién abierto; B2 OCR-01 con la tarjeta; B3 B1 y B2 con la letra al máximo; B4 ROS-02 recién abierto y con la tarjeta; B5 ROS-02 con la tarjeta y la letra al máximo; B6 OCR-04 y ROS-09. Con la letra al máximo se vuelve después al tamaño de antes | En `Movil_Buscador_capturas\HU05-HU06\pantallas\`, fuera del repositorio, con el nombre del paso (`B1-…` a `B6-…`). Las mira el UX: B1 a B6 como en su revisión (sin tarjeta al abrir, ⓘ a la izquierda de "Capturar", la tarjeta se desplaza y "Entendido" se alcanza, sin ⓘ en OCR-04 ni ROS-09) | |
 | H6.1 | **Precisión 5 del UX (M-7), con TalkBack:** en OCR-01 y en ROS-02, abrir la tarjeta con el ⓘ; después cerrarla con "Entendido" y, otra vez, con "atrás" | Al abrir, el foco va al título ("Antes de leer la placa" / "Antes de capturar el rostro"). Al cerrar, el foco vuelve al ⓘ, no al principio de la pantalla. No se cubre en `flutter_test` | |
 | H6.2 | **Precisión 6 del UX (M-6, M-7):** dejar presionado el ⓘ en ROS-02 (y en OCR-01) | Aparece la pista "Datos que usa ML Kit" y no se abre la tarjeta. En OCR-01 ya está cubierta en `flutter_test` (`hu04_ocr_test.dart`, "pista al dejar presionado"); acá se mira solo ROS-02 y que se lea bien | |
@@ -133,7 +136,7 @@ Comando base, desde `apps/movil` (la clave sale del entorno, no se escribe):
 
 | Paso | Comando o acción | Esperado | Resultado |
 |---|---|---|---|
-| H7.1 | Después de H1 y H2, sin forzar el job: copiar la base `com.google.android.datatransport.events` como en la (b) de DESPLIEGUE-01 (b.2) a `flutter-capturas\red\cola-h7` | Copia con más de 0 bytes (una de 0 bytes se descarta y se repite; no cuenta como cola vacía) | |
+| H7.1 | (**M-39**) Después de H1 y H2 y antes de H10 y del primer `run -f` (H8.1), sin forzar el job: copiar la base `com.google.android.datatransport.events` como en la (b) de DESPLIEGUE-01 (b.2) a `flutter-capturas\red\cola-h7` | Copia con más de 0 bytes (una de 0 bytes se descarta y se repite; no cuenta como cola vacía) | |
 | H7.2 | `python -I pruebas/datos/revisar_datatransport.py flutter-capturas\red\cola-h7\<base>` | Código 0: ninguna imagen ni texto `ZZ` | |
 | H7.3 | Para el ARCH, **solo conteos y categorías**: cuántos eventos nuevos, su `transport_name`, el tamaño de cada payload y las **claves** de los metadatos | Anotado, sin valores. Ningún resultado de la detección (coordenadas, ángulos, probabilidades) | |
 | H7.4 | **v1.4:** en las claves de los metadatos aparece **solo** el UUID de instalación como identificador, y **ningún identificador del dispositivo** (ni número de serie, ni IMEI, ni Android ID, ni dirección MAC, ni id de publicidad) | Así. Si aparece uno: `ROJO` y se avisa al LEAD (reabre P3) | |
@@ -142,8 +145,8 @@ Comando base, desde `apps/movil` (la clave sale del entorno, no se escribe):
 
 | Paso | Comando o acción | Esperado | Resultado |
 |---|---|---|---|
-| H8.1 | PCAPdroid ya instalado (M-34 adenda 2); el humano confirma la versión en *Acerca de* y se anota (**M-38 O-7**). Volcado **pcap en el teléfono** activado. Corrida A: filtro por la app; captura de rostro de H1 (otra vez); forzar el job (`dumpsys jobscheduler`, `cmd jobscheduler run -f`, como en b.3 a b.6 de DESPLIEGUE-01) y esperar 5 min | — | |
-| H8.2 | Corrida B: filtro por `com.google.android.gms`; otra captura de rostro; mismo procedimiento | — | |
+| H8.1 | PCAPdroid ya instalado (M-34 adenda 2); el humano confirma la versión en *Acerca de* y se anota (**M-38 O-7**). Volcado **pcap en el teléfono** activado. Corrida A: filtro por la app; captura de rostro de **P1** (**M-39**); forzar el job (`dumpsys jobscheduler`, `cmd jobscheduler run -f`, como en b.3 a b.6 de DESPLIEGUE-01) y esperar 5 min | — | |
+| H8.2 | Corrida B: filtro por `com.google.android.gms`; otra captura de rostro de **P1** (**M-39**); mismo procedimiento | — | |
 | H8.3 | Los pcap **por `adb pull`** a `flutter-capturas\red\`; se leen con el lector propio (SNI, DNS, bytes, hora; sin cargas útiles) | Corrida A: solo `firebaselogging.googleapis.com` desde la app, y solo con el job. Corrida B: anotar los hosts; **¿Google Play services descarga algo de Face Detection?** (`*.gstatic.com`, `*.googleapis.com` con descargas grandes en la ventana del primer uso) | |
 | H8.4 | **Decisión del nivel 2 (criterio de la M-6 de DESPLIEGUE-01):** se corre solo si la corrida A muestra tráfico de la app a Google; si no, al registro va `NO HECHO: nivel 2 no corrido; nivel 1 sin tráfico de la app a Google (M-6)` | Anotado | |
 | H8.5 | Nivel 2 (si toca): como la (c) de DESPLIEGUE-01 (c.1 a c.8): mitmdump en el **8090**, **sin `-w`**, con `mitm_guardar_subidas.py`; `revisar_datatransport.py --cuerpos` | Código 0; los cuerpos, solo por categoría | |
@@ -154,7 +157,7 @@ Comando base, desde `apps/movil` (la clave sale del entorno, no se escribe):
 |---|---|---|---|
 | H9.1 | `adb uninstall pe.prototipo.movilbuscador`; `adb install <apk de 0.4>`; `adb shell pm grant … CAMERA` | `Success` | |
 | H9.2 | `adb reverse tcp:8443 tcp:8443` activo. El humano activa el **modo avión** con el Wi-Fi y los datos apagados, **antes** de abrir la app por primera vez | Sin red. `adb reverse --list` sigue con `tcp:8443` (el modo avión no corta el `reverse`) | |
-| H9.3 | El humano abre la app, entra como `agente1`, elige el motivo y abre ROS-02 por primera vez; captura en vivo al integrante de H1 | El login y los motivos funcionan por USB; ML Kit **detecta el rostro en el primer uso, sin red**, y la consulta termina en ROS-05. Si ML Kit no detecta (ROS-03 "No se detectó un rostro" con un rostro de frente), es la variante *thin*: `ROJO` | |
+| H9.3 | El humano abre la app, entra como `agente1`, elige el motivo y abre ROS-02 por primera vez; captura en vivo a **P1** (**M-39**) | El login y los motivos funcionan por USB; ML Kit **detecta el rostro en el primer uso, sin red**, y la consulta termina en ROS-05. Si ML Kit no detecta (ROS-03 "No se detectó un rostro" con un rostro de frente), es la variante *thin*: `ROJO` | |
 | H9.4 | Copiar la cola (como H7.1), forzar el job (`run -f`), esperar 2 min y copiarla otra vez | La cola **sigue con eventos pendientes** después del `run -f`: no hubo salida a Internet. Si se vació sin red, se avisa al LEAD (anomalía) | |
 | H9.5 | El humano desactiva el modo avión | Red de vuelta | |
 
