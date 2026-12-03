@@ -767,3 +767,46 @@ Todo va como **k/n con el denominador a la vista**, más la cota superior por la
 Sin contenedores, `adb` ni S23. Al terminar: `ESTADO TESTER: guion M-38 <commit>`.
 
 **DEV-A:** H10.0 es tuyo. La consulta de solo lectura de tu O-3 queda **aprobada en su forma**. Se verifica contra la base **el viernes 4-dic, en la preparación (después de 0.3 y antes de H1)**: se corre una vez y debe devolver 0 filas o filas sin ninguna columna de imagen. Si un nombre de tabla o columna no existe, lo corriges ahí y lo anotas. Hoy no se corre. Nada más hasta el viernes.
+
+### M-39 (2026-12-02, noche): orden del bloque para que P1 y P2 estén el menor tiempo posible (TESTER; pedido del humano vía PM)
+
+**Reemplaza:** en el guion `pruebas/datos/GUION-HU05-HU06-dispositivo.md` (`9f87dba`), la tabla "Orden propuesto", la línea "Personas" y "Duración" de la "Sesión del bloque", y los pasos que se nombran abajo. **No cambia ningún contrato** ni ningún "Esperado": solo el orden y quién está presente. Antes, P1 y P2 estaban de H1 a H9.3 (~1,5-2 h) y solo actuaban en H1, H8, H10 y H9.3.
+
+**Dependencias que se mantienen:** H7.1 va después de H1 y H2 y **antes del primer `run -f`** (H8.1), porque forzar el job vacía la cola. H10 se acota con las horas de H10.1, H10.3a y H10.6, así que el orden con H8 y H9 no lo afecta. H9 reinstala y va después de H10 (H10.6 cierra antes de la captura de H9.3). H3 reinstala y va al final. H5 solo necesita el candidato de H1, que vive 24 h; no necesita a P1 ni a P2.
+
+**Orden nuevo** (T = inicio de 0.1):
+
+| # | Paso | Presentes | Tiempo estimado |
+|---|---|---|---|
+| 1 | 0.1 a 0.11 y H10.0 | Nadie | T+0:00 a T+0:35 |
+| 2 | H1 con **P1**. **Nuevo:** al salir ROS-05, se anota el ID "V-xxxx" de la consulta (VER-01), para encontrar la tarjeta en H5 | P1 | T+0:35 a T+0:45 |
+| 3 | H2 con P1 | P1 | T+0:45 a T+0:50 |
+| 4 | H7.1 (solo la copia de la cola; H7.2 a H7.4 van después en la PC) | P1 espera; **P2 llega** | T+0:50 a T+0:55 |
+| 5 | H10 completo con H10.1, H10.2, H10.3a, H10.3 y H10.6 (H10.4, H10.5 y H10.7 van después, sin ellas) | P1 y P2. **P2 se va** al terminar | T+0:55 a T+1:15 |
+| 6 | H8.1 a H8.4 (la captura de cada corrida es de P1) | P1 | T+1:15 a T+1:40 |
+| 6b | H8.5, **solo si H8.4 dice que se corre el nivel 2**: P1 hace la captura que genera los eventos | P1 | T+1:40 a T+2:00 |
+| 7 | H9.1 a H9.3 (la captura de H9.3 es de P1). **P1 se va** al terminar H9.3 | P1 | T+1:40 a T+1:50 (o T+2:00 a T+2:10 con nivel 2) |
+| 8 | H9.4 y H9.5 | Nadie | |
+| 9 | H5 con la tarjeta "V-xxxx" anotada en H1 (en REV-01 puede haber otras tarjetas, las de H8, H9.3 y H10; **solo se decide la de H1**, H10.5 sigue igual) | Nadie | |
+| 10 | H7.2 a H7.4, H10.4, H10.5 y H10.7 | Nadie | |
+| 11 | H6 y H6.1 a H6.3 | Nadie | |
+| 12 | H3 y H4 | Nadie | |
+| 13 | (e) Limpieza | Nadie | |
+| 14 | M-37 (DEV-A), igual que la fila 12 de la M-38 | Nadie | |
+
+**Horas para P1 y P2** (los tiempos son estimados; la hora real la da el aviso del PM):
+- **P1:** llega cuando 0.x y H10.0 están en verde (~T+0:35) y se va al terminar H9.3 (~T+1:50, o ~T+2:10 si se corre el nivel 2). Son unos 75 min, o 95 con el nivel 2.
+- **P2:** llega en H7.1 (~T+0:50) y se va al terminar H10 (~T+1:15). Son unos 25 min.
+- Si H1 necesita los 3 intentos, todo corre unos 10 min.
+
+**TESTER: corrige el guion con esto, en un solo commit, y nada más:**
+1. La tabla "Orden propuesto" pasa a ser la tabla de arriba, con la columna de tiempo y las horas de P1 y P2.
+2. La línea "Personas": P1 desde H1 hasta H9.3 y P2 solo en H10, con las horas de arriba. "Duración": la de la tabla.
+3. H1: agregar "se anota el ID V-xxxx de la consulta que dio ROS-05" (en el registro va solo ese ID, sin el código de galería).
+4. H5: "Con el candidato en vivo de H1" pasa a "Con el candidato de H1 (tarjeta V-xxxx anotada en H1), después de H9; en REV-01 se decide **solo** esa tarjeta". Se quita "antes de seguir capturando" de la fila 3 del orden.
+5. H7.1: "Después de H1 y H2" pasa a "Después de H1 y H2 y antes de H10 y del primer `run -f` (H8.1)".
+6. H8.1, H8.2 y H9.3: la captura es de **P1**.
+
+Sin contenedores, `adb` ni S23. Al terminar: `ESTADO TESTER: guion M-39 <commit>`.
+
+**DEV-A:** nada nuevo. El viernes sigue el orden de esta M-39.
