@@ -810,3 +810,63 @@ Sin contenedores, `adb` ni S23. Al terminar: `ESTADO TESTER: guion M-38 <commit>
 Sin contenedores, `adb` ni S23. Al terminar: `ESTADO TESTER: guion M-39 <commit>`.
 
 **DEV-A:** nada nuevo. El viernes sigue el orden de esta M-39.
+
+### M-40 (2026-12-03, noche): el bloque se ADELANTA A HOY, acelerado y empezando por las personas (decisión del humano vía PM)
+
+**Reemplaza:** la fecha (viernes 4-dic → **hoy jueves 3-dic**) y la tabla "Orden propuesto" de la M-39 y del guion `ea39e0c`. **No cambia ningún contrato ni ningún "Esperado"** del guion: cambia el orden, quién está presente y se agregan capturas de dato (C, abajo). El guion **no se reescribe** ahora; cada paso se ejecuta como está escrito en `ea39e0c`, en el orden de esta M-40. Registro: sección nueva "Sesión adelantada, jueves 3-dic (M-40)" en `Movil_Buscador_capturas\HU05-HU06\resultados-sesion.md`.
+
+**Idea del orden:** 0.6b ya reinstala la app, así que esa instalación limpia se usa para H9 (primer uso sin red). **Todo el bloque con personas corre en modo avión** (la API va por `adb reverse`; ML Kit va en el APK). La primera captura de P1 es a la vez **H9.3 y H1**. Así P1 no vuelve para H9, y H9.4 se hace cuando ya se fueron. H8 (PCAPdroid) va después y **sin persona**: la captura que genera los eventos se hace apuntando la cámara a un rostro **sintético SFHQ** mostrado en el monitor de la PC (`dispositivo\r2_candidato.jpg`); en H8 el resultado de esa captura no tiene "Esperado" (vale cualquiera de ROS-03 a ROS-07; ROS-08 no).
+
+**A. Preparación mínima (DEV-A; nadie presente; objetivo 15 a 20 min)**
+
+| # | Paso | Nota |
+|---|---|---|
+| A1 | Docker Desktop arriba (hoy está apagado) y compose desde `-hu05`; 0.1, 0.2 y 0.3 | Si 0.3 difiere de la línea base: no se empieza, aviso al LEAD |
+| A2 | 0.4 (SHA `07ca9f28…`), 0.5 | El S23 ya figura en `adb devices` |
+| A3 | H10.0 (la consulta de solo lectura, una vez) | En paralelo con A4 |
+| A4 | **Pedido al humano (vía LEAD → PM):** 0.6 (CA de NGINX en Usuario), 0.8 (desbloquear) y OK de 0.9 (`stayon usb`, con `stayon false` en e.8) | |
+| A5 | 0.6b = **H9.1** (`uninstall`, `install` del APK de 0.4, `pm grant CAMERA`); 0.9 si hay OK; 0.10; 0.11 | **Nadie abre la app todavía** |
+| A6 | **H9.2:** el humano activa el **modo avión** (Wi-Fi y datos apagados) **antes** de abrir la app; `adb reverse --list` sigue con `tcp:8443` | |
+| A7 | `ESTADO DEV: listo para personas` → el LEAD avisa al PM | |
+
+**B. Bloque con P1 y P2 juntas (25 a 30 min; en modo avión; el humano opera el S23)**
+
+El humano sigue la lista en este orden fijo y anota en papel, por captura, la pantalla (ROS-0x) y el motivo si es ROS-03. **No se espera "hecho" por captura:** el DEV-A toma las horas del servidor en los cortes marcados ⏱ (`curl … /v1/salud`, cabecera `Date`), que el PM avisa con una palabra ("corte"). Cada captura es una consulta nueva con motivo "Operativo". Ninguna captura de pantalla en este bloque.
+
+| # | Paso | Quién posa | Esperado (el del guion) |
+|---|---|---|---|
+| B1 | **H9.3 + H1:** abrir la app por primera vez, `agente1`, motivo, ROS-02, captura en vivo. Anotar el **V-xxxx** | P1 | ROS-05 sin red. Hasta 3 intentos (H1). ROS-03 "No se detectó un rostro" con el rostro de frente: `ROJO` (variante *thin*) |
+| B2 | **H2:** (a) de perfil; (b) a contraluz; (c) **P1 y P2 juntas en el encuadre** | P1 (y P2 en c) | ROS-03 con su motivo. (c) es dato: se anota el motivo que salga (se espera "Hay más de una persona en la foto") |
+| ⏱ | H10.1 (hora + `motor/salud` como en 0.3) | | |
+| B3 | **H10.2:** 5 capturas de frente | P1 | ROS-03/05/06/07; ROS-08 = `ROJO` |
+| ⏱ | H10.3a | | |
+| B4 | **H10.3:** 5 capturas de frente | P2 | Igual |
+| ⏱ | H10.6 (cierra H10) = C.0 | | |
+| B5 | **C de P2** (lista de abajo, en orden) | P2 | Dato, sin "Esperado" |
+| ⏱ | C.1 | | |
+| B6 | **C de P1** (misma lista, mismo orden) | P1 | Dato, sin "Esperado" |
+| ⏱ | C.2. **P1 y P2 se pueden ir** | | |
+| B7 | **H5** con la tarjeta V-xxxx de B1: `revisor1` confirma con motivo; `agente1` ve VER-01 y VER-02. En REV-01 se decide **solo** esa tarjeta | Nadie | El de H5 |
+
+**C. Capturas por la aplicación para el informe biométrico §3.4** (`docs/arch/evaluaciones/B1-B3-informe-biometrico.md`, rama `arch-viabilidad`). Una captura por condición y por persona, en este orden; si la persona no tiene el accesorio, se salta y se anota `NO HECHO`:
+
+1. Poca luz (apagar la luz principal). 2. Con lentes de medida. 3. Con lentes de sol. 4. Con gorra. 5. Con capucha. 6. Girado unos 15°. 7. Girado unos 30°. 8. Mirando hacia abajo. 9. Lejos: el límite que la app todavía acepta.
+
+La condición base (interior, de frente, sin accesorios) son las 5 de H10. **No se cubren hoy** (van como `NO HECHO` con su causa): calle de día y de noche, otros modelos de teléfono, antigüedad de la foto de referencia, población. Es **dato del flujo, NO CALIBRADO, n = 2 personas**: no dice nada de los umbrales ni reemplaza la prueba del §3. Los candidatos que salgan quedan pendientes y vencen solos (como H10.5). Regla M-33 igual que en H10.7.
+
+**D. Después, sin P1 ni P2 (DEV-A y el humano)**
+
+| # | Paso |
+|---|---|
+| D1 | **H9.4** todavía en modo avión. Su primera copia de la cola es a la vez **H7.1** (después de H1 y H2 y antes del primer `run -f`). Después **H9.5** (fuera el modo avión) |
+| D2 | H7.2 a H7.4; H10.4, H10.5 y H10.7 (ventana H10.1 a H10.6); y la **tabla C** con la misma consulta de H10.0 en las ventanas C.0–C.1 (P2) y C.1–C.2 (P1): orden, persona, condición (por el orden de la lista y el papel del humano), `score`, banda o rechazo. Rechazos locales, desde el papel |
+| D3 | **H8.1 a H8.4** con el rostro sintético en el monitor (H8.5 solo si H8.4 lo pide) |
+| D4 | **H6 y H6.1 a H6.3** (botón ⓘ de ML Kit, TalkBack, símbolos; cámara contra una pared) |
+| D5 | "Que no quede ninguna imagen": el comando de R8.b (`run-as … find` de `*.jpg`, `*.jpeg`, `*.png`) **antes** de H3, solo lectura; esperado, cero |
+| D6 | **H3 y H4** (permisos) |
+| D7 | **(e) Limpieza** completa, con e.5 y e.8 |
+| D8 | **M-37** (dumpsys antes y después de O4). El S23 no se desconecta hasta terminarla |
+
+**DEV-A:** empieza por A ahora. Un `ROJO` se avisa al LEAD en el momento y no se arregla en la sesión. Reglas de siempre: S23 solo depuración, capturas y pcap solo por `adb pull` y fuera del repo, ninguna foto en el repo, la clave nunca en la consola, sin push.
+
+**TESTER:** sin `adb` ni contenedores. (1) Ahora, en 5 min: lee esta M-40 contra el guion y avisa **solo** si hay algo que BLOQUEA (una dependencia rota); no edites el guion antes de la sesión. (2) Después de la sesión: una sección corta en el guion ("Sesión adelantada 3-dic, M-40": el orden y la lista C) y los resultados al informe `informes/TESTER-HU-05.md` → `ENTREGA TESTER`.
