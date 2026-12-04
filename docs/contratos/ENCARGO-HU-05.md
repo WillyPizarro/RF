@@ -872,3 +872,38 @@ La condición base (interior, de frente, sin accesorios) son las 5 de H10. **No 
 **TESTER:** sin `adb` ni contenedores. (1) Ahora, en 5 min: lee esta M-40 contra el guion y avisa **solo** si hay algo que BLOQUEA (una dependencia rota); no edites el guion antes de la sesión. (2) Después de la sesión: una sección corta en el guion ("Sesión adelantada 3-dic, M-40": el orden y la lista C) y los resultados al informe `informes/TESTER-HU-05.md` → `ENTREGA TESTER`.
 
 **Adenda M-40 (3-dic, nota del TESTER, no bloqueante):** si B1 da `ROJO` *thin* (ROS-03 "No se detectó un rostro" con el rostro de frente y buena luz, en los 3 intentos, sin red), **H9 queda `ROJO`** en el registro, el humano **sale del modo avión** (Wi-Fi o datos encendidos), se anota la hora, y el bloque B **sigue con red** desde H1 (hasta 3 intentos nuevos), con P1 y P2 presentes. No se arregla nada en la sesión; D1 pasa a ser solo H7.1 (H9.4 `NO HECHO: H9 en ROJO`). El DEV-A avisa al LEAD en el momento.
+
+### M-41 (2026-12-03, noche): cierre de la sesión del bloque (M-40) — arbitrajes, decisiones y lo que sigue
+
+**Reemplaza:** nada. Cierra la M-40. La sesión se hizo completa el 3-dic (B con P1 y P2 de ~20:47 a 21:15 hora local; D1 a D8 después). Registro completo, fuera del repo: `Movil_Buscador_capturas\HU05-HU06\resultados-sesion.md`, sección "Sesión adelantada, jueves 3-dic (M-40)".
+
+**Resultado por paso (dicho por el DEV-A y el humano; el detalle y las horas están en el registro):**
+
+| Paso | Resultado |
+|---|---|
+| H9.1 a H9.5 | `OK`. H9.2: sin red verificado por adb **antes** de abrir la app (20:42:10); la app se abrió 20:43:00 y el interruptor de modo avión se activó 20:44:37; vale, porque el Esperado es "Sin red". H9.4: 208 eventos en la cola antes y después del `run -f` |
+| H1 | `OK` al primer intento: ROS-05, tarjeta **V-295e** |
+| H2 | a (perfil) `OK` "Mire de frente". **b (contraluz) `NO VERIFICADO`:** dio ROS-05 con la persona correcta (V-c949); el contraluz de la sesión no llegó al rechazo. c: la repetición con P1 y P2 juntas de frente dio el rechazo por más de una persona, `OK` (la primera toma juntas no quedó anotada) |
+| H10 | `OK`. De frente: P1 5 de 5 candidato (0,63 a 0,71), P2 10 de 10 (0,68 a 0,76). Ningún ROS-08 |
+| C (§3.4) | Dato, NO CALIBRADO, n = 2. P1 posó dentro de la ventana de P2, así que **la tabla va por persona candidata y por hora, no por ventana**; sin conteo por condición en el papel, la condición queda "no asignable". 46 `CONSULTA_ROSTRO` en la sesión: 45 candidato y 1 `no_concluyente` (0,3410; P1 con gorra y lentes de sol, **por contexto y por dicho del humano**: la fila no guarda persona) → `REVISAR UMBRALES` como dato. Ningún candidato a otra persona. Mínimo de un candidato: 0,3747 (P2). Giro de más de ~15°, lejos y gorra + lentes: rechazos locales con motivo, sin conteo (memoria del humano) |
+| H5 | `OK`: decisión 21:23:35, `CAPTURA_ELIMINADA` por `decision`, 44 tarjetas más sin decidir; VER-01 "Revisada", VER-02 sin motivo ni nombre del revisor |
+| H7 | `OK`: sin imagen ni `ZZ`; único identificador, el UUID de instalación (dentro de la carga del evento, no en los metadatos: dato para el ARCH); ningún identificador del dispositivo |
+| H8.1 a H8.4 | `OK`, con el rostro sintético en el monitor. Corrida B con el filtro en las dos apps (anotado; no se repite) |
+| H8.5 | `OK` (decisión del humano: se corre): 2 POST a `firebaselogging`, JSON gzip, sin imagen ni `ZZ` |
+| H6, H6.2, H6.3, B1 a B6 | `OK`. **H6.1 (TalkBack) `NO VERIFICADO`** → pasa a la vuelta del S23 con TalkBack de HU-09. ROS-08 en captura `NO HECHO` (R4 lo cubre) |
+| R8.b (find) | `OK`: 0 imágenes |
+| H3, H4 | `OK`. Un primer intento de H3 no valió (el permiso apareció concedido 2,5 s después del diálogo; causa no determinada; rehecho) |
+| (e) | `OK`: e.1 a e.8; `stayon` no se usó |
+| M-37 | Hecho: `informes/DEV-HU-09.md` §6 (rama hu-09, `f16a452`) |
+
+**Incidentes (para el acta):**
+1. **Clave sintética a la vista:** en un reingreso por adb la clave de los usuarios de prueba cayó en el campo de usuario; se vio en la pantalla del S23 unos segundos (con P1 y P2 presentes) y quedó en la consola del DEV-A. No está en el registro ni en el repo. **Decisión del humano (3-dic): NO se rota `CLAVE_USUARIOS_PRUEBA`.**
+2. **Túnel `adb reverse`:** 6 caídas por reenumeración del USB (cable o puerto flojo), repuestas por el DEV-A; una dejó a la app sin API unos minutos. Para la próxima sesión: otro cable o puerto y el teléfono apoyado.
+3. **Vuelta al ingreso a las ~20:52:** ni inactividad, ni 401, ni caída del proceso; por el código queda "Salir" (inferencia del DEV-A, **sin confirmar** por el humano). Se suma al riesgo `NO VERIFICADO` del cierre por 401.
+4. Los ingresos de `agente1` y `revisor1` los escribió el DEV-A por adb, a pedido del humano.
+
+**DEV-A:** pasa los resultados de la sesión a `informes/DEV-HU-05.md` (sección "Sesión del bloque, 3-dic, M-40"; sin valores de identificadores, sin códigos de galería, sin la clave) en un commit de tus rutas, y deja las capturas de `pantallas\` listas para el UX. Compose: queda arriba hasta mi aviso. `ESTADO DEV: informe M-41 <commit>`.
+
+**TESTER (tarea 2 de la M-40):** (1) sección corta en el guion, "Sesión adelantada 3-dic (M-40)": el orden que se usó y la lista C; (2) resultados al informe `informes/TESTER-HU-05.md`, a partir del registro y de esta tabla, con H2.b y H6.1 como `NO VERIFICADO`, la tabla C por persona y NO CALIBRADA, y el "Registro de borrado" al día. Sin `adb` ni contenedores. `ENTREGA TESTER: <commit + ruta del informe>`.
+
+**Después (LEAD):** UX revisa las capturas de H6; suite completa una sola vez con mi orden; veredicto; PR (push solo con el OK del humano).
