@@ -353,4 +353,48 @@ Sesión en el S23 (SM-S918B) con el APK `07ca9f28…`, guion `ea39e0c`, orden de
 
 **Rechazos locales (sin fila en la base, sin conteo):** los casos "malos" de la lista C (giro de más de unos 15°, lejos, gorra + lentes en varias tomas) y el perfil de H2.a ("Mire de frente") fueron rechazos de calidad en el teléfono, con su motivo en pantalla; la captura no se envió y por eso no hay fila. No hay conteo exacto: es dato de memoria del humano. La repetición con P1 y P2 juntas de frente (B2.c-bis) también fue un rechazo local, por más de una persona.
 
-*(El resto de los resultados de la sesión se agrega a esta sección en el commit siguiente.)*
+### Resultado por paso
+
+| Paso | Resultado | Lo que se vio |
+|---|---|---|
+| A (0.1 a 0.11, H10.0) | `OK` | Compose arriba y sano; motor igual a la línea base (`listo`, 20 personas, `demo-nocal-2026-11-26`, 0,363 / 0,28); APK `07ca9f28…` reinstalado; túnel `tcp:8443`; marca de tiempo creada. H10.0: la consulta de O-3 corre sin corrección. `stayon` (0.9) no se usó: sin OK del humano |
+| H9.1 a H9.3, H1 | `OK` | Sin red verificado por adb antes de abrir la app; primera captura en modo avión → ROS-05, tarjeta V-295e (01:47:14), al primer intento |
+| H2.a | `OK` | Perfil: rechazo local "Mire de frente" |
+| H2.b | **`NO VERIFICADO`** | El contraluz de la sesión no llegó al rechazo: dio ROS-05 con la persona correcta (V-c949) |
+| H2.c (B2.c-bis) | `OK` | P1 y P2 juntas de frente: rechazo local por más de una persona, sin fila en la base |
+| H10 | `OK` | P1 5 de 5 y P2 10 de 10 `candidato` de frente; ningún ROS-08 |
+| C (§3.4) | Dato, NO CALIBRADO | La tabla de arriba |
+| H9.4, H7.1 | `OK` | 208 eventos en la cola de telemetría antes y después del `run -f` sin red: nada salió |
+| H9.5 | `OK` | Modo avión quitado y Wi-Fi encendido (02:21:48) |
+| H5 | `OK` | `DECISION_REVISION` `confirmar` (02:23:35) y `CAPTURA_ELIMINADA` con causa `decision`; del lado del agente, VER-01 "Revisada" y VER-02 sin motivo ni nombre del revisor |
+| H7.2 a H7.4 | `OK` | Cola sin imagen ni texto `ZZ` (código 0). Único identificador: un UUID de instalación, el mismo en todos los eventos, **dentro de la carga de cada evento** y no en los metadatos (dato para el ARCH). Ningún número de serie, IMEI, Android ID, MAC ni id de publicidad; la huella que va es la de compilación |
+| H8.1 a H8.4 | `OK` | Con el rostro sintético en el monitor. Corrida A: solo `firebaselogging.googleapis.com`, en el segundo del `run -f`; nada durante las capturas. Corrida B (filtro con las dos apps, anotado y no repetido): `spot-pa.googleapis.com`, `mtalk.google.com:5228` y `firebaselogging`; sin `gstatic` ni descargas grandes |
+| H8.5 (nivel 2) | `OK` | mitmproxy 12.3.1 en el 8090, sin `-w`. Antes del `run -f`, ningún POST a Google. Con el `run -f`: 2 POST a `firebaselogging.googleapis.com` `/v0cc/log/batch` (1163 y 15 111 bytes, JSON con gzip), con los 46 eventos de la cola. Sin imagen ni `ZZ` (código 0). Categorías: datos del equipo, del sistema y de la app, operador, país, idioma, horas, tipo de red y, por evento, una extensión protobuf con información del SDK, el UUID de instalación, un código de evento y métricas numéricas. Ningún campo tiene tamaño para una imagen. Dato sin atribuir: 4 conexiones TLS de otras apps rechazaron la CA del proxy (1 a `samsungosp.com`, 3 a `geller-pa.googleapis.com`) |
+| H6, B1 a B6 | `OK` | Capturas para el UX (abajo). OCR-01 y ROS-02 abren sin tarjeta; ⓘ a la izquierda de "Capturar"; con la letra al máximo la tarjeta se desplaza y "Entendido" se alcanza |
+| H6.2 | `OK` | Al dejar presionado el ⓘ sale la pista "Datos que usa ML Kit" y la tarjeta no se abre. Para el UX: la pista tapa parte de un texto vecino en las dos pantallas |
+| H6.3 | `OK` | ✕, ← y 📷 se ven como símbolos; ◉ se ve, tenue |
+| H6.1 (TalkBack) | **`NO VERIFICADO`** | El humano no logró navegar con TalkBack; por adb, el instructivo de TalkBack se interpone y el foco al abrir y cerrar la tarjeta no se pudo leer. Pasa a la vuelta del S23 con TalkBack de HU-09 |
+| ROS-08 en captura | `NO HECHO` | Exige parar el motor; R4 lo cubre en automatizado |
+| R8.b | `OK` | `find` de imágenes en la app: 0 (antes de H3) |
+| H3 | `OK` | Reinstalada sin permiso; el humano denegó → ROS-09; "Abrir ajustes", concedió y volvió a ROS-02 con la app en memoria. Un primer intento no valió: el permiso apareció concedido 2,5 s después de abrirse el diálogo, sin toque de mis ayudantes ni del humano según él; causa no determinada; rehecho con `pm clear` |
+| H4 | `OK` | Permiso retirado con la app abierta: Android terminó el proceso; la app volvió al inicio con la sesión retomada (sin ingreso nuevo); al ir a la cámara, Android preguntó otra vez, el humano denegó y salió ROS-09. OCR-04 capturada por "Leer placa" |
+| (e) | `OK` | e.1 a e.8: proxy fuera, CA de mitmproxy eliminada por el humano (queda la de NGINX), PCAPdroid desinstalado y 0 pcap en el teléfono, `flutter-capturas\red\` borrada, 0 fotos nuevas en DCIM y Pictures, marca borrada, `adb reverse` vacío |
+| M-37 | Hecho | `informes/DEV-HU-09.md` §6 (rama `hu-09`, `f16a452`) |
+
+Con los tres rostros sintéticos de `dispositivo\` en el monitor salieron las tres pantallas de resultado con sus textos literales: "Posible coincidencia — requiere revisión" (0,9401), "No concluyente — verifique por otros medios" (0,2816) y "Sin coincidencia en la lista consultada" (0,2245).
+
+### Incidentes
+
+1. **Clave sintética a la vista (error mío).** En un reingreso por adb, el mensaje de error movió los campos y la clave de los usuarios de prueba cayó en el campo de usuario: se vio unos segundos en el S23 y quedó en mi consola. No está en el registro ni en el repositorio. Decisión del humano: no se rota. Desde entonces el ingreso por adb ubica cada campo por su posición real, comprueba el foco antes de escribir y no imprime el texto de los campos.
+2. **Túnel `adb reverse`:** 6 caídas por reenumeración del USB entre 01:51 y 02:08; repuestas (desde la segunda, por un vigía cada 5 s). Ninguna después. Para la próxima sesión: otro cable o puerto y el teléfono apoyado.
+3. **Vuelta al ingreso tras el corte 1:** no fue inactividad (600 s), ni un 401, ni la muerte del proceso; por el código queda "Salir". Es una inferencia, **sin confirmar** por el humano.
+4. Los ingresos de `agente1` y `revisor1` los escribí yo por adb, a pedido del humano; un "Salir" de `revisor1` lo hizo el humano.
+5. **Visor del rostro sintético:** dos veces el humano no tuvo la imagen en el monitor (una la cerró por error; otra, mi visor no llegó a abrirse). Se repitieron los pasos; no afecta ningún resultado.
+
+### Capturas para el UX
+
+25 capturas en `Movil_Buscador_capturas\HU05-HU06\pantallas\` (fuera del repositorio), con un `INDICE.md` que dice qué muestra cada una y para qué paso sirve. Tomadas por adb; ninguna muestra un rostro ni la pantalla REV-02 (las de cámara muestran una pared). Cubren B1 a B6, H6.2, H6.3, ROS-01, ROS-03, ROS-05 a ROS-07, ROS-09, OCR-01, OCR-04, PLA-01, VER-01 y VER-02. No hay ROS-04, ROS-08 ni pantallas del revisor.
+
+### Cómo queda el S23
+
+APK `07ca9f28…` instalado, con la cámara **denegada** (fin de H4) y la CA de NGINX en Usuario; sin PCAPdroid, sin proxy, sin CA de mitmproxy y sin túneles; O4 aplicado (M-37). La galería de la demo y `PRUEBAS_ROSTROS_DIR` se quedan hasta el cierre del proyecto.
