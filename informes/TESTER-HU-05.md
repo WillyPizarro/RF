@@ -492,6 +492,16 @@ En la búsqueda 1:N con el motor real y la galería completa, las 58 dan `candid
 | 2026-11-30 15:48 (dato del LEAD) | PM | Los 6 originales del **primer piloto**: P1_1, P1_2, P1_3, P2_1, P2_2 y P2_3, en `pruebas-rostros\consentidas\` | Lo informa el PM | Al empezar el borrado del TESTER, el listado del nivel 1 de `consentidas\` ya no los tenía (0 de 6) |
 | 2026-11-30 15:49:20 −05:00 | TESTER | Los 6 recortes del primer piloto: la carpeta `consentidas\piloto-procesadas\` entera (P1_1 a P1_3 y P2_1 a P2_3) | `Remove-Item -Recurse -Force`, definitivo y **sin Papelera** | `Test-Path` da `False`. Una búsqueda en todo `consentidas\` de P1_1 a P1_3 y P2_1 a P2_3 da **0 archivos** |
 | 2026-12-01 23:16:28 −05:00 (2026-12-02 04:16:28 UTC) | TESTER | **Mini piloto y controles** (M-33 punto 2, orden del humano vía LEAD). En el nivel 1 de `consentidas\`, 16 originales: P1_4 a P1_9, P2_4 a P2_9, P1_C1, P1_C2, P2_C1 y P2_C2. Además, 5 carpetas enteras: `minipiloto-entrada\` (12: P1_4 a P1_9 y P2_4 a P2_9), `minipiloto-procesadas\` (12, los mismos nombres), `control-dia1-entrada\` (4: P1_C1, P1_C2, P2_C1 y P2_C2), `control-dia1-procesadas\` (2: P1_C1 y P2_C1) y `control-dia1-procesadas-c2\` (4: P1_C1, P1_C2, P2_C1 y P2_C2). **En total, 50 archivos** | `Remove-Item -Force` para los originales y `Remove-Item -Recurse -Force` para las carpetas; definitivo y **sin Papelera** | `Test-Path` da `False` en las 5 carpetas. Los originales que quedan en el nivel 1 son 0, y una búsqueda recursiva en `consentidas\` de esos nombres da **0 archivos** |
+| 2026-12-03 21:23:35 −05:00 (2026-12-04 02:23:35 UTC) | La `api`, al registrar la decisión de `revisor1` (H5) | La captura facial de la consulta **V-295e** (P1, en vivo, S23) | Borrado automático del servidor tras la decisión (ADR-0008): evento `CAPTURA_ELIMINADA` con `causa = "decision"` | Lo informa el registro del DEV-A (base, solo lectura): 0 capturas pendientes de V-295e |
+| 2026-12-03, ~22:17 −05:00 | DEV-A | Las 2 capturas de pantalla del intento de TalkBack (H6.1; pantallas del instructivo de TalkBack, sin rostro ni datos) | Lo informa el registro del DEV-A | La carpeta `pantallas\` no las tiene (dato del DEV-A) |
+| 2026-12-03, ~22:32 −05:00 | DEV-A | `flutter-capturas\red\` entera: 23 archivos (las 2 copias de la cola de telemetría, los 2 pcap, los cuerpos del nivel 2, las salidas de la revisión y `mitm-conf` con la llave de la CA de mitmproxy). En el S23: los 2 pcap de `Download/PCAPdroid/` y el archivo de la CA en `Download/`. **Ninguno es una imagen de rostro** | Lo informa el registro del DEV-A (e.3 y e.4) | El TESTER comprobó en la PC, el 3-dic, que `flutter-capturas\red\` no existe. En el S23 (dato del DEV-A): `find /sdcard -name '*pcap*'` da 0 |
+| 2026-12-03 22:34:32 −05:00 | Humano | La CA de mitmproxy de la sesión (en "Usuario" queda solo la de NGINX) y la app PCAPdroid | A mano, en el S23 | Dicho por el humano vía PM; por adb (dato del DEV-A), PCAPdroid no está instalado y no hay proxy ni VPN |
+
+**Sesión del bloque del 3-dic: lo que NO se borró todavía.**
+- **Capturas faciales en el servidor:** las de las consultas que dieron candidato y no se decidieron siguen guardadas hasta que venzan solas, a las 24 h como máximo (ADR-0008). Según el registro son **44 de P1 y P2 en vivo** (las 15 de H10, V-c949 y las 28 de la lista C), más las del rostro sintético del monitor (7 de H8, 2 de H6 y 2 de H8.5). La última de una persona real es de las 21:13 del 3-dic (02:13 UTC del 4-dic), así que vencen antes de las **21:14 del viernes 4-dic**. **El borrado por vencimiento queda `NO VERIFICADO`:** hay que mirar, después de esa hora, que cada una tenga su `CAPTURA_ELIMINADA` y que no quede ninguna captura pendiente. Es una consulta de solo lectura sobre la base (DEV-A, cuando el LEAD lo ordene), y su resultado va a esta tabla.
+- **En el S23:** ninguna imagen. `find` de `*.jpg`, `*.jpeg` y `*.png` en la app da 0 (R8.b, antes de H3), y no hay fotos nuevas en DCIM ni en Pictures (e.5).
+- **Capturas de pantalla de H6:** 26 archivos en `Movil_Buscador_capturas\HU05-HU06\pantallas\`, fuera del repositorio. Según el DEV-A, que las miró una por una, ninguna tiene un rostro ni es de REV-02. Se quedan para el UX.
+- **Fotos de las 2 personas en la PC** (contado por el TESTER el 3-dic, solo nombres y cantidades): igual que el 1-dic. Nivel 1 de `consentidas\`: 64 archivos (13 `D1_P1_*`, 11 `D1_P2_*`, 16 `D2_P1_*`, 20 `D2_P2_*`, `P1_GAL`, `P2_GAL` y los 2 CSV de la M-26). Carpetas: `dia1-entrada\` (24), `dia1-procesadas\` (22), `dia2-entrada\` (36), `dia2-procesadas\` (36), `galeria-entrada\` (2), `galeria-procesadas\` (2) y `sanidad-2026-12-01\` (2). `SIM_FOTOS_ORIGEN`: 20. Nada de eso se tocó en la sesión; se borra al cierre, con orden y registro.
 
 - **Motivo:** el primer piloto no cuenta para la sanidad (plan del ARCH, sección 5: el piloto es un set aparte). Sus números ya están en este informe, y lo que no se usa se borra con acta (ADR-0008). La orden de borrado la aprobó el humano y la pasó el LEAD.
 - **Qué quedó** (listado del 2026-11-30, solo nombres y cantidades):
@@ -590,3 +600,136 @@ Las secciones Piloto, Mini piloto, Día 1 (controles y fotos) y M-26 llevan una 
 | Después (motor recreado por el DEV, 1-dic) | 20 | g-99503df178596f0b | opencv-5.1.0.95+yunet-2026may+sface-2021dec | demo-nocal-2026-11-26 |
 
 `version_modelo` y `version_umbral` iguales a la línea base; solo cambia `version_galeria`. Copia en `SIM_FOTOS_ORIGEN` (20 archivos): `SIM-P-0019__1.jpg` = recorte de P1_GAL y `SIM-P-0020__1.jpg` = recorte de P2_GAL, con el mismo SHA-256 que el recorte en `galeria-procesadas\`. Ojo: las mediciones de M-14, M-15 y M-26 se hicieron con la galería de 18 (`g-4b11b1f52ea7e2b7`). Ninguna imagen va al repositorio.
+
+## M-34 punto 3 · El motor arranca con los umbrales por defecto (2026-12-02)
+
+`services/motor/tests` con `--integracion`, corrida el 2-dic a las 16:20 UTC contra `75948c6`: **13 de 13 en verde**. Incluye `test_motor_umbral_por_defecto.py` (`f1d280e`): sin las tres variables `MOTOR_UMBRAL_*` en el entorno, el motor arranca con 0,363 / 0,28 / `demo-nocal-2026-11-26`, y el umbral bajo quedó demostrado con las 70 SFHQ de sanidad. `arranque_cargando` dio verde por primera vez. El motor se dejó restaurado con `infra/.env` y verificado; DEV-A y LEAD avisados antes y después.
+
+## Sesión del bloque en el S23 (M-40 y M-41), jueves 3-dic
+
+**Contratos:** CONTRATO-HU-05 v1.8, CONTRATO-HU-06 v1.2 y CONTRATO-HU-04 v9. **Guion:** `pruebas/datos/GUION-HU05-HU06-dispositivo.md` (`ea39e0c`), en el orden de la M-40 (`d5967a1`, con su adenda `1f22710`). **Cierre y arbitrajes del LEAD:** M-41 (`feaced5`).
+
+**De dónde sale cada dato.** El TESTER no estuvo en la sesión ni usó `adb`: no vio ninguna pantalla. Todo lo de esta sección sale del registro del DEV-A (`Movil_Buscador_capturas\HU05-HU06\resultados-sesion.md`, sección "Sesión adelantada, jueves 3-dic (M-40)", fuera del repositorio) y de la tabla de la M-41. Lo que se vio en pantalla lo dijo el humano; lo de la base y el teléfono lo leyó el DEV-A por adb, en solo lectura. Donde un resultado descansa solo en el dicho del humano, se indica.
+
+**Condiciones:**
+- **Equipo:** el S23 (`SM_S918B`), con el APK de depuración `07ca9f28…` (SHA-256 igual al de `SHA256SUMS.txt`), instalado limpio en la preparación. El S26 Ultra no se usó.
+- **Cuándo:** jueves 3-dic, de 20:36 a 22:39 hora local (01:36 a 03:39 UTC del 4-dic). Las horas de abajo son UTC, del servidor.
+- **Personas:** P1 y P2, las dos juntas, de 20:47 a 21:15 hora local. Las dos están en la galería y firmaron el consentimiento.
+- **Motor:** igual a la línea base antes y durante: `listo`, 20 personas, `g-99503df178596f0b`, `demo-nocal-2026-11-26`, OpenCV `5.1.0.95`; `docker inspect` 0,363 / 0,28. **Umbrales NO CALIBRADOS (opción A, M-33); en la sesión no se cambiaron.**
+- **Red:** todo el bloque con las personas corrió sin red en el S23 (la API por `adb reverse`).
+
+### Resultado por paso
+
+| Paso | Resultado | Lo que se vio |
+|---|---|---|
+| 0.1 a 0.11 | `OK`, salvo 0.9 `NO HECHO` | 0.9 (`stayon`) no se usó: no hubo OK del humano y no hizo falta |
+| H10.0 | `OK` | La consulta de solo lectura corre sin corrección y no trae ninguna columna de imagen |
+| H9.1 | `OK` | Desinstalar, instalar y `pm grant`: `Success` |
+| H9.2 | `OK`, **arbitrado por el LEAD** | Ver "Desvíos" más abajo: el S23 estaba sin red al abrir la app, pero el interruptor de modo avión se activó después |
+| H9.3 | `OK` | Primer uso de ROS-02 sin red: ML Kit detectó el rostro de P1 y la consulta terminó en ROS-05. No es la variante *thin* |
+| H9.4 | `OK` | En modo avión: 208 eventos en la cola antes del `run -f` y 208 después. No hubo salida a Internet |
+| H9.5 | `OK` | Red de vuelta (Wi-Fi) |
+| H1 | `OK` al primer intento | ROS-05 "Posible coincidencia — requiere revisión" (dicho por el humano). Consulta **V-295e**, `candidato` en la base. Es la misma captura de H9.3 |
+| H2 (a) perfil | `OK` | ROS-03 "Mire de frente" (dicho por el humano) |
+| H2 (b) contraluz | **`NO VERIFICADO`** | Dio ROS-05 con la persona correcta (consulta V-c949): el contraluz que se logró en la sesión no llegó al rechazo. No es `ROJO` |
+| H2 (c) P1 y P2 juntas (dato) | `OK` en la repetición | La repetición, de frente, dio ROS-03 por más de una persona, sin fila en la base (rechazo en el teléfono). El texto exacto quedó en el papel del humano y no llegó al registro. La primera toma juntas no quedó anotada |
+| H10.1 a H10.7 | `OK` | Ver "H10" más abajo. Ningún ROS-08 y ningún `ERROR_FUENTE` |
+| Lista C (§3.4) | Dato, sin "Esperado" | Ver "Lista C" más abajo |
+| H5 | `OK` | `revisor1` decidió solo V-295e: `CAPTURA_VISTA` 02:22:57, `DECISION_REVISION` 02:23:35 con `confirmar`, `CAPTURA_ELIMINADA` 02:23:35 con `causa = "decision"`. Ninguna otra tarjeta decidida. `agente1`: VER-01 "Revisada" y VER-02 "coincidencia confirmada por el revisor", sin el motivo ni el nombre del revisor (dicho por el humano). **REV-04 no fue dicho por el humano**; la decisión consta en la base. Sin capturas de REV-02 |
+| H7.1 a H7.4 | `OK` | Cola de 208 eventos, todos `FIREBASE_ML_SDK`, cargas de 110 a 157 bytes. `revisar_datatransport.py`: código 0, ninguna imagen ni texto `ZZ`. Ningún identificador del dispositivo. Ver "Para el ARCH" |
+| H8.1 a H8.4 | `OK` | Con el rostro sintético en el monitor. Corrida A: desde la app, solo `firebaselogging.googleapis.com`, y solo con el job; ningún paquete de la app durante las 5 capturas de rostro. Corrida B: `spot-pa.googleapis.com`, `mtalk.google.com` y `firebaselogging.googleapis.com`; ningún `*.gstatic.com` ni descarga grande: Google Play services no bajó nada de Face Detection. H8.4: la corrida A muestra la subida del job, así que el nivel 2 tocaba |
+| H8.5 | `OK` | 2 POST a `firebaselogging.googleapis.com` al forzar el job, ninguno antes. `revisar_datatransport.py --cuerpos`: código 0, ninguna imagen ni `ZZ`. Los cuerpos son JSON con gzip; ningún campo tiene tamaño para una imagen |
+| H6 y B1 a B6 | `OK` para el TESTER; **las mira el UX** | 26 capturas en `pantallas\`, ninguna con rostro ni de REV-02. OCR-01 y ROS-02 abren sin tarjeta; ⓘ a la izquierda de "Capturar"; con la letra al máximo la tarjeta se desplaza y "Entendido" se alcanza; OCR-04 y ROS-09 sin ⓘ. ROS-08 `NO HECHO` (exige parar el motor; R4 lo cubre). ROS-04 no se capturó |
+| H6 · textos de resultado | `OK` | Con los tres rostros sintéticos de `dispositivo\` en el monitor: "Posible coincidencia — requiere revisión" (0,9401), "No concluyente — verifique por otros medios" (0,2816) y "Sin coincidencia en la lista consultada" (0,2245). Los tres, literales |
+| H6.1 (TalkBack) | **`NO VERIFICADO`** | El humano no logró navegar con TalkBack, y por adb el instructivo de TalkBack se interpone. El foco al abrir y al cerrar la tarjeta quedó sin leer. Pasa a la vuelta del S23 con TalkBack de HU-09 |
+| H6.2 | `OK` | Al dejar presionado el ⓘ sale la pista "Datos que usa ML Kit" y la tarjeta no se abre, en ROS-02 y en OCR-01. Para el UX: la pista tapa parte de un texto en las dos pantallas |
+| H6.3 | `OK` | ✕, ← y 📷 se ven como símbolos; ◉ se ve, tenue sobre el azul |
+| R8.b (`find`, antes de H3) | `OK` | 0 imágenes en la app; `cache/` sin archivos |
+| H3 | `OK` en el segundo intento | Denegado: ROS-09 con sus tres textos, "Abrir ajustes" y "Volver al inicio". Tras dar el permiso en Ajustes, la app siguió en memoria y volvió a ROS-02. El primer intento no valió (ver "Desvíos") |
+| H4 | `OK` | Al retirar el permiso, Android terminó el proceso; la app volvió con la sesión retomada (sin `LOGIN_OK` nuevo) y mostró ROS-09 al intentar capturar |
+| (e) Limpieza | `OK` | e.1 a e.8. Detalle en "Registro de borrado" |
+
+**Ningún `ROJO` en la sesión.**
+
+### H10 · capturas en vivo de frente (dato del flujo, NO CALIBRADO)
+
+Ventana de 01:51:55 a 02:02:58 UTC; P1 antes de las 01:58:42 y P2 después.
+
+| Persona | Capturas que llegaron a la API | `candidato` (a la persona correcta) | Score mínimo | Score máximo |
+|---|---|---|---|---|
+| P1 | 5 | 5 | 0,6288 | 0,7141 |
+| P2 | 10 | 10 | 0,6808 | 0,7589 |
+
+- H10.7: ningún genuino por debajo de 0,363. Ningún candidato apunta a otra persona. 0 `CAPTURA_RECHAZADA`, 0 `ERROR_FUENTE`.
+- H10.5: las 15 quedaron pendientes y vencen solas.
+- **P2 tiene 10 filas y el humano contó 5** en el papel. La diferencia no se cruzó: pueden ser capturas de más o condiciones de la lista C empezadas antes del corte. El LEAD dejó H10 como 10 de 10.
+- Los rechazos locales de ML Kit no dejan fila y no hay conteo de ellos en el papel.
+
+### Lista C · condiciones del §3.4 (dato del flujo, NO CALIBRADO, n = 2)
+
+**No dice nada de los umbrales y no reemplaza la prueba del §3 del informe biométrico.** 29 consultas entre las 02:03:33 y las 02:13:01 UTC.
+
+**La condición de cada fila no se puede asignar.** El papel del humano no tiene el conteo por captura, y P1 posó dentro de la ventana de P2. Por decisión del LEAD la tabla se lee **por la persona del candidato y por la hora**, no por ventana. La base guarda la persona solo cuando la banda es `candidato`.
+
+| Tramo (UTC) | Persona del candidato | Filas | `candidato` | Score mínimo | Score máximo |
+|---|---|---|---|---|---|
+| 02:03:33 a 02:04:22 | P1 | 6 | 6 | 0,5552 | 0,7020 |
+| 02:04:50 a 02:05:42 | P2 | 6 | 6 | 0,4599 | 0,5492 |
+| 02:07:46 a 02:09:11 | P1 | 5 | 4 | 0,4240 | 0,6517 |
+| 02:09:51 a 02:10:58 | P2 | 7 | 7 | 0,3747 | 0,5322 |
+| 02:12:14 a 02:13:01 | P1 | 5 | 5 | 0,5981 | 0,6603 |
+
+| Persona | Filas | `candidato` | `no_concluyente` | Mínimo de un candidato | Máximo |
+|---|---|---|---|---|---|
+| P1 | 16 | 15 | 1 (atribuida, ver abajo) | 0,4240 | 0,7020 |
+| P2 | 13 | 13 | 0 | 0,3747 | 0,5492 |
+
+- **Una fila `no_concluyente`: 0,3410, a las 02:08:47.** Se marca **`REVISAR UMBRALES` como dato** (regla de la M-33; no es un `ROJO` de la app) y el LEAD fue avisado en el momento. La fila no guarda persona: se atribuye a P1 por sus filas vecinas y porque el humano dice que fue P1 con gorra y lentes de sol a la vez, una combinación que no está en la lista.
+- **Ningún candidato apunta a otra persona**, ni a la otra de las dos ni a una sintética.
+- El candidato más bajo es de P2: 0,3747, a 0,012 del umbral alto.
+- En las condiciones, los scores bajan respecto de H10: de frente, P1 no bajó de 0,63 ni P2 de 0,68.
+- **Rechazos locales, sin conteo y de memoria del humano:** giro de más de unos 15° (las dos personas), de lejos y gorra con lentes. No dejan fila en la base.
+- En todo el bloque con las personas hubo 46 `CONSULTA_ROSTRO` de `agente1`: 45 `candidato` y 1 `no_concluyente`; 0 `CAPTURA_RECHAZADA` y 0 `ERROR_FUENTE`.
+
+### Desvíos respecto del guion
+
+1. **H9.2, orden real:** la app se abrió a las 20:43:00 hora local y el interruptor de modo avión se activó a las 20:44:37. A las 20:42:10, antes de abrir la app, el S23 ya estaba sin red (Wi-Fi apagado, sin red activa, telefonía sin servicio; leído por adb). El guion pide el modo avión antes de abrir la app. El LEAD arbitró que vale, porque el Esperado es "Sin red". El humano dice que no abrió la app antes; el registro del sistema muestra un toque en el ícono.
+2. **Ingresos por adb:** los de `agente1` y `revisor1` los escribió el DEV-A por adb, a pedido del humano. El guion dice que el humano opera el teléfono. En H6, la navegación para las capturas también fue por adb.
+3. **H2 (c) y lista C:** no hubo anotación por captura (ver arriba).
+4. **H8.2:** el filtro de la corrida B quedó con las dos apps (la del prototipo y Google Play services), no solo con la segunda. No se repitió, por decisión del LEAD. Explica que `firebaselogging` aparezca en la corrida B.
+5. **H3, primer intento:** el permiso apareció concedido 2,5 s después de abrirse el diálogo de Android, sin que nadie dijera haberlo tocado. Causa no determinada. Se rehízo con `pm clear` y ese es el intento que vale.
+6. **Coordinación:** desde H8, los pasos del humano los coordinó el DEV-A directo con el PM.
+
+### Incidentes (para el acta; decididos en la M-41)
+
+1. **Clave de los usuarios de prueba a la vista:** en un reingreso por adb cayó en el campo de usuario, se vio unos segundos en la pantalla del S23, con P1 y P2 presentes, y quedó en la consola del DEV-A. No está en el registro ni en el repositorio. **El humano decidió no rotarla.**
+2. **Túnel `adb reverse`:** 6 caídas por reenumeración del USB, todas entre las 01:51 y las 02:08 UTC, repuestas por el DEV-A. Una captura hecha en esos segundos pudo dar ROS-08 por el túnel; no dejó `ERROR_FUENTE` y no cuenta como falla de la app ni del motor.
+3. **Vuelta al ingreso hacia las 20:52 hora local, sin mensaje:** no fue por inactividad ni por un 401, y el proceso no se cayó. El DEV-A infiere, por el código, que se tocó "Salir". **Sin confirmar por el humano.**
+
+### `NO VERIFICADO` y `NO HECHO` de la sesión
+
+| Qué | Estado | Por qué |
+|---|---|---|
+| H2 (b), rechazo a contraluz | `NO VERIFICADO` | El contraluz de la sesión no llegó al rechazo |
+| H6.1, foco de TalkBack al abrir y cerrar la tarjeta | `NO VERIFICADO` | No se pudo navegar con TalkBack; pasa a la vuelta del S23 de HU-09 |
+| Condición de cada fila de la lista C y conteo de rechazos locales | `NO VERIFICADO` | Sin anotación por captura |
+| Texto exacto del rechazo con dos personas en el encuadre | `NO VERIFICADO` por el TESTER | Quedó en el papel del humano; no está en el registro |
+| REV-04 "Decisión registrada" en pantalla (H5) | `NO VERIFICADO` | El humano no lo dijo; la decisión consta en la base |
+| Causa de la vuelta al ingreso (incidente 3) | `NO VERIFICADO` | Inferencia del DEV-A |
+| Borrado por vencimiento de las capturas que quedaron pendientes | `NO VERIFICADO` | Vencen el viernes 4-dic antes de las 21:14 hora local; ver "Registro de borrado" |
+| ROS-08 en captura de pantalla | `NO HECHO` | Exige parar el motor; lo cubre R4 en el automatizado |
+| ROS-04 en captura de pantalla | `NO HECHO` | No se capturó |
+| 0.9 (`stayon`) | `NO HECHO` | Sin OK del humano; no hizo falta |
+| La app en el S26 Ultra (K3) | `NO VERIFICADO` | Espera el VPS y el APK de release |
+
+### Para el ARCH (solo dato)
+
+- **H7.4:** el Esperado del guion dice que en las claves de los metadatos aparece solo el UUID de instalación. Lo observado: en las 15 claves de los metadatos no hay ningún identificador, tampoco ese. Un texto con forma de UUID va **dentro de la carga** de cada evento, el mismo en los 208 de la cola y en los 46 subidos. No hay número de serie, IMEI, Android ID, MAC ni id de publicidad. La huella que viaja es la de compilación, que depende del modelo y la versión, no del equipo. La M-41 lo da por `OK`.
+- **H8.5:** con el proxy, 4 conexiones TLS de otras apps rechazaron la CA de mitmproxy (1 a `us-auth2.samsungosp.com` y 3 a `geller-pa.googleapis.com`). No son de la app del prototipo; no se ve su contenido ni quién las abrió.
+- **Lista C:** la fila de 0,3410 y el candidato de 0,3747, con las salvedades de arriba.
+
+### Lo que sigue
+
+- El UX revisa las capturas de H6.
+- La comprobación del borrado por vencimiento, después de las 21:14 del viernes 4-dic.
+- La suite completa, una sola vez y solo con la orden del LEAD en una M-n.

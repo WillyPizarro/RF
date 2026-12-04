@@ -37,6 +37,40 @@
 | 13 | (e) Limpieza. Siempre, aunque algo salga `ROJO` | Nadie | |
 | 14 | M-37 (DEV-A, fuera del bloque): `dumpsys location` filtrado antes y después de O4; se omite si la sesión se alarga. **M-38 O-6.** No se desconecta el S23 hasta terminar la M-37 | Nadie | |
 
+## Sesión adelantada 3-dic (M-40)
+
+La sesión del bloque **se hizo el jueves 3-dic** (decisión del humano vía PM), no el viernes 4-dic, y con otro orden: primero las personas. Cada paso se ejecutó como está escrito en este guion (`ea39e0c`); cambió el orden, quién estuvo presente y se sumó la lista C. La tabla "Orden propuesto" de arriba **no se usó**. Resultados: `informes/TESTER-HU-05.md`, sección "Sesión del bloque en el S23". Cierre y arbitrajes: M-41 del encargo.
+
+**Orden que se usó:**
+
+| Bloque | Pasos, en orden | Presentes |
+|---|---|---|
+| A. Preparación mínima | 0.1 a 0.5; H10.0; 0.6, 0.8 y 0.9 (pedidos al humano); 0.6b = **H9.1** (con el `pm grant` de 0.7); 0.10; 0.11; **H9.2** (sin red antes de abrir la app). Nadie abre la app hasta H9.2 | Nadie |
+| B. Con las personas, en modo avión (la API va por `adb reverse`) | **H9.3 + H1** en la misma captura (primer uso de ROS-02 sin red; se anota el V-xxxx) → **H2** (perfil, contraluz y, como dato, P1 y P2 juntas en el encuadre) → H10.1 → **H10.2** (P1, 5 de frente) → H10.3a → **H10.3** (P2) → H10.6 → **lista C** de P2 → corte → **lista C** de P1 → corte. Las horas de cada corte las toma el DEV de la cabecera `Date`. Ninguna captura de pantalla | P1 y P2 juntas; se van al terminar la lista C |
+| B7 | **H5** con la tarjeta V-xxxx de H1; solo esa | Nadie |
+| D. Sin personas | **H9.4** todavía en modo avión (su primera copia de la cola es **H7.1**, antes del primer `run -f`) → **H9.5** → H7.2 a H7.4, H10.4, H10.5, H10.7 y la tabla C → **H8.1 a H8.4** (H8.5 si H8.4 lo pide) → **H6 y H6.1 a H6.3** → el `find` de R8.b (solo lectura, antes de H3) → **H3 y H4** → **(e)** → M-37 | Nadie |
+
+**Cambios respecto de los pasos escritos:**
+- **H9 va primero:** la instalación limpia de 0.6b sirve de H9.1, y la primera captura de P1 vale a la vez por H9.3 y por H1. P1 no vuelve para H9.
+- **H8 sin persona:** la captura que genera los eventos se hace apuntando la cámara a un rostro **sintético** de SFHQ a pantalla completa en el monitor de la PC (`dispositivo\r2_candidato.jpg`). En H8 esa captura no tiene "Esperado": vale cualquiera de ROS-03 a ROS-07; ROS-08, no.
+- **Adenda M-40:** si la primera captura da ROS-03 "No se detectó un rostro" con el rostro de frente y buena luz en los 3 intentos, H9 queda `ROJO`, el humano sale del modo avión, se anota la hora y el bloque B sigue con red desde H1; H9.4 pasa a `NO HECHO`. El 3-dic no hizo falta.
+
+**Lista C: capturas por la aplicación para el informe biométrico §3.4** (`docs/arch/evaluaciones/B1-B3-informe-biometrico.md`, rama `arch-viabilidad`). Una captura por condición y por persona, en este orden, cada una como consulta nueva con el motivo "Operativo". Si la persona no tiene el accesorio, se salta y se anota `NO HECHO`:
+
+1. Poca luz (se apaga la luz principal).
+2. Con lentes de medida.
+3. Con lentes de sol.
+4. Con gorra.
+5. Con capucha.
+6. Girado unos 15°.
+7. Girado unos 30°.
+8. Mirando hacia abajo.
+9. Lejos: el límite que la app todavía acepta.
+
+La condición base (interior, de frente, sin accesorios) son las capturas de H10. La lista C es **dato del flujo, NO CALIBRADO, con n = 2 personas**: no tiene "Esperado", no dice nada de los umbrales y vale la regla de la M-33 igual que en H10.7. Los candidatos que salgan quedan pendientes y vencen solos (como H10.5).
+
+**Para la próxima vez (lo que faltó el 3-dic):** el humano anota en papel, **por cada captura**, la condición, la persona y la pantalla, y el motivo si es ROS-03. Sin eso, las filas de la bitácora no se pueden asignar a una condición, y los rechazos locales de ML Kit, que no dejan fila, quedan sin conteo. Las dos personas no se alternan dentro de una misma ventana de cortes.
+
 ## Reglas durante la sesión
 
 - **Registro:** copia de este guion **fuera del repositorio**, en `C:\Willy\Trabajo\MININTER\Movil_Buscador_capturas\HU05-HU06\resultados-sesion.md` (el DEV ya tiene ahí la "Preparación del bloque"; la sesión va en una sección nueva, "Sesión del bloque, viernes 4-dic"). En la columna "Resultado": `OK`, `ROJO: <qué se vio>` o `NO HECHO: <por qué>`. Un `ROJO` se avisa al LEAD en el momento y no se arregla en la sesión.
