@@ -260,3 +260,97 @@ Revisión de `pruebas/datos/GUION-HU05-HU06-dispositivo.md` en `445536a` (TESTER
 | O-6 | Orden (l. 20-34) y (e) | La M-37 no aparece. Va **después** de la limpieza y necesita el S23 conectado. Si al terminar (e) se desconecta el teléfono, la M-37 se pierde | M-37 (ENCARGO-HU-05) | Fila 12: "M-37, DEV-A, fuera del bloque: dumpsys location filtrado antes y después de O4; se omite si la sesión se alarga". En (e): "no desconectar el S23 hasta terminar la M-37" | No |
 | O-7 | H8.1 (l. 142) | "PCAPdroid 2.0.5 (lo instala el humano)": ya está instalado (M-34 adenda 2). La versión no se verificó: solo el nombre del paquete | M-34 adenda 2 | "Ya instalado; el humano confirma la versión en *Acerca de*" | No |
 | O-8 | 0.3 (l. 56) | "Desde `api`: `GET http://motor:8002/salud`" no trae el comando, y las imágenes no tienen `curl` | `services/api/Dockerfile`, `services/motor/Dockerfile` | El comando de la M-30 y la M-34: `$C exec -T motor python -c "import urllib.request;print(urllib.request.urlopen('http://localhost:8002/salud').read().decode())"` | No |
+
+
+## Sesión del bloque, 3-dic, M-40
+
+Sesión en el S23 (SM-S918B) con el APK `07ca9f28…`, guion `ea39e0c`, orden de la M-40; cierre del LEAD en la M-41. El detalle paso a paso, con las horas, está en el registro fuera del repositorio (`Movil_Buscador_capturas\HU05-HU06\resultados-sesion.md`, sección "Sesión adelantada, jueves 3-dic (M-40)"). Horas en UTC del 4-dic (local = UTC − 5, 3-dic). Aquí no hay códigos de la galería, nombres, fotos, valores de identificadores ni la clave.
+
+### Tabla C (§3.4): todas las `CONSULTA_ROSTRO` de la sesión, por persona candidata y por hora
+
+**NO CALIBRADO** (umbrales de demostración 0,363 / 0,28, `demo-nocal-2026-11-26`), **n = 2 personas**. Es un dato de la sesión, no una medida de calidad.
+
+- **Fuente:** `bitacora` (`CONSULTA_ROSTRO`: hora, `resultado`, `score`) unida a `candidato` por la consulta. "P1" y "P2" son las dos personas presentes, puestas por su entrada candidata de la galería: P1 es la candidata de las 5 capturas de frente entre el corte 1 y el corte 2 (H10, P1) y P2 la de las 10 entre el corte 2 y el corte 3 (H10, P2). La base solo guarda la persona cuando la banda es `candidato`.
+- **Condición:** solo donde se puede asignar. P1 posó dentro de la ventana de P2 y no hubo conteo por condición en el papel; por decisión del LEAD la tabla va por persona y por hora, y el resto queda "No asignable". No se adivina.
+- **Cortes** (hora de la bitácora): 1 = 01:51:55, 2 = 01:58:42, 3 = 02:02:58 (empieza C), 4 = 02:11:33, 5 = 02:13:43.
+
+| N.º | Hora (UTC) | Persona candidata | Score | Banda | Condición |
+|---|---|---|---|---|---|
+| 1 | 01:47:14 | P1 | 0,6702 | `candidato` | H1 = H9.3: primera captura, sin red (tarjeta V-295e) |
+| 2 | 01:49:41 | P1 | 0,6193 | `candidato` | H2.b: contraluz (tarjeta V-c949); no llegó al rechazo |
+| 3 | 01:57:43 | P1 | 0,6881 | `candidato` | De frente (H10, P1) |
+| 4 | 01:57:52 | P1 | 0,6595 | `candidato` | De frente (H10, P1) |
+| 5 | 01:58:03 | P1 | 0,6288 | `candidato` | De frente (H10, P1) |
+| 6 | 01:58:12 | P1 | 0,6998 | `candidato` | De frente (H10, P1) |
+| 7 | 01:58:21 | P1 | 0,7141 | `candidato` | De frente (H10, P1) |
+| 8 | 01:59:14 | P2 | 0,7203 | `candidato` | De frente (H10, P2) |
+| 9 | 01:59:34 | P2 | 0,6808 | `candidato` | De frente (H10, P2) |
+| 10 | 01:59:56 | P2 | 0,6843 | `candidato` | De frente (H10, P2) |
+| 11 | 02:01:33 | P2 | 0,7168 | `candidato` | De frente (H10, P2) |
+| 12 | 02:01:38 | P2 | 0,7589 | `candidato` | De frente (H10, P2) |
+| 13 | 02:01:46 | P2 | 0,7439 | `candidato` | De frente (H10, P2) |
+| 14 | 02:01:54 | P2 | 0,7219 | `candidato` | De frente (H10, P2) |
+| 15 | 02:02:03 | P2 | 0,7332 | `candidato` | De frente (H10, P2) |
+| 16 | 02:02:13 | P2 | 0,7145 | `candidato` | De frente (H10, P2) |
+| 17 | 02:02:29 | P2 | 0,7346 | `candidato` | De frente (H10, P2) |
+| 18 | 02:03:33 | P1 | 0,6935 | `candidato` | No asignable |
+| 19 | 02:03:43 | P1 | 0,7020 | `candidato` | No asignable |
+| 20 | 02:04:00 | P1 | 0,5582 | `candidato` | No asignable |
+| 21 | 02:04:06 | P1 | 0,5552 | `candidato` | No asignable |
+| 22 | 02:04:13 | P1 | 0,6045 | `candidato` | No asignable |
+| 23 | 02:04:22 | P1 | 0,5771 | `candidato` | No asignable |
+| 24 | 02:04:50 | P2 | 0,5275 | `candidato` | No asignable |
+| 25 | 02:05:00 | P2 | 0,5216 | `candidato` | No asignable |
+| 26 | 02:05:12 | P2 | 0,4961 | `candidato` | No asignable |
+| 27 | 02:05:21 | P2 | 0,5492 | `candidato` | No asignable |
+| 28 | 02:05:33 | P2 | 0,4599 | `candidato` | No asignable |
+| 29 | 02:05:42 | P2 | 0,5258 | `candidato` | No asignable |
+| 30 | 02:07:46 | P1 | 0,5684 | `candidato` | No asignable |
+| 31 | 02:07:58 | P1 | 0,5345 | `candidato` | No asignable |
+| 32 | 02:08:47 | Sin candidato guardado | 0,3410 | `no_concluyente` | **P1 por contexto (filas vecinas) y por dicho del humano: gorra + lentes de sol; la fila no guarda persona** |
+| 33 | 02:08:55 | P1 | 0,4240 | `candidato` | No asignable |
+| 34 | 02:09:11 | P1 | 0,6517 | `candidato` | No asignable |
+| 35 | 02:09:51 | P2 | 0,5123 | `candidato` | No asignable |
+| 36 | 02:10:02 | P2 | 0,5239 | `candidato` | No asignable |
+| 37 | 02:10:12 | P2 | 0,5322 | `candidato` | No asignable |
+| 38 | 02:10:32 | P2 | 0,3921 | `candidato` | No asignable |
+| 39 | 02:10:41 | P2 | 0,4170 | `candidato` | No asignable |
+| 40 | 02:10:48 | P2 | 0,3747 | `candidato` | No asignable |
+| 41 | 02:10:58 | P2 | 0,5248 | `candidato` | No asignable |
+| 42 | 02:12:14 | P1 | 0,6388 | `candidato` | No asignable |
+| 43 | 02:12:21 | P1 | 0,5981 | `candidato` | No asignable |
+| 44 | 02:12:29 | P1 | 0,6596 | `candidato` | No asignable |
+| 45 | 02:12:38 | P1 | 0,6371 | `candidato` | No asignable |
+| 46 | 02:13:01 | P1 | 0,6603 | `candidato` | No asignable |
+| 47 | 02:32:29 | Sintética del monitor | 0,9436 | `candidato` | Rostro sintético en el monitor (D3, D4 y H8.5; no es de la tabla C) |
+| 48 | 02:32:39 | Sintética del monitor | 0,9503 | `candidato` | Rostro sintético en el monitor (D3, D4 y H8.5; no es de la tabla C) |
+| 49 | 02:32:46 | Sintética del monitor | 0,9518 | `candidato` | Rostro sintético en el monitor (D3, D4 y H8.5; no es de la tabla C) |
+| 50 | 02:33:03 | Sintética del monitor | 0,8959 | `candidato` | Rostro sintético en el monitor (D3, D4 y H8.5; no es de la tabla C) |
+| 51 | 02:33:22 | Sintética del monitor | 0,9451 | `candidato` | Rostro sintético en el monitor (D3, D4 y H8.5; no es de la tabla C) |
+| 52 | 02:43:58 | Sintética del monitor | 0,9554 | `candidato` | Rostro sintético en el monitor (D3, D4 y H8.5; no es de la tabla C) |
+| 53 | 02:44:06 | Sintética del monitor | 0,9376 | `candidato` | Rostro sintético en el monitor (D3, D4 y H8.5; no es de la tabla C) |
+| 54 | 03:05:20 | Sintética del monitor | 0,9510 | `candidato` | Rostro sintético en el monitor (D3, D4 y H8.5; no es de la tabla C) |
+| 55 | 03:07:09 | Sintética del monitor | 0,9401 | `candidato` | Rostro sintético en el monitor (D3, D4 y H8.5; no es de la tabla C) |
+| 56 | 03:08:25 | Sintética del monitor (sin candidato guardado) | 0,2816 | `no_concluyente` | Rostro sintético en el monitor (D3, D4 y H8.5; no es de la tabla C) |
+| 57 | 03:09:33 | Sintética del monitor (sin candidato guardado) | 0,2245 | `sin_coincidencia` | Rostro sintético en el monitor (D3, D4 y H8.5; no es de la tabla C) |
+| 58 | 03:20:59 | Sintética del monitor | 0,9525 | `candidato` | Rostro sintético en el monitor (D3, D4 y H8.5; no es de la tabla C) |
+| 59 | 03:21:42 | Sintética del monitor | 0,8961 | `candidato` | Rostro sintético en el monitor (D3, D4 y H8.5; no es de la tabla C) |
+
+**Resumen de la tabla (contado de las filas):**
+
+| | Filas | `candidato` | `no_concluyente` | `sin_coincidencia` | Score mínimo y máximo |
+|---|---|---|---|---|---|
+| P1 | 22 | 22 | 0 | 0 | 0,4240 a 0,7141 |
+| P2 | 23 | 23 | 0 | 0 | 0,3747 a 0,7589 |
+| Sin candidato guardado | 1 | 0 | 1 | 0 | 0,3410 a 0,3410 |
+| Sintética del monitor | 13 | 11 | 1 | 1 | 0,2245 a 0,9554 |
+
+- **Ningún candidato a otra persona:** en las 45 filas `candidato` con P1 y P2 presentes, la candidata es siempre una de las dos; ninguna consulta guardó más de un candidato.
+- **`REVISAR UMBRALES` (como dato):** una `no_concluyente` de 0,3410 a las 02:08:47, debajo del umbral de candidato (0,363). Es P1 con gorra y lentes de sol **por contexto y por dicho del humano**; la fila no guarda persona.
+- **Mínimo de un candidato:** 0,3747.
+- **De frente (H10):** P1 5 de 5 `candidato`; P2 10 de 10 `candidato`.
+- En la sesión: 0 `CAPTURA_RECHAZADA` del motor y 0 `ERROR_FUENTE` (ningún ROS-08).
+
+**Rechazos locales (sin fila en la base, sin conteo):** los casos "malos" de la lista C (giro de más de unos 15°, lejos, gorra + lentes en varias tomas) y el perfil de H2.a ("Mire de frente") fueron rechazos de calidad en el teléfono, con su motivo en pantalla; la captura no se envió y por eso no hay fila. No hay conteo exacto: es dato de memoria del humano. La repetición con P1 y P2 juntas de frente (B2.c-bis) también fue un rechazo local, por más de una persona.
+
+*(El resto de los resultados de la sesión se agrega a esta sección en el commit siguiente.)*
