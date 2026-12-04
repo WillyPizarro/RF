@@ -121,3 +121,28 @@ No las tomo como cerradas. Si alguna no corresponde, se cambia.
 
 - **`apps/movil/test/` (TESTER):** `ResultadoPlaca` y `RegistroBitacora` ganan campos **opcionales**: no rompen ningún constructor. Una prueba de PLA-05 con `con_requisitoria` que no tenga una ruta para `GET …/aviso-105` en su `MockClient` va a ver ahora el bloque gris de A13 debajo del resultado, en lugar de nada. Si alguna prueba de HU-03 o HU-06 compara toda la pantalla o cuenta las llamadas, el `GET` nuevo puede cambiar su resultado.
 - **`services/api/tests/` (Python):** `test_contrato_openapi.py` falla en `hu-09` por el cambio de `openapi.json` (§8, esperado).
+
+## 6. M-37: proveedores de ubicación del S23 antes y después de O4 (`dumpsys location` filtrado)
+
+Hecho el **jueves 3-dic-2026** (el bloque del S23 se adelantó por la M-40), al final de la sesión de HU-05/06 y con el S23 (SM-S918B) todavía conectado. Horas en UTC (local = UTC − 5).
+
+**Cómo:** `adb shell dumpsys location`, pasado por un filtro **antes** de mostrarlo: de cada sección `<proveedor> provider` salen solo los nombres de paquete o componente de las líneas del servicio que lo implementa, y `enabled` / `allowed`. Se descarta toda línea con una ubicación (`Location[`, "last location", latitud, longitud o un decimal largo). No se guardó la salida de `dumpsys` en ningún archivo y aquí no hay ninguna coordenada. El estado de los ajustes de **antes** lo miró el humano en Ajustes › Ubicación › Servicios de ubicación y lo dictó por el PM; O4 lo aplicó él.
+
+| | Antes de O4 (03:32:46Z) | Después de O4 (03:36:57Z) |
+|---|---|---|
+| Paquete de `fused` | `com.google.android.gms` (`com.google.android.location.fused.FusedLocationService`) | El mismo: `com.google.android.gms` (`…fused.FusedLocationService`) |
+| Paquete de `network` | `com.google.android.gms` (`com.google.android.location.network.NetworkLocationService`) | El mismo: `com.google.android.gms` (`…network.NetworkLocationService`) |
+| `gps` y `passive` | Sin paquete en su sección (**no determinado** con este filtro) | Igual |
+| Estado de los proveedores en `dumpsys` | **No anotado** (el filtro de la primera pasada no sacaba `enabled` / `allowed`) | `fused`: `enabled=true`, `allowed=true`. **`network`: `enabled=false`, `allowed=false`**. `gps` y `passive`: `enabled=true`, `allowed=true` |
+| "Precisión de la ubicación de Google" | **Activado** (dictado por el humano) | Apagado por el humano (O4) |
+| Búsqueda de Wi-Fi | **Activado** (dictado por el humano) | Apagado por el humano; por adb, `wifi_scan_always_enabled` = 0 |
+| Búsqueda de Bluetooth | **No dicho** por el humano (presumible desactivado; no se pudo leer del `dumpsys` de antes) | Apagado; por adb, `ble_scan_always_enabled` = 0 |
+
+**Lo que se ve, sin interpretar más:**
+
+- En el S23, `fused` **es de Google Play services** (`com.google.android.gms`), antes y después de O4. O4 no cambia quién lo implementa.
+- `network` también es de Google Play services; después de O4 queda **deshabilitado** (`enabled=false`, `allowed=false`). `fused` sigue habilitado.
+- En la sección de `network` de la primera pasada salió además el nombre `com.google.android.as`; en la segunda no. No lo atribuyo: el filtro toma nombres de paquete de varias líneas de la sección y ese puede ser de un cliente, no del servicio.
+- `location_mode` = 3 después de O4 (la ubicación del teléfono sigue encendida).
+- No es una medición de tráfico: eso va en la sesión de HU-09, como dice la M-37.
+- El S23 queda **con O4 aplicado**, como los demás teléfonos del piloto.
