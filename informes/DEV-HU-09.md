@@ -136,7 +136,7 @@ Hecho el **jueves 3-dic-2026** (el bloque del S23 se adelantó por la M-40), al 
 | Estado de los proveedores en `dumpsys` | **No anotado** (el filtro de la primera pasada no sacaba `enabled` / `allowed`) | `fused`: `enabled=true`, `allowed=true`. **`network`: `enabled=false`, `allowed=false`**. `gps` y `passive`: `enabled=true`, `allowed=true` |
 | "Precisión de la ubicación de Google" | **Activado** (dictado por el humano) | Apagado por el humano (O4) |
 | Búsqueda de Wi-Fi | **Activado** (dictado por el humano) | Apagado por el humano; por adb, `wifi_scan_always_enabled` = 0 |
-| Búsqueda de Bluetooth | **No dicho** por el humano (presumible desactivado; no se pudo leer del `dumpsys` de antes) | Apagado; por adb, `ble_scan_always_enabled` = 0 |
+| Búsqueda de Bluetooth | **Desactivado** (confirmado por el humano, 22:37 local) | Apagado; por adb, `ble_scan_always_enabled` = 0 |
 
 **Lo que se ve, sin interpretar más:**
 
