@@ -907,3 +907,11 @@ La condición base (interior, de frente, sin accesorios) son las 5 de H10. **No 
 **TESTER (tarea 2 de la M-40):** (1) sección corta en el guion, "Sesión adelantada 3-dic (M-40)": el orden que se usó y la lista C; (2) resultados al informe `informes/TESTER-HU-05.md`, a partir del registro y de esta tabla, con H2.b y H6.1 como `NO VERIFICADO`, la tabla C por persona y NO CALIBRADA, y el "Registro de borrado" al día. Sin `adb` ni contenedores. `ENTREGA TESTER: <commit + ruta del informe>`.
 
 **Después (LEAD):** UX revisa las capturas de H6; suite completa una sola vez con mi orden; veredicto; PR (push solo con el OK del humano).
+
+### M-42 (2026-12-03, noche): borrado por vencimiento de las capturas de la sesión (DEV-A) y una precisión para el TESTER
+
+**Reemplaza:** nada. Sale de la ENTREGA TESTER `c75fb23`.
+
+1. **DEV-A, viernes 4-dic después de las 21:15 (hora local):** las 44 capturas de P1 y P2 con candidato sin decidir vencen solas (24 h, ADR-0008). Una consulta de **solo lectura**: cuántas `CAPTURA_ELIMINADA` con causa de vencimiento hay para las consultas de la sesión del 3-dic, cuántas capturas de esa sesión siguen guardadas (esperado: **0**) y el estado de esas consultas en VER-01 (esperado: "No concluyente — verifique por otros medios", como R7b). Sin columnas de imagen. Resultado a `informes/DEV-HU-05.md` y `ESTADO DEV: M-42`. **El compose de `-hu05` queda arriba hasta entonces** (la purga corre en la `api`); nadie lo baja ni lo recrea sin mi aviso.
+2. **TESTER:** REV-04 en pantalla **no** es `NO VERIFICADO`: el humano confirmó por el PM (3-dic, ~21:26) que al guardar salió "Decisión registrada". Corrígelo en el informe cuando anotes el resultado de la M-42; el borrado por vencimiento sigue `NO VERIFICADO` hasta el punto 1.
+3. La suite completa espera mi orden en otra M-n (después del UX y de la M-42).
