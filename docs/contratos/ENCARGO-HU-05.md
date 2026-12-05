@@ -930,3 +930,13 @@ La condición base (interior, de frente, sin accesorios) son las 5 de H10. **No 
 - **Si queda alguna captura sin borrar, o si VER-01 muestra otra cosa:** **nadie la borra a mano** ni toca la base. El DEV-A se detiene y me avisa de inmediato con la cantidad y los IDs de consulta, sin imagen. Yo aviso al PM. Ningún error se registra como resultado negativo (regla 7).
 - **TESTER (punto 2), después del `ESTADO DEV: M-42` y con mi aviso:** corrige REV-04 y anota el resultado del borrado en un solo commit.
 - Después de la M-42, la suite completa, el UX y el veredicto esperan mi orden en otra M-n.
+
+### M-43 (2026-12-05): revisión del UX de las 25 capturas de pantalla del bloque (UX; decisión del humano vía PM)
+
+**Reemplaza:** nada. Es el paso "UX revisa las capturas" de la M-41. La suite completa espera otra M-n con mi orden, después del aviso del PM.
+
+1. **Insumo:** las 25 capturas de `C:\Willy\Trabajo\MININTER\Movil_Buscador_capturas\HU05-HU06\pantallas\` y su `INDICE.md`, tomadas en el S23 el 3-dic con el APK `07ca9f28…03cb3`. Los resultados por paso están en `informes/DEV-HU-05.md` (M-41) y en `informes/TESTER-HU-05.md`, y los contratos vigentes son HU-04 v9, HU-05 v1.8 y HU-06 v1.2. Cada captura se revisa contra el contrato, la HU y el diseño de `docs/ux/`.
+2. **Qué se mira:** textos literales (la palabra "identificado" no aparece; se usan los tres estados permitidos), jerarquía, contraste, letra al máximo, recortes y desbordes, y los símbolos ✕ ◉ 📷. También el botón ⓘ, su tarjeta y la pista H6.2. El DEV-A anotó que **la pista del ⓘ tapa texto vecino**: decide si eso BLOQUEA o no.
+3. **VER-01 después del vencimiento (M-42):** las 55 consultas vencidas tendrían que verse como "No concluyente — verifique por otros medios". Las capturas de VER-01 son del 3-dic, anteriores al vencimiento. Si alguna permite verlo, revísalo. Si no, queda **`NO VERIFICADO`** y no se pide ninguna captura nueva.
+4. **Lo que no haces:** no tocas el compose, el S23, `adb`, la base ni los datos, y no corres pruebas. Las capturas no se copian al repo ni se editan.
+5. **Salida:** una revisión en `docs/ux/revisiones/` con cada observación numerada, marcada `BLOQUEA` o no, con la captura y la regla o el contrato que la sostiene. Cierra con el veredicto: conforme, o conforme con observaciones. Un commit `[UX]` solo de tu ruta, con pathspec, sin push y sin Co-Authored-By. Aviso: `herdr agent prompt lead "ENTREGA UX: M-43 <commit> <n.º de BLOQUEA>"`.
