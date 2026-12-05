@@ -398,3 +398,30 @@ Con los tres rostros sintéticos de `dispositivo\` en el monitor salieron las tr
 ### Cómo queda el S23
 
 APK `07ca9f28…` instalado, con la cámara **denegada** (fin de H4) y la CA de NGINX en Usuario; sin PCAPdroid, sin proxy, sin CA de mitmproxy y sin túneles; O4 aplicado (M-37). La galería de la demo y `PRUEBAS_ROSTROS_DIR` se quedan hasta el cierre del proyecto.
+
+## M-42: borrado por vencimiento de las capturas de la sesión (5-dic, Adenda 2)
+
+**Arranque.** Desde `-hu05`, `docker compose -f infra/docker-compose.yml -f infra/docker-compose.fotos.yml --env-file infra/.env start` a las 23:14:22Z del 5-dic. Los contenedores estaban `Exited` desde hacía unas 43 h. Bastó con `start`: sin `up -d`, sin `down`, sin `-v` y sin recrear nada.
+
+**0.1 a 0.3: `OK`.**
+
+| Paso | Resultado |
+|---|---|
+| 0.1 | `db`, `auth`, `simuladores`, `motor` y `api` *healthy*; `proxy` arriba |
+| 0.2 | `GET https://localhost:8443/v1/salud` → `200` |
+| 0.3 | `motor/salud`: `listo`, 20 personas, `g-99503df178596f0b`, `demo-nocal-2026-11-26`, `opencv-5.1.0.95+yunet-2026may+sface-2021dec`. `docker inspect`: `MOTOR_UMBRAL_ALTO` 0.363, `MOTOR_UMBRAL_BAJO` 0.28, `MOTOR_UMBRAL_VERSION` `demo-nocal-2026-11-26`. Igual a la línea base |
+
+**Purga.** Corrió en la primera pasada del proceso periódico, al arrancar la `api`. Log de la `api`: `{"ts": "2026-12-05T23:14:37.522753+00:00", "logger": "api.captura", "mensaje": "capturas_vencidas", "revisiones": 55}`. No se forzó nada.
+
+**Consulta de solo lectura.** Se corrió en una transacción `READ ONLY` que termina en `ROLLBACK`, sin columnas de imagen: de `captura_pendiente` solo se cuentan filas. Ventana: consultas creadas entre 01:00Z y 04:00Z del 4-dic (noche del 3-dic, hora local). La ventana tiene 59 consultas de rostro: 56 `candidato`, 2 `no_concluyente` y 1 `sin_coincidencia`. Corte entre los grupos: 02:20Z, después de la última de P1 (02:12:29Z) y antes de la primera sintética (02:32:29Z).
+
+| Grupo | Con revisión | Revisión vencida | Revisión decidida | Revisión pendiente | Consulta `vencida` | `CAPTURA_ELIMINADA` (vencimiento) | Hora de los eventos | Capturas guardadas |
+|---|---|---|---|---|---|---|---|---|
+| P1 y P2 | 45 | **44** | 1 (V-295e) | 0 | 44 | **44** | 23:14:37.40Z a 23:14:37.49Z | **0** |
+| Rostro sintético | 11 | **11** | 0 | 0 | 11 | **11** | 23:14:37.49Z a 23:14:37.51Z | **0** |
+
+`captura_pendiente` en toda la base: **0** filas. La única consulta de la ventana con revisión que no está `vencida` es `…b295e` (V-295e, `revisada` y `decidida` en la sesión, B1). No forma parte de las 44.
+
+**VER-01.** Las 55 consultas quedan con `estado` `vencida` en la base. La `api` las devuelve así y la app muestra en ese caso "No concluyente — verifique por otros medios" (`apps/movil/lib/pantallas/pantalla_verificaciones.dart`, `_textoVencida`). No se miró en el S23: verificado por base y código, no en pantalla.
+
+**Resultado: `OK`.** 44 + 11 capturas borradas por vencimiento (ADR-0008), 0 guardadas. Nadie borró nada a mano y la base no se tocó. El compose de `-hu05` queda arriba.
