@@ -940,3 +940,20 @@ La condición base (interior, de frente, sin accesorios) son las 5 de H10. **No 
 3. **VER-01 después del vencimiento (M-42):** las 55 consultas vencidas tendrían que verse como "No concluyente — verifique por otros medios". Las capturas de VER-01 son del 3-dic, anteriores al vencimiento. Si alguna permite verlo, revísalo. Si no, queda **`NO VERIFICADO`** y no se pide ninguna captura nueva.
 4. **Lo que no haces:** no tocas el compose, el S23, `adb`, la base ni los datos, y no corres pruebas. Las capturas no se copian al repo ni se editan.
 5. **Salida:** una revisión en `docs/ux/revisiones/` con cada observación numerada, marcada `BLOQUEA` o no, con la captura y la regla o el contrato que la sostiene. Cierra con el veredicto: conforme, o conforme con observaciones. Un commit `[UX]` solo de tu ruta, con pathspec, sin push y sin Co-Authored-By. Aviso: `herdr agent prompt lead "ENTREGA UX: M-43 <commit> <n.º de BLOQUEA>"`.
+
+### M-44 (2026-12-05): la suite completa de HU-05/06, una sola vez (TESTER; decisión del humano vía PM)
+
+**Reemplaza:** nada. Es la "suite completa una sola vez, con mi orden" de la M-41, la M-42 y la M-43.
+
+1. **Base:** el commit definitivo es `9bdb022` (HEAD de `hu-05`). Antes de empezar, confirma que el HEAD sigue ahí y que el árbol está limpio. Si no lo está, no corras nada y avísame.
+2. **Alcance:** todo lo tuyo que corre sin teléfono:
+   - `services/api/tests` con `--integracion`;
+   - las pruebas del motor (`services/motor/tests`);
+   - `services/simuladores/tests`;
+   - `flutter test` completo de `apps/movil`.
+
+   `integration_test` y el guion del S23 **no** entran, porque ya corrieron en la sesión del 3-dic (M-40 y M-41). Usa el venv `C:\Willy\Trabajo\MININTER\venv-pruebas`.
+3. **Cómo:** la parte contra el sistema va **en segundo plano** (`run_in_background`, sin `timeout` corto, unos 10 min). Si una corrida se corta, la `api` puede quedar con una configuración de prueba: **avísame antes de tocar nada** y no la repitas por tu cuenta.
+4. **Compose:** usa el de `-hu05`, que ya está arriba. Tu arnés puede recrear la `api` con sus configuraciones de prueba, como siempre, pero **nadie hace `down`, nadie usa `-v` y nadie borra volúmenes**. Al terminar, la `api` vuelve a `infra/.env`: compruébalo con la salud y 0.2/0.3 y anótalo.
+5. **Rojos:** **no se corrige nada durante la corrida.** Cada rojo va al informe con su ID, el error resumido y tu lectura: se apartó el código, la prueba o el contrato no lo decía. Si aparecen los 2 rojos ya conocidos de `test_aislamiento` (Caddy/app) de simuladores, sepáralos como "previos". Sin valores de la clave ni códigos de galería en el informe.
+6. **Salida:** una sección "Suite completa M-44" en `informes/TESTER-HU-05.md`, con el conteo por suite (pasaron / fallaron / omitidas), la duración, el commit base y el estado final de la `api`. Un commit `[TESTER]` solo de tus rutas, con pathspec, sin push y sin Co-Authored-By. Aviso: `herdr agent prompt lead "ENTREGA TESTER: M-44 <commit> <totales y n.º de rojos>"`.
