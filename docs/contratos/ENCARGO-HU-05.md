@@ -917,3 +917,16 @@ La condición base (interior, de frente, sin accesorios) son las 5 de H10. **No 
 3. La suite completa espera mi orden en otra M-n (después del UX y de la M-42).
 
 **Adenda M-42 (3-dic, medianoche; decisión del humano vía PM). Reemplaza** "el compose de `-hu05` queda arriba hasta entonces": la PC **se apaga esta noche**. El DEV-A detiene el compose con `stop` (sin `down`, **sin `-v`; nadie borra volúmenes a mano**) antes del apagado. El viernes 4-dic, **antes de las 21:00**, el DEV-A lo levanta de nuevo desde `-hu05` con el aviso del PM y comprueba 0.1 a 0.3 (motor con 20 personas y la línea base). La purga corre a su hora, o al arrancar si ya vencieron. La consulta de solo lectura va **después de las 22:30** (44 capturas de P1 y P2 y, aparte, las 11 del rostro sintético).
+
+**Adenda 2 M-42 (5-dic; decisión del humano vía PM). Reemplaza** las ventanas horarias del viernes 4-dic ("antes de las 21:00" y "después de las 22:30"), que quedan sin efecto. El resto de la M-42 y de su adenda sigue igual.
+
+- **Hechos (PM, 5-dic):** Docker Desktop está arriba. Los contenedores `movil-buscador-*` están `Exited` desde hace unas 43 h (se usó `stop`; los volúmenes están intactos). Las 44 capturas de P1 y P2 y las 11 del rostro sintético ya pasaron las 24 h (ADR-0008), así que la purga tiene que correr cuando arranque la `api`.
+- **DEV-A, ahora:**
+  1. Levanta el compose desde `C:\Willy\Trabajo\MININTER\Movil_Buscador-hu05` **sin `down` y sin `-v`**. Primero intenta `docker compose start`. Si no alcanza, usa `up -d` **sin recrear volúmenes** (sin `--force-recreate`, `--renew-anon-volumes` ni `-V`). Antes de usar `up -d`, avísame con el comando exacto. Nadie borra volúmenes a mano.
+  2. Comprueba 0.1 a 0.3: salud, motor con 20 personas y la línea base.
+  3. **Espera a que la `api` ejecute la purga** y anota la evidencia: la línea del log o el evento, con su hora. Si no ves que la purga corrió, no la fuerces: avísame.
+  4. Haz la consulta de **solo lectura** del punto 1, **sin columnas de imagen**, con la línea de P1 y P2 (44) separada de la del rostro sintético (11). Se mide cuántas `CAPTURA_ELIMINADA` con causa de vencimiento hay y cuántas capturas de la sesión del 3-dic siguen guardadas (esperado: **0**). En VER-01 esas consultas tienen que mostrar "No concluyente — verifique por otros medios".
+  5. Pasa el resultado a `informes/DEV-HU-05.md` en un commit de tus rutas y avisa con `ESTADO DEV: M-42 <commit>`.
+- **Si queda alguna captura sin borrar, o si VER-01 muestra otra cosa:** **nadie la borra a mano** ni toca la base. El DEV-A se detiene y me avisa de inmediato con la cantidad y los IDs de consulta, sin imagen. Yo aviso al PM. Ningún error se registra como resultado negativo (regla 7).
+- **TESTER (punto 2), después del `ESTADO DEV: M-42` y con mi aviso:** corrige REV-04 y anota el resultado del borrado en un solo commit.
+- Después de la M-42, la suite completa, el UX y el veredicto esperan mi orden en otra M-n.
