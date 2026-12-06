@@ -395,6 +395,771 @@
         ]
       }
     },
+    "/v1/consultas/rostro": {
+      "post": {
+        "tags": [
+          "rostro"
+        ],
+        "summary": "Consultar Rostro",
+        "operationId": "consultar_rostro_v1_consultas_rostro_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "captura": {
+                    "type": "string",
+                    "contentMediaType": "image/jpeg",
+                    "description": "Recorte del rostro en JPEG, de 1 048 576 bytes como máximo"
+                  },
+                  "motivo_codigo": {
+                    "type": "string",
+                    "description": "Código de GET /v1/motivos"
+                  },
+                  "motivo_texto": {
+                    "type": "string",
+                    "description": "Obligatorio si motivo_codigo = otro (≥ 10)"
+                  }
+                },
+                "type": "object",
+                "required": [
+                  "captura",
+                  "motivo_codigo"
+                ]
+              },
+              "encoding": {
+                "captura": {
+                  "contentType": "image/jpeg"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaConsultaRostro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado, credenciales invalidas o sesion vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta funcion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Solicitud invalida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "La fuente respondio fuera de su contrato",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No se pudo completar la operacion o la fuente no esta disponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "La captura supera 1 MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/revisiones": {
+      "get": {
+        "tags": [
+          "revisiones"
+        ],
+        "summary": "Cola",
+        "operationId": "cola_v1_revisiones_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaCola"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado, credenciales invalidas o sesion vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta funcion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No se pudo completar la operacion o la fuente no esta disponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/revisiones/{id}": {
+      "get": {
+        "tags": [
+          "revisiones"
+        ],
+        "summary": "Detalle",
+        "operationId": "detalle_v1_revisiones__id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalleRevision"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado, credenciales invalidas o sesion vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta funcion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No se pudo completar la operacion o la fuente no esta disponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/revisiones/{id}/captura": {
+      "get": {
+        "tags": [
+          "revisiones"
+        ],
+        "summary": "Captura",
+        "operationId": "captura_v1_revisiones__id__captura_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La imagen (Cache-Control: no-store)",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "image/jpeg"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado, credenciales invalidas o sesion vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta funcion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No se pudo completar la operacion o la fuente no esta disponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "La captura ya se borró",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/revisiones/{id}/referencia/{orden}": {
+      "get": {
+        "tags": [
+          "revisiones"
+        ],
+        "summary": "Referencia",
+        "operationId": "referencia_v1_revisiones__id__referencia__orden__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "orden",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Orden"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La imagen (Cache-Control: no-store)",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "image/jpeg"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado, credenciales invalidas o sesion vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta funcion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No se pudo completar la operacion o la fuente no esta disponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe la revisión o el candidato",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "La captura ya se borró",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/revisiones/{id}/decision": {
+      "post": {
+        "tags": [
+          "revisiones"
+        ],
+        "summary": "Decidir",
+        "operationId": "decidir_v1_revisiones__id__decision_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaDecision"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado, credenciales invalidas o sesion vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta funcion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Solicitud invalida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No se pudo completar la operacion o la fuente no esta disponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La revisión ya no está pendiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "confirmar",
+                      "descartar",
+                      "no_concluyente"
+                    ]
+                  },
+                  "motivo": {
+                    "type": "string",
+                    "description": "Al menos 10 caracteres"
+                  }
+                },
+                "required": [
+                  "decision",
+                  "motivo"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/consultas": {
+      "get": {
+        "tags": [
+          "consultas"
+        ],
+        "summary": "Mis Consultas",
+        "operationId": "mis_consultas_v1_consultas_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tipo",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "const": "rostro",
+              "type": "string",
+              "description": "Solo `rostro`: las verificaciones que fueron a revisión",
+              "title": "Tipo"
+            },
+            "description": "Solo `rostro`: las verificaciones que fueron a revisión"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaConsultas"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado, credenciales invalidas o sesion vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta funcion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Solicitud invalida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No se pudo completar la operacion o la fuente no esta disponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/consultas/{id}": {
+      "get": {
+        "tags": [
+          "consultas"
+        ],
+        "summary": "Mi Consulta",
+        "operationId": "mi_consulta_v1_consultas__id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsultaAgente"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado, credenciales invalidas o sesion vencida",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol del usuario no tiene permiso para esta funcion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No se pudo completar la operacion o la fuente no esta disponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe o es ajena",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/bitacora": {
       "get": {
         "tags": [
@@ -479,7 +1244,8 @@
                     "REVISION_VENCIDA",
                     "CAPTURA_ELIMINADA",
                     "ERROR_FUENTE",
-                    "CONSULTA_BITACORA"
+                    "CONSULTA_BITACORA",
+                    "CAPTURA_VISTA"
                   ],
                   "type": "string"
                 },
@@ -592,6 +1358,127 @@
   },
   "components": {
     "schemas": {
+      "Agente": {
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "title": "Nombre"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nombre"
+        ],
+        "title": "Agente"
+      },
+      "CandidatoOrden": {
+        "properties": {
+          "orden": {
+            "type": "integer",
+            "title": "Orden"
+          }
+        },
+        "type": "object",
+        "required": [
+          "orden"
+        ],
+        "title": "CandidatoOrden"
+      },
+      "ConsultaAgente": {
+        "properties": {
+          "consulta_id": {
+            "type": "string",
+            "title": "Consulta Id"
+          },
+          "consultado_en": {
+            "type": "string",
+            "title": "Consultado En"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "completada",
+              "pendiente_revision",
+              "revisada",
+              "vencida",
+              "error"
+            ],
+            "title": "Estado"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RevisionAgente"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "consulta_id",
+          "consultado_en",
+          "estado",
+          "revision"
+        ],
+        "title": "ConsultaAgente"
+      },
+      "DetalleRevision": {
+        "properties": {
+          "revision_id": {
+            "type": "string",
+            "title": "Revision Id"
+          },
+          "consulta_id": {
+            "type": "string",
+            "title": "Consulta Id"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "pendiente",
+              "decidida",
+              "vencida"
+            ],
+            "title": "Estado"
+          },
+          "creada_en": {
+            "type": "string",
+            "title": "Creada En"
+          },
+          "vence_en": {
+            "type": "string",
+            "title": "Vence En"
+          },
+          "agente": {
+            "$ref": "#/components/schemas/Agente"
+          },
+          "motivo": {
+            "$ref": "#/components/schemas/MotivoRevision"
+          },
+          "candidatos": {
+            "items": {
+              "$ref": "#/components/schemas/CandidatoOrden"
+            },
+            "type": "array",
+            "title": "Candidatos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "revision_id",
+          "consulta_id",
+          "estado",
+          "creada_en",
+          "vence_en",
+          "agente",
+          "motivo",
+          "candidatos"
+        ],
+        "title": "DetalleRevision"
+      },
       "ErrorBloqueo": {
         "properties": {
           "codigo": {
@@ -661,6 +1548,60 @@
         ],
         "title": "FormatoPlaca"
       },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "ItemCola": {
+        "properties": {
+          "revision_id": {
+            "type": "string",
+            "title": "Revision Id"
+          },
+          "consulta_id": {
+            "type": "string",
+            "title": "Consulta Id"
+          },
+          "creada_en": {
+            "type": "string",
+            "title": "Creada En"
+          },
+          "vence_en": {
+            "type": "string",
+            "title": "Vence En"
+          },
+          "agente": {
+            "$ref": "#/components/schemas/Agente"
+          },
+          "motivo": {
+            "$ref": "#/components/schemas/MotivoRevision"
+          },
+          "candidatos": {
+            "type": "integer",
+            "title": "Candidatos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "revision_id",
+          "consulta_id",
+          "creada_en",
+          "vence_en",
+          "agente",
+          "motivo",
+          "candidatos"
+        ],
+        "title": "ItemCola"
+      },
       "Motivo": {
         "properties": {
           "codigo": {
@@ -704,6 +1645,31 @@
         ],
         "title": "MotivoConsulta"
       },
+      "MotivoRevision": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "title": "Codigo"
+          },
+          "texto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Texto"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "texto"
+        ],
+        "title": "MotivoRevision"
+      },
       "Perfil": {
         "properties": {
           "id": {
@@ -742,6 +1708,30 @@
           "rol": "agente",
           "usuario": "agente1"
         }
+      },
+      "Rechazo": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "enum": [
+              "sin_rostro",
+              "varios_rostros",
+              "borrosa",
+              "exposicion"
+            ],
+            "title": "Codigo"
+          },
+          "mensaje": {
+            "type": "string",
+            "title": "Mensaje"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "mensaje"
+        ],
+        "title": "Rechazo"
       },
       "Registro": {
         "properties": {
@@ -814,14 +1804,7 @@
             "title": "Resultado"
           },
           "score": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "null",
             "title": "Score"
           },
           "captura_id": {
@@ -872,7 +1855,6 @@
           "motivo",
           "parametros",
           "resultado",
-          "score",
           "captura_id",
           "consulta_id",
           "codigo_error",
@@ -907,6 +1889,22 @@
           "siguiente_cursor"
         ],
         "title": "RespuestaBitacora"
+      },
+      "RespuestaCola": {
+        "properties": {
+          "revisiones": {
+            "items": {
+              "$ref": "#/components/schemas/ItemCola"
+            },
+            "type": "array",
+            "title": "Revisiones"
+          }
+        },
+        "type": "object",
+        "required": [
+          "revisiones"
+        ],
+        "title": "RespuestaCola"
       },
       "RespuestaConsultaPlaca": {
         "properties": {
@@ -944,6 +1942,102 @@
           "consultado_en"
         ],
         "title": "RespuestaConsultaPlaca"
+      },
+      "RespuestaConsultaRostro": {
+        "properties": {
+          "consulta_id": {
+            "type": "string",
+            "title": "Consulta Id"
+          },
+          "resultado": {
+            "type": "string",
+            "enum": [
+              "candidato",
+              "no_concluyente",
+              "sin_coincidencia",
+              "captura_rechazada"
+            ],
+            "title": "Resultado"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "pendiente_revision",
+              "completada"
+            ],
+            "title": "Estado"
+          },
+          "motivo": {
+            "$ref": "#/components/schemas/MotivoConsulta"
+          },
+          "consultado_en": {
+            "type": "string",
+            "title": "Consultado En"
+          },
+          "rechazo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rechazo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "consulta_id",
+          "resultado",
+          "estado",
+          "motivo",
+          "consultado_en"
+        ],
+        "title": "RespuestaConsultaRostro"
+      },
+      "RespuestaConsultas": {
+        "properties": {
+          "consultas": {
+            "items": {
+              "$ref": "#/components/schemas/ConsultaAgente"
+            },
+            "type": "array",
+            "title": "Consultas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "consultas"
+        ],
+        "title": "RespuestaConsultas"
+      },
+      "RespuestaDecision": {
+        "properties": {
+          "revision_id": {
+            "type": "string",
+            "title": "Revision Id"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "confirmar",
+              "descartar",
+              "no_concluyente"
+            ],
+            "title": "Decision"
+          },
+          "decidida_en": {
+            "type": "string",
+            "title": "Decidida En"
+          }
+        },
+        "type": "object",
+        "required": [
+          "revision_id",
+          "decision",
+          "decidida_en"
+        ],
+        "title": "RespuestaDecision"
       },
       "RespuestaMotivos": {
         "properties": {
@@ -996,6 +2090,53 @@
           "usuario"
         ],
         "title": "RespuestaSesion"
+      },
+      "RevisionAgente": {
+        "properties": {
+          "estado": {
+            "type": "string",
+            "enum": [
+              "pendiente",
+              "decidida",
+              "vencida"
+            ],
+            "title": "Estado"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "confirmar",
+                  "descartar",
+                  "no_concluyente"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "decidida_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decidida En"
+          }
+        },
+        "type": "object",
+        "required": [
+          "estado",
+          "decision",
+          "decidida_en"
+        ],
+        "title": "RevisionAgente"
       },
       "SaludRespuesta": {
         "properties": {
@@ -1108,6 +2249,46 @@
           "token_renovacion"
         ],
         "title": "SolicitudRenovacion"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
       }
     },
     "securitySchemes": {

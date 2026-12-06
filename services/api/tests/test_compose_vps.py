@@ -58,12 +58,12 @@ def vps(env_vps) -> dict:
     return _config(env_vps)["services"]
 
 
-SERVICIOS_VPS = {"api", "simuladores", "proxy", "certbot"}  # v2: certbot solo en el VPS
+SERVICIOS_VPS = {"api", "simuladores", "proxy", "certbot", "motor"}  # v2: certbot; HU-05 v1.5: motor
 
 
 def test_solo_api_simuladores_proxy_y_certbot(vps):
-    """§1 'Servicios' (v2): en el VPS corren api, simuladores, proxy (NGINX) y certbot; db y auth
-    quedan fuera."""
+    """§1 'Servicios' (v2) y CONTRATO-HU-05 v1.5: en el VPS corren api, simuladores, proxy (NGINX),
+    certbot y motor; db y auth quedan fuera."""
     assert set(vps) == SERVICIOS_VPS, sorted(vps)
 
 
@@ -98,7 +98,7 @@ def test_descarga_del_apk_de_solo_lectura_en_el_proxy(vps, env_vps):
 def test_proxy_publica_80_y_443(vps):
     """§1 'Puertos' y decisión 3: solo el proxy publica, en 80 y 443."""
     assert _publicados(vps["proxy"]) == {"80", "443"}, vps["proxy"].get("ports")
-    for nombre in ("api", "simuladores"):
+    for nombre in ("api", "simuladores", "motor"):  # HU-05 v1.5: el motor sin puertos
         assert _publicados(vps[nombre]) == set(), (nombre, vps[nombre].get("ports"))
 
 
@@ -118,6 +118,17 @@ def test_sin_fotos_ni_pruebas_montadas(vps):
         destinos = {v.get("target") for v in vps[nombre].get("volumes") or []}
         assert "/fotos-origen" not in destinos, (nombre, destinos)
         assert "/app/tests" not in destinos, (nombre, destinos)
+
+
+def test_motor_en_el_vps_sin_perfil_ni_puertos_ni_pruebas(vps):
+    """CONTRATO-HU-05 v1.5: el motor va al compose del VPS, arranca con `up` (sin perfil), no
+    publica puertos y no monta las carpetas de pruebas."""
+    motor = vps["motor"]
+    assert not motor.get("profiles"), motor.get("profiles")
+    assert _publicados(motor) == set(), motor.get("ports")
+    montados = [v for v in motor.get("volumes") or []
+                if "tests" in str(v.get("target", "")) or "tests" in str(v.get("source", ""))]
+    assert not montados, montados
 
 
 def test_herramientas_solo_con_su_perfil(env_vps):

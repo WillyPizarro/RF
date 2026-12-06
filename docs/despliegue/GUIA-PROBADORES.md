@@ -79,7 +79,8 @@ avisa y no consulta.
 **Con `agente1`, leyendo la placa con la cámara:**
 
 1. En **Consultar placa**, toque el botón 📷. La primera vez, la app pide permiso para usar la
-   cámara y muestra un aviso sobre ML Kit (vea la sección 8); toque **Entendido**.
+   cámara. La explicación sobre ML Kit está en el botón **ⓘ**, a la izquierda de **Capturar**
+   (vea la sección 8).
 2. Apunte a una **placa impresa de prueba** (se la da el responsable del demo), de frente y con
    buena luz, y toque **Capturar**.
 3. Revise la placa leída, corríjala si hace falta y toque **Usar esta placa**. Elija un motivo y
@@ -100,26 +101,35 @@ sola y tiene que volver a entrar.
 Si ve "No se pudo completar la consulta; intente nuevamente", espere unos segundos y toque
 **Reintentar**. Si sigue igual, avise al responsable del demo.
 
-## 7. Lo que todavía NO funciona
+## 7. Lo que trae esta versión
 
-- **Verificar un rostro**: llega más adelante (HU-05).
-- **Revisión** (revisor) y **Mis verificaciones** (agente): llegan más adelante.
+- **Verificar un rostro** (HU-05), **Revisión** (revisor) y **Mis verificaciones** (agente)
+  (HU-06) ya vienen en esta versión (bloque HU-05 + HU-06).
 
-## 8. Lectura de la placa con la cámara: datos técnicos que se envían a Google
+## 8. Uso de ML Kit (Google): datos técnicos que se envían a Google
 
-Se aplica a esta versión, que ya trae la lectura con la cámara (HU-04).
+Uso de ML Kit (Google) en la app. Para leer la placa y revisar la calidad de la foto del rostro, la app usa ML Kit, una herramienta de Google que funciona en este teléfono. ML Kit no envía a Google las fotos, las placas ni los datos del rostro. Sí le envía datos técnicos del teléfono y de uso, y un código de esta instalación, a servidores fuera del Perú. Puede volver a leer esta explicación en la app con el botón "i", a la izquierda de "Capturar".
 
-### Datos técnicos que la app envía a Google al leer la placa
+### El botón ⓘ
 
-**Qué es.** Para leer la placa con la cámara, la app usa **Google ML Kit** (reconocimiento de texto). Viene dentro de la app y hace la lectura en el teléfono.
+La app no muestra esta explicación sola. En **Leer placa** (la cámara de la placa) y en **Verificar rostro**, paso 2 de 2 (la cámara del rostro), hay un botón **ⓘ** a la izquierda de **Capturar**. Si lo deja presionado, muestra "Datos que usa ML Kit". Al tocarlo, aparece una tarjeta con la explicación:
+
+- Para la placa: **Antes de leer la placa**.
+- Para el rostro: **Antes de capturar el rostro**.
+
+Mientras la tarjeta está abierta, **Capturar** no funciona. Para cerrarla, toque **Entendido** o el botón "atrás" del teléfono: la app se queda en la misma pantalla. Puede abrirla las veces que quiera. Abrirla no cambia nada en la app ni se registra en ningún lado. Si la app no tiene permiso para usar la cámara, no aparece el botón.
+
+### Datos técnicos que la app envía a Google
+
+**Qué es.** Para leer la placa y para revisar la calidad de la foto del rostro, la app usa **Google ML Kit** (reconocimiento de texto y detección de rostros). Viene dentro de la app y trabaja en el teléfono. La comparación del rostro **no** la hace ML Kit: la hace el servidor del proyecto.
 
 **Qué no se envía a Google, según Google.**
-- La foto de la placa.
-- El texto que se lee (la placa).
+- La foto de la placa y el texto que se lee (la placa).
+- La foto del rostro y los datos de la detección.
 
 Fuente: términos de ML Kit, <https://developers.google.com/ml-kit/terms> (modificados el 14-may-2025): *"processing of the input data (e.g. images, video, text) fully happens on-device"* y *"ML Kit does not send that data and the resultant outputs to Google servers"*.
 
-Aparte de eso, la app no guarda la foto de la placa ni la envía al servidor del proyecto (HU-04, CONTRATO-HU-04 §6). La placa que usted **confirma y consulta** sí va al servidor del proyecto, como en el ingreso manual (HU-03).
+Aparte de eso, la app no guarda la foto de la placa ni la envía al servidor del proyecto (HU-04, CONTRATO-HU-04 §6). La placa que usted **confirma y consulta** sí va al servidor del proyecto, como en el ingreso manual (HU-03). En **Verificar rostro**, el recorte del rostro sí va al servidor del proyecto (no a Google) para compararlo, y se borra después (HU-05, ADR-0008).
 
 **Qué se envía a Google, según Google.** Son datos técnicos de uso y rendimiento:
 - Marca y modelo del teléfono, versión del sistema y aceleradores de ML disponibles.
@@ -136,7 +146,7 @@ Fuentes: <https://developers.google.com/ml-kit/android-data-disclosure> (modific
 **¿Se puede apagar?** No. Google no ofrece ninguna opción oficial para desactivar el envío. La placa se puede ingresar siempre a mano, pero **no está verificado** que, si no se usa la lectura por cámara, la app deje de enviar estos datos.
 
 **Qué no verificó el equipo.**
-- Todo lo anterior lo **afirma Google**. El equipo no capturó el tráfico de red para comprobarlo.
+- Todo lo anterior lo **afirma Google**. En la sesión 1 de DESPLIEGUE-01, el equipo capturó el tráfico de red del teléfono (niveles 1 y 2): solo se vio `firebaselogging`, sin imagen ni placa.
 - En el teléfono hay una cola local de eventos (`com.google.android.datatransport.events`). Su contenido se está revisando (encargo M-11). Si aparece la foto o el texto leído, la decisión se reabre.
 
 **En este prototipo (MVP).** Se usan solo datos sintéticos y teléfonos de prueba. No hay ciudadanos reales. Para producción queda como brecha abierta: bloqueo de red por MDM o firewall, o cambio de OCR. El área legal define la base legal, el flujo de datos fuera del país y cómo se informa al usuario.

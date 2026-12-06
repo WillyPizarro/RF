@@ -24,6 +24,10 @@ abstract final class Colores {
   static const neutroAzul = Color(0xFFE8EEF4);
   static const neutroAzulBorde = Color(0xFF7D93AB);
 
+  /// Ámbar de ROS-05 (posible coincidencia — requiere revisión). Sin verde en ningún resultado.
+  static const ambar = Color(0xFFFFE3A3);
+  static const ambarBorde = Color(0xFFB7791F);
+
   /// Rojo de PLA-05 (tiene requisitoria).
   static const alerta = Color(0xFFB42318);
   static const deshabilitado = Color(0xFFE3E7EC);
@@ -194,10 +198,13 @@ class BotonIcono extends StatelessWidget {
 
 /// Barra superior de las pantallas internas: flecha atrás y título.
 class Encabezado extends StatelessWidget {
-  const Encabezado({super.key, required this.titulo, required this.alVolver});
+  const Encabezado({super.key, required this.titulo, required this.alVolver, this.paso});
 
   final String titulo;
   final VoidCallback alVolver;
+
+  /// Indicador de pasos, por ejemplo "1 de 2" (ROS-01 y ROS-02).
+  final String? paso;
 
   @override
   Widget build(BuildContext context) {
@@ -227,6 +234,11 @@ class Encabezado extends StatelessWidget {
               ),
             ),
           ),
+          if (paso != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Text(paso!, style: const TextStyle(fontSize: 15, color: Colores.tenue)),
+            ),
         ],
       ),
     );
@@ -269,6 +281,7 @@ class CampoTexto extends StatelessWidget {
     this.formateadores,
     this.alEnviar,
     this.alCambiar,
+    this.lineas = 1,
   });
 
   final String etiqueta;
@@ -284,6 +297,9 @@ class CampoTexto extends StatelessWidget {
   final List<TextInputFormatter>? formateadores;
   final VoidCallback? alEnviar;
   final ValueChanged<String>? alCambiar;
+
+  /// Más de 1: campo de varias líneas (motivo de la decisión, REV-02).
+  final int lineas;
 
   @override
   Widget build(BuildContext context) {
@@ -308,6 +324,8 @@ class CampoTexto extends StatelessWidget {
         inputFormatters: formateadores,
         onSubmitted: alEnviar == null ? null : (_) => alEnviar!(),
         onChanged: alCambiar,
+        minLines: lineas,
+        maxLines: lineas,
         style: estilo ?? const TextStyle(fontSize: 17, color: Colores.texto),
         decoration: InputDecoration(
           isDense: true,
@@ -357,6 +375,23 @@ String fechaHora(String iso) {
   return '${_dos(f.day)}/${_dos(f.month)}/${f.year} ${_dos(f.hour)}:${_dos(f.minute)}';
 }
 
+/// hh:mm en hora local.
+String hora(String iso) {
+  final f = _local(iso);
+  return '${_dos(f.hour)}:${_dos(f.minute)}';
+}
+
+/// Número corto de una consulta: "V-" y los últimos 4 caracteres del id (CONTRATO-HU-06 dec. 11).
+String numeroCorto(String consultaId) =>
+    'V-${consultaId.length <= 4 ? consultaId : consultaId.substring(consultaId.length - 4)}';
+
+/// "control_vehicular" → "Control vehicular" (cuando no se tiene el catálogo de motivos).
+String motivoLegible(String codigo, String? texto) {
+  if (codigo == 'otro' && texto != null && texto.isNotEmpty) return texto;
+  final legible = codigo.replaceAll('_', ' ');
+  return legible.isEmpty ? legible : legible[0].toUpperCase() + legible.substring(1);
+}
+
 /// dd/mm hh:mm en hora local (tarjetas de BIT-01).
 String fechaHoraCorta(String iso) {
   final f = _local(iso);
@@ -391,6 +426,199 @@ class MensajeCampo extends StatelessWidget {
               child: Text(texto, style: const TextStyle(color: Colores.errorBorde, fontSize: 15)),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Una opción del selector de motivo (PLA-01; el mismo componente en ROS-01, CONTRATO-HU-05 §6).
+class OpcionMotivo extends StatelessWidget {
+  const OpcionMotivo({
+    super.key,
+    required this.descripcion,
+    required this.elegido,
+    required this.deshabilitado,
+    required this.alElegir,
+  });
+
+  final String descripcion;
+  final bool elegido;
+  final bool deshabilitado;
+  final VoidCallback alElegir;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: elegido,
+      enabled: !deshabilitado,
+      child: Material(
+        color: elegido ? Colores.info : Colors.transparent,
+        child: InkWell(
+          onTap: deshabilitado ? null : alElegir,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: Colores.borde, width: 0.5)),
+            ),
+            child: Row(
+              children: [
+                ExcludeSemantics(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: Text(
+                      elegido ? '◉' : '○',
+                      style: const TextStyle(fontSize: 18, color: Colores.primario),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Text(descripcion, style: const TextStyle(fontSize: 16, color: Colores.texto)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Botón ⓘ de la explicación de ML Kit, a la izquierda de "Capturar" en OCR-01 y ROS-02
+/// (CONTRATO-HU-04 v9 §3, CONTRATO-HU-05 v1.7 §6, decisión 6). Revisión UX PA #31:
+/// 56 × 56 fijo con estilo secundario (1), ícono de tamaño fijo que no crece con la letra (2),
+/// no responde con la tarjeta abierta (4), recibe el foco al cerrarla (5) y muestra la etiqueta
+/// al dejarlo presionado (6).
+class BotonExplicacionMlkit extends StatelessWidget {
+  const BotonExplicacionMlkit({
+    super.key,
+    required this.alTocar,
+    this.deshabilitado = false,
+    this.foco,
+  });
+
+  static const etiqueta = 'Datos que usa ML Kit';
+
+  final VoidCallback alTocar;
+  final bool deshabilitado;
+  final FocusNode? foco;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = deshabilitado ? Colores.textoDeshabilitado : Colores.primario;
+    return Tooltip(
+      message: etiqueta,
+      excludeFromSemantics: true, // la etiqueta ya la lee el lector de pantalla
+      child: Semantics(
+        label: etiqueta,
+        button: true,
+        enabled: !deshabilitado,
+        excludeSemantics: true,
+        onTap: deshabilitado ? null : alTocar,
+        child: SizedBox(
+          width: 56,
+          height: 56,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              focusNode: foco,
+              onTap: deshabilitado ? null : alTocar,
+              borderRadius: BorderRadius.circular(8),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border.all(color: deshabilitado ? Colores.deshabilitado : Colores.primario),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Center(child: Icon(Icons.info_outline, size: 28, color: color)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tarjeta de la explicación de ML Kit, sobre el visor, solo a pedido (nunca sola). "Entendido"
+/// la cierra; tocar fuera no hace nada (decisión 8). Barra de desplazamiento siempre visible
+/// (obs. 5 del UX, letra máxima; precisión 3 de PA #31) y, al abrirse, el foco va al título
+/// (precisión 5).
+class TarjetaExplicacionMlkit extends StatefulWidget {
+  const TarjetaExplicacionMlkit({
+    super.key,
+    required this.titulo,
+    required this.texto,
+    required this.alCerrar,
+  });
+
+  final String titulo;
+  final String texto;
+  final VoidCallback alCerrar;
+
+  @override
+  State<TarjetaExplicacionMlkit> createState() => _EstadoTarjetaExplicacionMlkit();
+}
+
+class _EstadoTarjetaExplicacionMlkit extends State<TarjetaExplicacionMlkit> {
+  final _desplazamiento = ScrollController();
+
+  @override
+  void dispose() {
+    _desplazamiento.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: const Color(0x99000000),
+      child: Center(
+        child: Scrollbar(
+          controller: _desplazamiento,
+          thumbVisibility: true,
+          child: SingleChildScrollView(
+            controller: _desplazamiento,
+            padding: const EdgeInsets.all(20),
+            child: Semantics(
+              liveRegion: true,
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colores.fondo,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Focus(
+                      autofocus: true,
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          widget.titulo,
+                          style: const TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w700,
+                            color: Colores.texto,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      widget.texto,
+                      style: const TextStyle(fontSize: 16, height: 1.44, color: Colores.texto),
+                    ),
+                    const SizedBox(height: 12),
+                    Boton(texto: 'Entendido', alTocar: widget.alCerrar),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

@@ -38,24 +38,31 @@ Característica: Lectura de placa por cámara
     Entonces la app explica cómo dar el permiso y ofrece el ingreso manual
 ```
 
-### Escenario 4 — Aviso de datos técnicos de ML Kit (opción A del humano, 2026-11-20; propuesto por BA y UX; aprobado por el humano, 2026-11-20)
+### Escenario 4 — Explicación de datos técnicos de ML Kit a pedido (PA #31, decisión del humano y respuesta del MININTER, 2026-11-30; reemplaza el aviso automático aprobado el 2026-11-20)
 ```gherkin
-  Escenario: Primera lectura de placa en la sesión
+  Escenario: Al abrir la lectura de placa no aparece ningún aviso
     Dado que un usuario en campo inició sesión y la app tiene permiso de cámara
-    Y que en esta sesión todavía no tocó "Entendido" en el aviso de datos técnicos
-    Cuando abre la lectura de placa
-    Entonces la app muestra el aviso "Antes de leer la placa" sobre el visor
-    Y "Capturar" no funciona hasta que toque "Entendido"
-    Y "Ingresar manualmente" sigue disponible
-    Y la app no guarda en el teléfono que el aviso fue visto
+    Cuando abre la lectura de placa, sea la primera vez o cualquier otra
+    Entonces la app no muestra ningún aviso ni texto fijo sobre ML Kit
+    Y "Capturar" funciona desde que se abre el visor
+    Y a la izquierda de "Capturar", en la misma fila, hay un botón con el ícono ⓘ
 
-  Escenario: El aviso ya se vio en la sesión
-    Dado que en esta sesión el usuario ya tocó "Entendido"
-    Cuando vuelve a abrir la lectura de placa
-    Entonces la app no muestra el aviso
-    Y al iniciar una nueva sesión lo vuelve a mostrar
+  Escenario: El usuario pide la explicación con el botón
+    Dado que el usuario está en la lectura de placa
+    Cuando toca el botón ⓘ
+    Entonces la app muestra la explicación "Antes de leer la placa" con el botón "Entendido"
+    Y "Capturar" no funciona mientras se ve la explicación
+    Y "Ingresar manualmente" sigue disponible
+    Y al tocar "Entendido" o "atrás" la explicación se cierra y la app sigue en la lectura de placa
+
+  Escenario: La explicación solo aparece a pedido
+    Dado que el usuario ya abrió y cerró la explicación
+    Cuando vuelve a la lectura de placa, en esta sesión o en otra
+    Entonces la app no muestra la explicación sola
+    Y la muestra de nuevo cada vez que toca el botón ⓘ
+    Y no guarda en el teléfono, en el servidor ni en la bitácora que la explicación fue vista
 ```
-El texto del aviso y el detalle para la guía de probadores están en `anexos/HU-04-aviso-telemetria-mlkit.md`. Si el usuario sale del aviso con "atrás" sin tocar "Entendido", el aviso se muestra de nuevo la próxima vez. No aparece en la pantalla sin permiso (Escenario 3), porque ahí no se lee nada.
+El texto de la explicación y el detalle para la guía de probadores están en `anexos/HU-04-aviso-telemetria-mlkit.md`. El agente recibe además la información por escrito al recibir el teléfono y firma el acta de entrega (texto aprobado en el PRD, PA #31; está en el anexo, sección 3). El envío de datos técnicos de ML Kit a Google se mantiene (PA #31, decisión A). El botón no aparece en la pantalla sin permiso (Escenario 3), porque ahí no se lee nada. Comportamiento observable: CONTRATO-HU-04 v9 §3; pantalla: `docs/ux/revisiones/PA-31-boton-ml-kit.md`.
 
 ## Supuestos
 - La lectura se hace en el dispositivo; la foto de la placa no se guarda (minimización del enfoque MVP).
@@ -68,6 +75,7 @@ El texto del aviso y el detalle para la guía de probadores están en `anexos/HU
 - PRD PA #12: ¿qué dispositivos se usarán (afecta la calidad de cámara)?
 - ~~Validación legal del texto del aviso~~ — resuelto por el humano (vía PM, 2026-11-20): queda como brecha de producción en `docs/contratos/PENDIENTES.md`.
 - ~~Constancia de "Entendido"~~ — resuelto por el humano (vía PM, 2026-11-20): en el MVP no se guarda en la bitácora; se decide en producción junto con la validación legal.
+- PRD PA #31 (abierto para producción): ¿el botón más la información por escrito bastan para cumplir el deber de informar de la Ley N.º 29733? Lo responde Legal del MININTER. Para producción, ¿se mantiene así, se pide consentimiento escrito al agente, se corta el envío o se cambia de motor?
 
 ## Fuera de alcance (explícitamente excluido en el PRD)
 - Lectura continua de placas sin acción del usuario (sería vigilancia indiscriminada).

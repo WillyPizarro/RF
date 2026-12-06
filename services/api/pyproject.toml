@@ -15,6 +15,8 @@ dependencies = [
     "alembic==1.20.1",
     "httpx==0.28.1",
     "pyjwt==2.15.1",
+    # AES-GCM de la captura de un candidato (ADR-0008); misma version que el simulador.
+    "cryptography==50.0.2",
 ]
 
 [project.optional-dependencies]

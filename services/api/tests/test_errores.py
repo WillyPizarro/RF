@@ -55,6 +55,6 @@ def test_id_traza_distinto_por_solicitud(sistema_sano):
 
 
 def test_mensaje_de_error_no_usa_palabra_prohibida(sistema_sano):
-    """AGENTS.md regla 1: la palabra "identificado" no existe en la API."""
+    """AGENTS.md regla 1: la palabra prohibida ("identificad…") no existe en la API."""
     texto = sistema_sano.get("/v1/no-existe").texto.lower()
     assert "identificad" not in texto

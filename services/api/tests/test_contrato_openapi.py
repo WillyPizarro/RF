@@ -45,7 +45,8 @@ def test_contrato_declara_salud(contrato_publicado):
     assert "get" in contrato_publicado["paths"][RUTA_SALUD]
 
 
-# Rutas vigentes tras HU-01 (§1, §3), HU-02 (§1), HU-03 (§1, §2) y HU-07 (§4). Reemplaza a la
+# Rutas vigentes tras HU-01 (§1, §3), HU-02 (§1), HU-03 (§1, §2), HU-07 (§4), HU-05 (§1) y HU-06
+# (Interfaz observable 1 y 2; M-2 del encargo de HU-05). Reemplaza a la
 # prueba del Sprint 0 "sin rutas de negocio" (veredicto HU-01/02, A3); HU-03/07 la amplía
 # (veredicto HU-03/07, A1).
 RUTAS_VIGENTES = {
@@ -57,13 +58,21 @@ RUTAS_VIGENTES = {
     "/v1/motivos": {"get"},
     "/v1/consultas/placa": {"post"},
     "/v1/bitacora": {"get"},
+    "/v1/consultas/rostro": {"post"},  # CONTRATO-HU-05 §1
+    "/v1/revisiones": {"get"},  # CONTRATO-HU-06
+    "/v1/revisiones/{id}": {"get"},
+    "/v1/revisiones/{id}/captura": {"get"},
+    "/v1/revisiones/{id}/referencia/{orden}": {"get"},
+    "/v1/revisiones/{id}/decision": {"post"},
+    "/v1/consultas": {"get"},
+    "/v1/consultas/{id}": {"get"},
 }
 METODOS_HTTP = {"get", "post", "put", "patch", "delete", "head", "options", "trace"}
 
 
 def test_contrato_rutas_vigentes(contrato_publicado):
     """El contrato publicado declara exactamente las rutas vigentes, con sus métodos: ninguna de
-    menos y ninguna de una HU todavía no construida (rostro, revisiones)."""
+    menos y ninguna de una HU todavía no construida."""
     paths = contrato_publicado.get("paths", {})
     assert set(paths) == set(RUTAS_VIGENTES), sorted(paths)
     for ruta, metodos in RUTAS_VIGENTES.items():

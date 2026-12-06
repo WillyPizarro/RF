@@ -39,6 +39,10 @@ services:
       - ../contratos/fuentes:/app/contratos/fuentes:ro
       - fotos-galeria:/datos/fotos
 
+  motor:
+    # Sin los tests montados.
+    volumes: !reset []
+
   # Migraciones y carga de usuarios. No arranca con "up": se corre con
   #   docker compose ... --profile herramientas run --rm herramientas python -m app.migrar
   #   docker compose ... --profile herramientas run --rm herramientas python -m app.cargar_usuarios

@@ -101,6 +101,8 @@ body.nomarks .pa{display:none!important}
 .reserved .rh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;color:var(--slate)}
 .dark .reserved{background:rgba(15,23,42,.7);border-color:#64748B;color:#CBD5E1}
 .dark .reserved .rh{color:#E2E8F0}
+.filtbox{border:1.5px solid var(--line);border-radius:12px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.filtbox .rh{font-weight:600;color:var(--slate)}
 .status{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--amber)}
 .state-ic{width:76px;height:76px;border-radius:38px;display:flex;align-items:center;justify-content:center;font-size:36px;margin:8px auto 4px}
 .st-warn{background:#E2E8F0;color:#334155}
@@ -121,6 +123,19 @@ body.nomarks .pa{display:none!important}
 .vhint{color:#E2E8F0;font-size:16px;text-align:center;padding:14px 18px 6px}
 .shutter{width:84px;height:84px;border-radius:42px;border:6px solid #94A3B8;background:#fff;cursor:pointer;margin:6px auto 0;display:block;box-shadow:0 0 0 4px rgba(255,255,255,.2)}
 .shutter-lbl{color:#fff;text-align:center;font-weight:700;letter-spacing:.1em;font-size:14px;margin-top:6px}
+/* PA #31 · botón ⓘ de ML Kit (CONTRATO-HU-04 v9 / HU-05 v1.7; revisiones/PA-31-boton-ml-kit.md) */
+.caprow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-top:6px}
+.caprow .shutter{margin:0}
+.shutter:disabled{background:#64748B;border-color:#475569;box-shadow:none;cursor:default}
+.shutter-lbl.off{color:#64748B}
+.mlk-i{justify-self:end;margin-right:12px;width:56px;height:56px;border:1.5px solid #93C5FD;background:transparent;border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.mlk-i svg{width:28px;height:28px;stroke:#93C5FD;fill:none;stroke-width:2;stroke-linecap:round}
+.mlk-i:disabled{opacity:.4;cursor:default}
+.mlk-bg{position:absolute;inset:0;z-index:3;background:rgba(2,6,23,.6);display:flex;align-items:center;justify-content:center;padding:14px}
+.mlk-card{background:var(--blue-bg);border:1.5px solid var(--blue-line);color:#1E3A8A;border-radius:14px;padding:16px;max-height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:12px;text-align:left}
+.mlk-card h2{font-size:18px;margin:0}
+.mlk-card h2:focus{outline:2px solid var(--blue);outline-offset:3px;border-radius:4px}
+.mlk-card p{margin:0;font-size:16px;line-height:1.4}
 .spin{width:56px;height:56px;border-radius:28px;border:5px solid #CBD5E1;border-top-color:var(--blue);animation:sp 0.9s linear infinite;margin:0 auto}
 @keyframes sp{to{transform:rotate(360deg)}}
 .cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -158,16 +173,6 @@ body.nomarks .pa{display:none!important}
 .sheet .fixed{background:var(--gray-bg);border-radius:8px;padding:8px 10px;font-size:13px;margin-bottom:8px}
 .sep{height:1px;background:var(--line);margin:4px 0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.group{position:relative;border-radius:12px;overflow:hidden;border:1.5px solid var(--line);background:#E2E8F0}
-.group svg{display:block;width:100%;height:auto}
-.fbox{position:absolute;border:3px solid #fff;border-radius:10px;background:rgba(15,23,42,.08);cursor:pointer;min-width:48px;min-height:48px;box-shadow:0 0 0 1px rgba(15,23,42,.5)}
-.fbox span{position:absolute;left:-3px;top:-3px;background:#0F172A;color:#fff;font-weight:800;font-size:13px;border-radius:8px 0 8px 0;padding:1px 7px}
-.fbox.on{border-color:var(--blue);border-width:5px;background:rgba(29,78,216,.12)}
-.group.chosen .fbox:not(.on){opacity:.45}
-.group.chosen .dim{opacity:.35}
-.facebtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.facebtn{min-height:48px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font-weight:700;cursor:pointer}
-.facebtn.on{border-color:var(--blue);background:var(--blue-bg);color:var(--blue);border-width:2.5px}
 .msg{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;background:#F8FAFC}
 .msg .k{font-size:13px;color:var(--muted);font-weight:600}
 .msg .v{font-size:16px;font-weight:700}
@@ -231,19 +236,19 @@ const VEH = {
 const SAT = { 'ABC-123': { n:3, monto:1240, grave:true }, 'DEF-456': { n:0, monto:0, grave:false } };
 const FUENTE = { sunarp:'SUNARP (simulado)', sat:'SAT Lima (simulado)' };
 const MOTIVOS = [
-  { v:'op1', t:'Opción 1 (por definir)' },
-  { v:'op2', t:'Opción 2 (por definir)' },
-  { v:'op3', t:'Opción 3 (por definir)' },
+  // Catálogo de la API (services/api/alembic/versions/0003_placa_bitacora_blindada.py), en su orden
+  { v:'control_vehicular', t:'Control vehicular' },
+  { v:'intervencion_policial', t:'Intervención policial' },
+  { v:'denuncia', t:'Denuncia' },
+  { v:'operativo', t:'Operativo' },
   { v:'otro', t:'Otro' }
 ];
 const QUALITY = {
   'q-frente':'Mire de frente',
   'q-luz':'Más luz',
   'q-borrosa':'Imagen borrosa',
-  'q-varias':'Solo debe aparecer una persona',
-  'q-sinrostro':'No se detectó un rostro',
-  'q-juntos':'Los rostros están muy juntos',   // ADR-0015: el recorte se hace en el celular
-  'q-masde5':'Hay más de 5 personas en la foto'   // HU-05 E8 · PA 33 (supuesto: máximo 5 rostros)
+  'q-varias':'Hay más de una persona en la foto',   // texto de la app (pantalla_rostro.dart)
+  'q-sinrostro':'No se detectó un rostro'
 };
 const TXT = {
   posible:'Posible coincidencia — requiere revisión',
@@ -269,7 +274,7 @@ const S = {
   fails: {}, locks: {},
   draft: null,
   bitFilter: { fecha:'', usuario:'', tipo:'' },
-  demo: { plate:'auto', face:'posible', camera:'ok', cameraFace:'ok', ocr:'ABC-123', people:'1', loc:'preguntar', gps:'ok', avisoReg:'ok', sunarp:'auto', sat:'auto', pa7:'lista', pa15:'solo', marks:true, ids:false, open:false },
+  demo: { plate:'auto', face:'posible', camera:'ok', cameraFace:'ok', ocr:'ABC-123', people:'1', loc:'preguntar', gps:'ok', avisoReg:'ok', sunarp:'auto', sat:'auto', pa7:'lista', pa15:'solo', marks:false, ids:false, open:false },
   log: [], seqLog: 117,
   verifs: [], seqV: 10,
   comp: {},                   // HU-10: ID de la consulta → { placa, motivo, sunarp, sat, marca }
@@ -285,12 +290,12 @@ function motivoText(sel, otro){ const m = MOTIVOS.find(x=>x.v===sel); if(!m) ret
 (function seed(){
   const now = Date.now();
   const at = ms => new Date(now - ms);
-  const mk = (id, user, ago, estado, extra) => Object.assign({ id, user, motivo:'Opción 2 (por definir)', at:at(ago), estado, captureId:rid('CAP-'), score:0.70, candidates:CFG.MAX_CANDIDATES }, extra||{});
+  const mk = (id, user, ago, estado, extra) => Object.assign({ id, user, motivo:'Control vehicular', at:at(ago), estado, captureId:rid('CAP-'), score:0.70, candidates:CFG.MAX_CANDIDATES }, extra||{});
   const v2 = mk('V-0002','jperez', 50*HOUR, 'vencida', { score:0.68 });
-  const v3 = mk('V-0003','jperez', 28*HOUR, 'revisada', { decision:'descartar', decisionAt:at(27.6*HOUR), score:0.66, motivo:'Opción 1 (por definir)' });
+  const v3 = mk('V-0003','jperez', 28*HOUR, 'revisada', { decision:'descartar', decisionAt:at(27.6*HOUR), score:0.66, motivo:'Operativo' });
   const v5 = mk('V-0005','jperez', 3*HOUR, 'revisada', { decision:'confirmar', decisionAt:at(2.7*HOUR), score:0.74 });
   const v7 = mk('V-0007','jperez', 52*MIN, 'pendiente', { score:0.71 });
-  const v9 = mk('V-0009','lrojas', 40*MIN, 'pendiente', { score:0.69, motivo:'Opción 3 (por definir)' });
+  const v9 = mk('V-0009','lrojas', 40*MIN, 'pendiente', { score:0.69, motivo:'Intervención policial' });
   S.verifs = [v2, v3, v5, v7, v9];
   const L = (ago, e) => { S.seqLog++; S.log.push(Object.assign({ n:S.seqLog, at:at(ago) }, e)); };
   const face = v => ({ user:v.user, tipo:'Verificación de rostro', motivo:v.motivo, resultado:TXT.posible, ref:v.id, captureId:v.captureId, score:v.score });
@@ -307,7 +312,7 @@ function motivoText(sel, otro){ const m = MOTIVOS.find(x=>x.v===sel); if(!m) ret
   L(74*MIN, { user:'jperez', tipo:'Inicio de sesión', resultado:'Correcto' });
   L(70*MIN, { user:'jperez', tipo:'Acceso denegado', resultado:'Función: Revisión' });
   L(64*MIN, { user:'sistema', tipo:'Error', resultado:'Fuente de placas no disponible', detalle:'Placa GHI-789' });
-  L(60*MIN, { user:'jperez', tipo:'Consulta de placa', motivo:'Opción 1 (por definir)', ref:'ABC-123', resultado:'Tiene requisitoria' });
+  L(60*MIN, { user:'jperez', tipo:'Consulta de placa', motivo:'Control vehicular', ref:'ABC-123', resultado:'Tiene requisitoria' });
   L(52*MIN, face(v7));
   L(40*MIN, face(v9));
   L(20*MIN, { user:'revisor1', tipo:'Inicio de sesión', resultado:'Correcto' });
@@ -324,13 +329,29 @@ function fShort(d){ return fDM(d)+' '+fHM(d); }
 function fFull(d){ return fDate(d)+' '+fHM(d); }
 function fSec(d){ return fDate(d)+' '+fHM(d)+':'+p2(d.getSeconds()); }
 function pa(n, t){ return `<span class="pa" title="Punto abierto ${n} — pendiente">PA ${n}${t?' · '+t:''}</span>`; }
-function reserved(title, note, tags){ return `<div class="reserved"><div class="rh"><span>${title}</span><span>${tags||''}</span></div>${note?`<div>${note}</div>`:''}</div>`; }
+/* Versión para el cliente: sin marcas, las zonas 'por definir' no se dibujan y las variantes de PA vuelven al valor de la app. */
+function marks(){ return !!S.demo.marks; }
+function paRow(html){ return marks() ? `<div>${html}</div>` : ''; }
+function variant(k){ return marks() ? S.demo[k] : { pa7:'lista', pa15:'solo' }[k]; }
+function reserved(title, note, tags){ if (!marks()) return ''; return `<div class="reserved"><div class="rh"><span>${title}</span><span>${tags||''}</span></div>${note?`<div>${note}</div>`:''}</div>`; }
 const ICON = {
   car:'<svg viewBox="0 0 24 24"><path d="M5 17h14v-5l-2-5H7l-2 5z"/><path d="M3 12h18"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/></svg>',
   face:'<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
   cam:'<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
-  shield:'<svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>'
+  shield:'<svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>',
+  info:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.1"/></svg>'
 };
+/* PA #31 (decisión A): explicación de ML Kit solo a pedido, con el botón ⓘ a la izquierda de Capturar. Sin aviso automático. */
+const MLK = {
+  placa:{ t:'Antes de leer la placa', b:'Para leer la placa, la app usa ML Kit, una herramienta de Google que funciona en este teléfono. Según Google, ML Kit no le envía la foto ni la placa leída, pero sí le envía datos técnicos del teléfono y de uso, y un código de esta instalación.' },
+  rostro:{ t:'Antes de capturar el rostro', b:'Para revisar la calidad de la foto, la app usa ML Kit, una herramienta de Google que funciona en este teléfono. Según Google, ML Kit no le envía la foto del rostro ni los datos de la detección, pero sí le envía datos técnicos del teléfono y de uso, y un código de esta instalación.' }
+};
+function mlkCard(k){ return `<div class="mlk-bg"><div class="mlk-card" role="dialog" aria-labelledby="mlk-t"><h2 id="mlk-t" tabindex="-1">${MLK[k].t}</h2><p>${MLK[k].b}</p><button class="btn primary" data-a="mlkCerrar">Entendido</button></div></div>`; }
+function capRow(act, open, lblStyle){
+  return `<div class="caprow"><button class="mlk-i" data-a="mlkAbrir" aria-label="Datos que usa ML Kit" title="Datos que usa ML Kit" ${open?'disabled':''}>${ICON.info}</button>
+    <button class="shutter" data-a="${act}" aria-label="Capturar" ${open?'disabled':''}></button><span></span></div>
+    <div class="shutter-lbl${open?' off':''}"${lblStyle?` style="${lblStyle}"`:''}>CAPTURAR</div>`;
+}
 /* Siluetas genéricas (no son personas). variant cambia la forma para distinguir captura y referencias. */
 function silhouette(variant){
   const bgs = ['#E2E8F0','#DDE3EA','#E5E7EB','#E0E7EF'];
@@ -426,19 +447,14 @@ function roleBar(title){
 }
 /* HU-09: datos sintéticos del mensaje (PA 15 / PA 32) */
 function reqCode(ref){ return 'REQ-SINT-' + String(ref).replace(/\D/g,'').padStart(4,'0').slice(-4); }
-function synthName(vid){ return 'Persona Sintética ' + vid.slice(-2); }
+function synthName(vid, orden){ return 'Persona Sintética ' + vid.slice(-2) + '-' + orden; }
+function candCode(vid, orden){ return reqCode(String(vid) + orden); }
 const AVISO_DATA = {};
 function avisoBtn(ref, data){
   const t = S.avisos[ref];
   if (t) return `<button class="btn sec" disabled style="opacity:.6">Aviso simulado registrado · ${fHM(t)}</button>`;
   AVISO_DATA[ref] = data;
   return `<button class="btn sec" data-a="avisar" data-ref="${esc(ref)}">Avisar al 105 (simulado)</button>`;
-}
-function groupScene(sel){
-  const xs = [70,180,290];
-  const ppl = xs.map((x,i) => `<g class="${sel!=null && sel!==i?'dim':''}"><ellipse cx="${x}" cy="92" rx="25" ry="30" fill="#94A3B8"/><path d="M${x-26} 84c0-20 12-30 26-30s26 10 26 30c-7-9-16-11-26-11s-19 2-26 11z" fill="#64748B"/><path d="M${x-50} 240c4-50 22-104 50-104s46 54 50 104z" fill="#94A3B8"/></g>`).join('');
-  const boxes = xs.map((x,i) => `<button class="fbox ${sel===i?'on':''}" data-a="elegirRostro" data-i="${i}" aria-label="Rostro ${i+1} de 3" aria-pressed="${sel===i}" style="left:${(x-36)/360*100}%;top:${50/240*100}%;width:${72/360*100}%;height:${84/240*100}%"><span>${i+1}</span></button>`).join('');
-  return `<div class="group ${sel!=null?'chosen':''}"><svg viewBox="0 0 360 240" role="img" aria-label="Foto capturada con 3 siluetas sintéticas (no es una foto real)"><rect width="360" height="240" fill="#DDE3EA"/>${ppl}<text x="180" y="232" text-anchor="middle" font-size="9" font-family="sans-serif" fill="#475569">SILUETAS SINTÉTICAS</text></svg>${boxes}</div>`;
 }
 function newVerif(){
   S.seqV++;
@@ -518,12 +534,12 @@ function compSection(p){
     <div class="note" style="margin:0">Usan el mismo motivo: ${esc(p.motivo)}</div>
     ${b('sunarp','Datos del vehículo (SUNARP, simulado)')}
     ${b('sat','Papeletas (SAT Lima, simulado)')}
-    ${Object.keys(c).some(k => c[k] && c[k].at) ? `<div>${pa(36,'c · volver a ver sin otra consulta')}</div>` : ''}</div>`;
+    ${Object.keys(c).some(k => c[k] && c[k].at) ? paRow(pa(36,'c · volver a ver sin otra consulta')) : ''}</div>`;
 }
 function plateResult(p, cls, kicker, text, aviso){
   return bar('Resultado', {backA:'home'}) + `<div class="body">
     <div class="result ${cls}" role="status"><div class="rk">${kicker}</div><div class="rp mono">${esc(p.placa)}</div><div class="rt">${text}</div></div>
-    ${S.demo.pa15==='datos' ? reserved('Datos adicionales', '(campos por definir)', pa(15)) : ''}
+    ${variant('pa15')==='datos' ? reserved('Datos adicionales', '(campos por definir)', pa(15)) : ''}
     <div class="meta"><div><b>Motivo:</b> ${esc(p.motivo)}</div><div><b>Consultado:</b> ${fFull(p.at)}</div>${p.cid?`<div><b>ID:</b> ${p.cid}</div>`:''}</div>
     <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
       ${aviso && p.cid ? compSection(p) : ''}
@@ -552,12 +568,12 @@ def('PLA-07', { role:'agente', fname:'Consultar placa', render(){
       <button class="btn text" data-a="volverForm">Volver</button></div>
   </div>`;
 }});
-def('OCR-01', { role:'agente', fname:'Leer placa', dark:true, render(){
-  return bar('Leer placa', {close:true}) + `<div class="viewer"><div class="plate-frame"></div></div>
+def('OCR-01', { role:'agente', fname:'Leer placa', dark:true, render(p){
+  return bar('Leer placa', {close:true}) + `<div class="viewer"><div class="plate-frame"></div>${p.mlk?mlkCard('placa'):''}</div>
     <div class="vhint">Encuadre la placa y toque Capturar</div>
-    <button class="shutter" data-a="capturarPlaca" aria-label="Capturar"></button><div class="shutter-lbl">CAPTURAR</div>
+    ${capRow('capturarPlaca', p.mlk)}
     <div style="text-align:center;padding:8px 0 18px"><button class="btn text" data-a="back">Ingresar manualmente</button></div>`;
-}});
+}, idOf(p){ return p.mlk ? 'OCR-01 · explicación' : 'OCR-01'; }});
 def('OCR-02', { role:'agente', fname:'Leer placa', render(p){
   return bar('Placa leída', {backA:'retakeOcr'}) + `<div class="body">
     <div class="field"><label class="lbl" for="ocrp">Placa leída ✎</label>
@@ -594,31 +610,16 @@ def('ROS-01', { role:'agente', fname:'Verificar rostro', render(p){
   const e = p.errs || {};
   return bar('Verificar rostro', {right:'<span class="step">1 de 2</span>'}) + `<div class="body">
     ${motivoField('ros', e)}
-    ${S.demo.pa7==='1a1' ? `<div class="reserved"><div class="rh"><span>Identidad declarada</span>${pa(7,'solo variante 1:1')}</div>
+    ${variant('pa7')==='1a1' ? `<div class="reserved"><div class="rh"><span>Identidad declarada</span>${pa(7,'solo variante 1:1')}</div>
       <input class="inp" data-bind="ros.id" value="${esc(S.draft.ros.id)}" aria-label="Identidad declarada"><div>(tipo de dato por definir)</div></div>` : ''}
     <div style="margin-top:auto"><button class="btn primary" data-a="continuarCamara">Continuar a cámara</button></div>
   </div>`;
 }, idOf(p){ return p.errs && p.errs.motivo ? 'ROS-01 · falta motivo' : 'ROS-01'; }});
-def('ROS-02', { role:'agente', fname:'Verificar rostro', dark:true, render(){
-  return bar('Verificar rostro', {right:'<span class="step">2 de 2</span>'}) + `<div class="viewer" style="min-height:360px"><div class="face-oval"></div></div>
-    <div class="vhint">Rostro de frente, buena luz. Si hay varias personas, después elegirá una.</div>
-    <div style="padding:4px 16px 8px">${reserved('Aviso a la persona — por definir', 'Espacio reservado para el aviso de tratamiento de datos.', pa(25))}</div>
-    <button class="shutter" data-a="capturarRostro" aria-label="Capturar"></button><div class="shutter-lbl" style="padding-bottom:16px">CAPTURAR</div>`;
-}});
-def('ROS-10', { role:'agente', fname:'Verificar rostro', render(p){
-  // HU-05 E8/E9: se elige un solo rostro; nada se compara antes de elegir; salir descarta la foto.
-  const sel = p.sel;
-  return bar('Verificar rostro', {backA:'descartarFoto', right:'<span class="step">2 de 2</span>'}) + `<div class="body">
-    <div class="big-msg" style="font-size:20px">Elija el rostro que quiere verificar</div>
-    ${groupScene(sel)}
-    <div class="facebtns" role="group" aria-label="Rostros detectados">${[0,1,2].map(i=>`<button class="facebtn ${sel===i?'on':''}" data-a="elegirRostro" data-i="${i}" aria-pressed="${sel===i}">Rostro ${i+1}</button>`).join('')}</div>
-    <p class="note" style="margin:0">${sel!=null?`<b>Rostro ${sel+1} elegido.</b> `:''}Solo se comparará el rostro que elija. Los demás no se comparan ni se guardan.</p>
-    <div style="display:flex;gap:6px;flex-wrap:wrap">${pa(33,'supuesto: máx. 5 · solo la cantidad en la bitácora')}</div>
-    <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
-      <button class="btn primary" data-a="compararElegido" ${sel==null?'disabled':''}>Comparar este rostro</button>
-      <button class="btn text" data-a="descartarFoto">Repetir captura</button></div>
-  </div>`;
-}, idOf(p){ return p.sel!=null ? 'ROS-10 · elegido' : 'ROS-10'; }});
+def('ROS-02', { role:'agente', fname:'Verificar rostro', dark:true, render(p){
+  return bar('Verificar rostro', {right:'<span class="step">2 de 2</span>'}) + `<div class="viewer" style="min-height:360px"><div class="face-oval"></div>${p.mlk?mlkCard('rostro'):''}</div>
+    <div class="vhint">Rostro de frente, buena luz.</div>
+    ${capRow('capturarRostro', p.mlk, 'padding-bottom:16px')}`;
+}, idOf(p){ return p.mlk ? 'ROS-02 · explicación' : 'ROS-02'; }});
 def('ROS-09', { role:'agente', fname:'Verificar rostro', render(){
   // HU-05 E6/E7: sin galería ni otra vía de captura; no se compara; no hay resultado facial.
   return bar('Verificar rostro', {backA:'home'}) + `<div class="body center">
@@ -640,7 +641,7 @@ def('ROS-03', { role:'agente', fname:'Verificar rostro', render(p){
   return bar('Verificar rostro') + `<div class="body center">
     <div class="state-ic st-warn">⚠</div>
     <div class="big-msg" style="font-size:30px" role="alert">${esc(p.motivo)}</div>
-    ${p.nota ? `<p class="note" style="margin-bottom:0">${esc(p.nota)} ${p.motivo===QUALITY['q-masde5'] ? pa(33,'máx. 5') : ''}</p>` : ''}
+    ${p.nota ? `<p class="note" style="margin-bottom:0">${esc(p.nota)}</p>` : ''}
     <p class="note">La captura no se envió a comparar.</p>
     <div style="width:100%;margin-top:12px"><button class="btn primary" data-a="repetirCaptura">Repetir captura</button></div>
   </div>`;
@@ -653,7 +654,7 @@ function faceMeta(p){ return `<div class="meta"><div><b>Motivo:</b> ${esc(p.moti
 def('ROS-05', { role:'agente', fname:'Verificar rostro', render(p){
   return bar('Resultado', {backA:'home'}) + `<div class="body">
     <div class="result r-amber" role="status"><div class="rk">Resultado de la verificación</div><div class="rt">${TXT.posible}</div></div>
-    <p class="note" style="margin:0"><b>Esto no es una identificación.</b> Un revisor debe validar la coincidencia. ${S.demo.pa7==='1a1'?pa(7,'texto en 1:1'):''}</p>
+    <p class="note" style="margin:0"><b>Esto no es una identificación.</b> Un revisor debe validar la coincidencia. ${variant('pa7')==='1a1'?pa(7,'texto en 1:1'):''}</p>
     <div class="status">⏳ Estado: Pendiente de revisión</div>
     ${reserved('Datos del candidato', 'No se muestran por ahora.', pa(15)+' '+pa(22))}
     ${faceMeta(p)}
@@ -705,11 +706,11 @@ def('VER-02', { role:'agente', fname:'Mis verificaciones', render(p){
   const v = S.verifs.find(x => x.id===p.vid);
   let rev;
   if (v.estado === 'pendiente') rev = `<div class="status">⏳ Estado: Pendiente de revisión</div>`;
-  else if (v.estado === 'vencida') rev = `<div class="result r-slate" style="padding:14px"><div class="rt" style="font-size:20px">${TXT.nc}</div></div><div>${pa(23,'vencida: 24 h sin revisión')}</div>`;
+  else if (v.estado === 'vencida') rev = `<div class="result r-slate" style="padding:14px"><div class="rt" style="font-size:20px">${TXT.nc}</div></div>${paRow(pa(23,'vencida: 24 h sin revisión'))}`;
   else rev = `<div style="font-size:18px;font-weight:700">${DECISION[v.decision].agent} ${pa(28,'redacción')}</div>
       <div class="meta">${fFull(v.decisionAt)}</div>
       ${reserved('Motivo del revisor — por definir', '', pa(27))}
-      ${v.decision==='confirmar' ? avisoBtn(v.id, { kind:'rostro', ref:v.id }) : ''}`;
+      ${v.decision==='confirmar' ? avisoBtn(v.id, { kind:'rostro', ref:v.id, cands:v.candidates }) : ''}`;
   return bar(v.id) + `<div class="body">
     <div class="meta"><div><b>${v.id}</b> · ${fFull(v.at)}</div><div><b>Motivo:</b> ${esc(v.motivo)}</div></div>
     <div class="sep"></div>
@@ -732,7 +733,7 @@ def('REV-01', { role:'revisor', fname:'Revisión', noBack:true, render(){
 def('REV-02,REV-03', { role:'revisor', fname:'Revisión', render(p){
   const v = S.verifs.find(x => x.id===p.vid);
   const d = S.draft.rev, e = p.errs || {};
-  const lista = S.demo.pa7 === 'lista';
+  const lista = variant('pa7') === 'lista';
   const n = lista ? v.candidates : 1, c = Math.min(p.cand||0, n-1);
   const radios = Object.keys(DECISION).map(k => `<label class="radio"><input type="radio" name="dec" value="${k}" data-bind="rev.dec" ${d.dec===k?'checked':''}> ${DECISION[k].label}</label>`).join('');
   return bar('Revisar ' + v.id) + `<div class="body">
@@ -744,7 +745,7 @@ def('REV-02,REV-03', { role:'revisor', fname:'Revisión', render(p){
     ${lista ? `<div class="pager"><button data-a="cand" data-d="-1" ${c===0?'disabled':''} aria-label="Candidato anterior">‹</button>
       <span style="font-weight:700">Candidato ${c+1} de ${n}</span>
       <button data-a="cand" data-d="1" ${c===n-1?'disabled':''} aria-label="Candidato siguiente">›</button></div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">${pa(22,'máx. '+CFG.MAX_CANDIDATES)} ${pa(7,'lista')}</div>` : `<div>${pa(7,'1:1 · una referencia')}</div>`}
+      ${marks() ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${pa(22,'máx. '+CFG.MAX_CANDIDATES)} ${pa(7,'lista')}</div>` : ''}` : paRow(pa(7,'1:1 · una referencia'))}
     ${reserved('Datos de la referencia', '(campos por definir)', pa(15))}
     ${reserved('Score — por definir', '', pa(26))}
     <div class="field"><div class="lbl" id="declbl">Decisión *</div>
@@ -776,7 +777,7 @@ def('COM-02,COM-02B', { role:'agente', fname:'Consultar placa', render(p){
   const c = S.comp[p.cid], r = c.sunarp;
   if (r.noreg) return bar('Datos del vehículo', {backA:'back'}) + `<div class="body">${compHead('sunarp', c.placa)}
     <div class="result r-slate" role="status"><div class="rk">SUNARP (simulado)</div><div class="rt" style="font-size:21px">Placa no registrada en SUNARP (simulado). Verifique la placa.</div></div>
-    <div>${pa(35)} ${pa(36,'propuesta · pend. aprobación')}</div>
+    ${paRow(pa(35)+' '+pa(36,'propuesta · pend. aprobación'))}
     <div style="margin-top:auto"><button class="btn primary" data-a="back">Volver al resultado</button></div></div>`;
   const v = r.data, row = (k,x) => `<dt>${k}</dt><dd>${esc(x)}</dd>`;
   const marca = c.marca
@@ -839,9 +840,14 @@ def('AVI-01', { role:'agente', fname:'Aviso simulado', render(p){
   else if (p.loc === 'denegado') loc = row('Ubicación del dispositivo', 'Ubicación no disponible: la app no tiene permiso de ubicación.');
   else if (p.loc === 'sinfix') loc = row('Ubicación del dispositivo', 'Ubicación no disponible.');
   else loc = row('Ubicación del dispositivo', `<span class="mono">-12.04637, -77.04279</span><br><span style="font-weight:500;font-size:14px">± 15 m · leída a las ${fHM(p.locAt)}</span> ${pa(34,'b · sin geocodificar')}`);
+  // CONTRATO-HU-09 v1: P1 = la placa va sola (sin código de requisitoria); P2 = A: todos los candidatos de la consulta, en su orden
+  const n = d.cands || 1;
+  const cands = Array.from({length:n}, (_,i) => `<div class="cand" style="border-left:3px solid var(--line);padding-left:10px">
+      ${n>1 ? `<div class="k" style="font-weight:700">Candidato ${i+1} de ${n}</div>` : ''}
+      ${row('Código de requisitoria', `<span class="mono">${candCode(d.ref, i+1)}</span>`)}${row('Persona', esc(synthName(d.ref, i+1)))}</div>`).join('');
   const body = d.kind==='placa'
-    ? row('Placa', `<span class="mono">${esc(d.placa)}</span>`) + row('Código de requisitoria', `<span class="mono">${reqCode(d.ref)}</span> ${pa(15)}`)
-    : row('Código de requisitoria', `<span class="mono">${reqCode(d.ref)}</span> ${pa(15)}`) + row('Persona', `${esc(synthName(d.ref))}<br><span style="color:var(--amber)">${TXT.posible}</span> ${pa(28)}`);
+    ? row('Placa', `<span class="mono">${esc(d.placa)}</span>`)
+    : `<div><div class="v" style="color:var(--amber)">${TXT.posible}</div> ${pa(28)} ${pa(15)}</div>` + cands;
   return bar('Aviso al 105 (simulado)', {close:true}) + `<div class="body">
     <div class="alert info" role="note"><span class="ai">ⓘ</span><span><b>SIMULACIÓN.</b> Esto no llama ni envía nada al 105 ni a ninguna central. Solo se muestra en este celular. ${pa(32)}</span></div>
     <div class="lbl" style="margin:0">Mensaje que se enviaría</div>
@@ -885,7 +891,7 @@ def('BIT-01', { role:'supervisor', fname:'Bitácora', noBack:true, render(){
   const sel = (k, label, vals) => `<select class="inp" data-c="bitFilter" data-k="${k}" aria-label="Filtrar por ${label}"><option value="">${label}</option>${vals.map(x=>`<option ${F[k]===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
   const rows = all.filter(r => (!F.fecha || fDate(r.at)===F.fecha) && (!F.usuario || r.user===F.usuario) && (!F.tipo || r.tipo===F.tipo));
   return roleBar('Bitácora') + `<div class="body" style="gap:10px">
-    <div class="reserved" style="padding:10px"><div class="rh"><span>Filtros</span>${pa(24)}</div>
+    <div class="${marks()?'reserved':'filtbox'}" style="padding:10px"><div class="rh"><span>Filtros</span>${pa(24)}</div>
       <div class="filters">${sel('fecha','Fecha',uniq(r=>fDate(r.at)))}${sel('usuario','Usuario',uniq(r=>r.user))}${sel('tipo','Tipo',uniq(r=>r.tipo))}</div></div>
     <div class="lock">🔒 Registros de solo lectura</div>
     <div class="list">${rows.length ? rows.map(r => `<button class="card logc" data-a="bitDetalle" data-n="${r.n}">
@@ -908,18 +914,19 @@ def('BIT-02', { role:'supervisor', fname:'Bitácora', render(p){
       ${row('Resultado', esc(r.resultado))}
       ${row('Detalle', esc(r.detalle))}
       ${row('ID de captura', r.captureId?`<span class="mono">${esc(r.captureId)}</span>`:'')}
-      ${r.rostros ? row('Rostros en la foto', r.rostros + (r.rostros>1 ? ' (se comparó solo el elegido) ' + pa(33) : '')) : ''}
       ${isFace ? row('Score', r.score.toFixed(2)) : ''}
       ${isFace || r.tipo==='Captura eliminada' ? row('Imagen', 'no almacenada') : ''}
       ${row('Origen', 'datos sintéticos')}
     </dl>
-    ${r.pa ? `<div>${pa(r.pa)}</div>` : ''}
+    ${r.pa ? paRow(pa(r.pa)) : ''}
   </div>`;
 }});
 
 /* ================= Acciones ================= */
 const ACT = {
-  navBack(){ back(); },
+  navBack(){ if (S.cur.p && S.cur.p.mlk) return ACT.mlkCerrar(); back(); },   // decisión 7: "atrás" cierra la tarjeta de ML Kit
+  mlkAbrir(){ S.cur.p = Object.assign({}, S.cur.p, { mlk:true }); S.focus = '#mlk-t'; render(); },
+  mlkCerrar(){ const q = Object.assign({}, S.cur.p); delete q.mlk; S.cur.p = q; S.focus = '.mlk-i'; render(); },
   navHome(){ if (S.user) ACT.home(); },
   back(){ back(); },
   home(){ syncDraft(); S.stack = []; setCur(homeOf()); },
@@ -1008,19 +1015,14 @@ const ACT = {
   capturarRostro(){
     // HU-05 E7: permiso retirado antes de capturar → misma explicación, nada se compara
     if (S.demo.cameraFace === 'denegado') return replace('ROS-09');
-    // HU-05 E8: con varios rostros se elige uno antes de cualquier control o comparación
-    if (S.demo.people === '6') return replace('ROS-03', { motivo:QUALITY['q-masde5'], nota:'Acérquese a una sola persona y repita la captura.' });   // PA 33: no se compara ni se registra
-    if (S.demo.people === '3') return replace('ROS-10', { sel:null });
+    // Como la app hoy: con más de una persona la captura se rechaza y no se compara (HU-05 E8 a E10 fuera del MVP, 24-nov)
+    if (S.demo.people === 'varias') return replace('ROS-03', { motivo:QUALITY['q-varias'], nota:'Acérquese a una sola persona y repita la captura.' });
     ACT.comparar();
   },
-  elegirRostro(el){ S.cur.p.sel = Number(el.dataset.i); render(); },
-  descartarFoto(){ ACT.repetirCaptura(); },   // HU-05 E9: no se compara, la foto se descarta, nada en la bitácora
-  compararElegido(){ if (S.cur.p.sel == null) return; ACT.comparar(); },
   comparar(){
     const f = S.demo.face;
-    if (QUALITY[f]) return replace('ROS-03', { motivo:QUALITY[f], nota: f==='q-juntos' ? 'Acérquese a la persona y repita la captura.' : '' });   // calidad solo del rostro elegido; no se compara ni se registra comparación
+    if (QUALITY[f]) return replace('ROS-03', { motivo:QUALITY[f], nota:'' });   // no se compara ni se registra comparación
     const d = S.draft.ros, motivo = motivoText(d.sel, d.otro);
-    const rostros = { rostros: S.demo.people === '3' ? 3 : 1 };   // PA 33: solo la cantidad, sin datos de las otras personas
     replace('ROS-04');
     const tk = S.token;
     setTimeout(() => {
@@ -1035,11 +1037,11 @@ const ACT = {
       S.stack = [{ id:'HOME-01', p:{} }];
       if (f === 'posible') {
         const vid = newVerif();
-        S.verifs.push({ id:vid, user:S.user.u, motivo, at, estado:'pendiente', captureId, score, candidates: S.demo.pa7==='lista' ? CFG.MAX_CANDIDATES : 1 });
-        addLog(Object.assign({ user:S.user.u, tipo:'Verificación de rostro', motivo, ref:vid, resultado:TXT.posible, captureId, score }, rostros));
+        S.verifs.push({ id:vid, user:S.user.u, motivo, at, estado:'pendiente', captureId, score, candidates: variant('pa7')==='lista' ? CFG.MAX_CANDIDATES : 1 });
+        addLog(Object.assign({ user:S.user.u, tipo:'Verificación de rostro', motivo, ref:vid, resultado:TXT.posible, captureId, score }));
         return setCur('ROS-05', { motivo, at, vid });
       }
-      addLog(Object.assign({ user:S.user.u, tipo:'Verificación de rostro', motivo, resultado: f==='nc'?TXT.nc:TXT.sin, captureId, score }, rostros));
+      addLog(Object.assign({ user:S.user.u, tipo:'Verificación de rostro', motivo, resultado: f==='nc'?TXT.nc:TXT.sin, captureId, score }));
       setCur(f === 'nc' ? 'ROS-06' : 'ROS-07', { motivo, at });
     }, CFG.FACE_MS);
   },
@@ -1190,8 +1192,8 @@ function demoPanel(){
     <div class="dnote">Herramienta del facilitador. No es parte del producto.</div>
     <h3>Simuladores (HU-08)</h3>
     ${sel('plate','Respuesta de placa',[['auto','Según placa sintética'],['noreg','Forzar placa no registrada'],['caida','Forzar fuente caída'],['invalida','Forzar respuesta inválida']],'ABC-123 tiene requisitoria · DEF-456 sin requisitoria · GHI-789 fuente caída · XYZ-999 (y cualquier otra) no registrada')}
-    ${sel('face','Respuesta de rostro',[['posible','Posible coincidencia'],['nc','No concluyente'],['sin','Sin coincidencia'],['error','Error del servicio'],['q-frente','Calidad: Mire de frente'],['q-luz','Calidad: Más luz'],['q-borrosa','Calidad: Imagen borrosa'],['q-sinrostro','Calidad: Sin rostro'],['q-juntos','Recorte: rostros muy juntos (ADR-0015)']],'Con tres personas, la calidad se aplica solo al rostro elegido.')}
-    ${sel('people','Personas en la foto (HU-05 E8)',[['1','Una'],['3','Tres (se elige un rostro)'],['6','Seis (más de 5: se rechaza)']])}
+    ${sel('face','Respuesta de rostro',[['posible','Posible coincidencia'],['nc','No concluyente'],['sin','Sin coincidencia'],['error','Error del servicio'],['q-frente','Calidad: Mire de frente'],['q-luz','Calidad: Más luz'],['q-borrosa','Calidad: Imagen borrosa'],['q-sinrostro','Calidad: Sin rostro']])}
+    ${sel('people','Personas en la foto',[['1','Una'],['varias','Más de una (se rechaza)']])}
     ${sel('camera','Cámara (placa)',[['ok','Permiso concedido'],['denegado','Permiso denegado']])}
     ${sel('cameraFace','Cámara (rostro)',[['ok','Permiso concedido'],['denegado','Permiso denegado o retirado']],'Denegado: ROS-09 al continuar a cámara (HU-05 E6). Retirado: elegirlo estando en la captura y tocar Capturar (E7).')}
     ${sel('ocr','Lectura de placa',[['ABC-123','Lee ABC-123'],['DEF-456','Lee DEF-456'],['GHI-789','Lee GHI-789'],['falla','Falla la lectura']])}
@@ -1202,17 +1204,18 @@ function demoPanel(){
     ${sel('loc','Permiso de ubicación',[['preguntar','Aún no pedido (muestra el diálogo)'],['ok','Concedido'],['denegado','Denegado']])}
     ${sel('gps','Lectura de la ubicación',[['ok','Responde'],['sinfix','GPS apagado o sin respuesta']])}
     ${sel('avisoReg','Registro del aviso',[['ok','Se registra'],['error','Falla (AVI-03)']])}
-    <h3>Variantes de puntos abiertos</h3>
-    <div class="fixed"><b>PA 2:</b> revisor separado (ADR-0003). La variante «mismo usuario» no se incluye: un agente nunca revisa su propia consulta.</div>
+    <h3>Uso interno</h3>
+    <label class="tg"><input type="checkbox" data-c="demoChk" data-k="marks" ${D.marks?'checked':''}> Mostrar marcas de PA y zonas pendientes</label>
+    <div class="dnote">Apagado por defecto (versión para el cliente).</div>
+    ${D.marks ? `<div class="fixed"><b>PA 2:</b> revisor separado (ADR-0003). La variante «mismo usuario» no se incluye: un agente nunca revisa su propia consulta.</div>
     ${sel('pa7','PA 7 · Tipo de comparación',[['lista','Lista acotada'],['1a1','1:1']])}
-    ${sel('pa15','PA 15 · Resultado de placa',[['solo','Solo estado'],['datos','Estado + datos (campos por definir)']],'Valor provisional: solo estado.')}
-    <label class="tg"><input type="checkbox" data-c="demoChk" data-k="marks" ${D.marks?'checked':''}> Mostrar marcas de PA</label>
+    ${sel('pa15','PA 15 · Resultado de placa',[['solo','Solo estado'],['datos','Estado + datos (campos por definir)']],'Valor provisional: solo estado.')}` : ''}
     <label class="tg"><input type="checkbox" data-c="demoChk" data-k="ids" ${D.ids?'checked':''}> Mostrar ID de pantalla</label>
     <h3>Eventos</h3>
-    <button class="dbtn" data-a="demoInact">Cerrar sesión por inactividad (PA 18)</button>
-    <button class="dbtn" data-a="demoLock">Bloquear cuenta de jperez (simular 5 intentos · PA 19)</button>
+    <button class="dbtn" data-a="demoInact">Cerrar sesión por inactividad${D.marks?' (PA 18)':''}</button>
+    <button class="dbtn" data-a="demoLock">Bloquear cuenta de jperez (simular 5 intentos${D.marks?' · PA 19':''})</button>
     <button class="dbtn" data-a="demoUnlock">Desbloquear cuentas</button>
-    <button class="dbtn" data-a="demoExpire">Vencer pendientes (simular 24 h · PA 23)</button>
+    <button class="dbtn" data-a="demoExpire">Vencer pendientes (simular 24 h${D.marks?' · PA 23':''})</button>
     <button class="dbtn" data-a="demoDirect" ${S.user?'':'disabled'}>Abrir enlace directo a una función de otro rol</button>
     <button class="dbtn" data-a="demoReset">Reiniciar prototipo</button>
     <div class="dnote" style="margin-top:8px">Usuarios: jperez · revisor1 · supervisor1 — clave demo123</div>
@@ -1230,6 +1233,7 @@ function render(){
     ${S.demo.open ? demoPanel() : ''}`;
   const inv = document.querySelector('#scr .invalid');
   if (inv) { const f = inv.matches('input,select,textarea') ? inv : inv.querySelector('input'); if (f) f.focus(); }
+  if (S.focus) { const f = document.querySelector('#scr ' + S.focus); S.focus = null; if (f) f.focus(); }   // PA #31: foco al título y de vuelta al ⓘ
 }
 
 /* ================= Eventos ================= */

@@ -9,8 +9,9 @@ import '../api/modelos.dart';
 import '../bordes/bordes.dart';
 
 /// Pantalla que muestra la app. 'placa' = PLA-01 a PLA-08 y OCR-01 a OCR-04 (HU-03, HU-04);
-/// 'bitacora' = BIT-01 y BIT-02 (HU-07).
-enum Pantalla { cargando, login, inicio, sinPermiso, placa, bitacora }
+/// 'rostro' = ROS-01 a ROS-09 (HU-05); 'bitacora' = BIT-01 y BIT-02 (HU-07).
+/// 'revision' = REV-01 a REV-04 y 'verificaciones' = VER-01 y VER-02 (HU-06).
+enum Pantalla { cargando, login, inicio, sinPermiso, placa, rostro, revision, verificaciones, bitacora }
 
 /// Aviso que muestra el login al volver (AUTH-03) o al fallar (AUTH-02, AUTH-04, otro error).
 enum TipoAviso { vacios, inactividad, credenciales, bloqueo, error }
@@ -69,7 +70,6 @@ class ControladorSesion extends ChangeNotifier {
   Perfil? _perfil;
   Aviso? _aviso;
   int _generacionLogin = 0;
-  bool _avisoMlkitVisto = false;
 
   Pantalla get pantalla => _pantalla;
   Perfil? get perfil => _perfil;
@@ -78,9 +78,8 @@ class ControladorSesion extends ChangeNotifier {
   /// Cambia en cada cierre de sesión: el login se vuelve a montar vacío.
   int get generacionLogin => _generacionLogin;
 
-  /// El agente ya tocó "Entendido" en el aviso de ML Kit en esta sesión (CONTRATO-HU-04 v5).
-  /// Solo en memoria.
-  bool get avisoMlkitVisto => _avisoMlkitVisto;
+  // La explicación de ML Kit de OCR-01 y ROS-02 es a pedido y no deja ninguna marca de "visto"
+  // (CONTRATO-HU-04 v9 §3, CONTRATO-HU-05 v1.7 §6): vive solo en el estado de cada pantalla.
 
   // --- estado interno --------------------------------------------------------------------------
 
@@ -119,9 +118,18 @@ class ControladorSesion extends ChangeNotifier {
     _avisar();
   }
 
-  void marcarAvisoMlkitVisto() {
-    _avisoMlkitVisto = true;
-    _avisar();
+  /// VER-02 de una consulta al abrir "Mis verificaciones" desde ROS-05 (HU-06 §5). Se usa una vez.
+  String? _verificacionPedida;
+
+  void abrirVerificacion(String consultaId) {
+    _verificacionPedida = consultaId;
+    mostrar(Pantalla.verificaciones);
+  }
+
+  String? tomarVerificacionPedida() {
+    final pedida = _verificacionPedida;
+    _verificacionPedida = null;
+    return pedida;
   }
 
   void _entrar(Perfil perfil) {
@@ -180,38 +188,63 @@ class ControladorSesion extends ChangeNotifier {
     _programarInactividad();
   }
 
-  Future<void> _guardarTokens(String acceso, String renovacion) async {
-    await _almacen.escribir(_claveAcceso, acceso);
-    await _almacen.escribir(_claveRenovacion, renovacion);
+  /// Cola del almacenamiento seguro: cada escritura o borrado empieza cuando terminó el anterior,
+  /// en el orden en que se pidieron. Así un borrado pedido al cerrar la sesión siempre corre
+  /// después de una escritura que ya estaba en curso (R8, HU-01 AUTH-03).
+  Future<void> _colaAlmacen = Future<void>.value();
+
+  Future<void> _enCola(Future<void> Function() operacion) {
+    final resultado = _colaAlmacen.then((_) => operacion());
+    _colaAlmacen = resultado.catchError((Object _) {});
+    return resultado;
+  }
+
+  /// Guarda los tokens de la sesión de la generación `generacion`. Si esa sesión ya se cerró
+  /// (login o renovación que terminan después de "Salir" o del cierre por inactividad), no
+  /// escribe nada: una escritura tardía nunca vuelve a guardar una clave borrada.
+  Future<void> _guardarTokens(int generacion, String acceso, String renovacion) {
+    return _enCola(() async {
+      if (generacion != _generacion) return;
+      await _almacen.escribir(_claveAcceso, acceso);
+      if (generacion != _generacion) return;
+      await _almacen.escribir(_claveRenovacion, renovacion);
+    });
   }
 
   /// Borra todas las claves de la sesión. Nunca falla.
-  Future<void> _borrarTokens() async {
-    for (final clave in [_claveAcceso, _claveRenovacion]) {
-      try {
-        await _almacen.borrar(clave);
-      } catch (_) {
-        // se sigue con la otra clave
+  Future<void> _borrarTokens() {
+    return _enCola(() async {
+      for (final clave in [_claveAcceso, _claveRenovacion]) {
+        try {
+          await _almacen.borrar(clave);
+        } catch (_) {
+          // se sigue con la otra clave
+        }
       }
-    }
+    });
   }
 
   // --- ciclo de la sesión ----------------------------------------------------------------------
 
   /// Cierra la sesión local. `aviso` = lo que muestra el login (null = sin mensaje).
+  ///
+  /// Primero invalida la sesión en memoria y borra las claves del almacén; recién después muestra
+  /// el login. Así, cuando se ve el login, el almacén ya está vacío (HU-01 AUTH-03, HU-05 §5 R8).
   Future<void> cerrarSesion(Aviso? aviso) async {
     if (_desechado) return;
     _generacion += 1;
+    final actual = _generacion;
     _cancelarTemporizador();
     _sesion = null;
     _renovando = false;
     _perfil = null;
+    await _borrarTokens();
+    // Otro cierre que empezó mientras se borraba ya muestra su propio login.
+    if (_desechado || actual != _generacion) return;
     _aviso = aviso;
     _pantalla = Pantalla.login;
     _generacionLogin += 1;
-    _avisoMlkitVisto = false; // el aviso vuelve a aparecer en la sesión siguiente
     _avisar();
-    await _borrarTokens();
   }
 
   /// "Salir": cierra sin mensaje y avisa a la API (CONTRATO-HU-02 §3).
@@ -255,7 +288,7 @@ class ControladorSesion extends ChangeNotifier {
       final datos = respuesta.estado == 200 ? RespuestaSesion.desde(respuesta.cuerpo) : null;
       if (datos != null) {
         _abrir(datos);
-        await _guardarTokens(datos.tokenAcceso, datos.tokenRenovacion);
+        await _guardarTokens(actual, datos.tokenAcceso, datos.tokenRenovacion);
         if (actual != _generacion) return;
         final r = await _cargarPerfil(actual);
         if (actual != _generacion) return;
@@ -311,7 +344,7 @@ class ControladorSesion extends ChangeNotifier {
       final datos = respuesta.estado == 200 ? RespuestaSesion.desde(respuesta.cuerpo) : null;
       if (datos != null) {
         _abrir(datos);
-        await _guardarTokens(datos.tokenAcceso, datos.tokenRenovacion);
+        await _guardarTokens(actual, datos.tokenAcceso, datos.tokenRenovacion);
         if (actual != _generacion) return;
         final r = await _cargarPerfil(actual);
         if (actual != _generacion) return;
@@ -351,7 +384,7 @@ class ControladorSesion extends ChangeNotifier {
           ..venceAcceso = ahora + datos.expiraEn * 1000
           ..inactividadMs = datos.inactividadS * 1000
           ..ultimoContacto = ahora;
-        await _guardarTokens(datos.tokenAcceso, datos.tokenRenovacion);
+        await _guardarTokens(actual, datos.tokenAcceso, datos.tokenRenovacion);
         if (actual == _generacion) _programarInactividad();
       } else if (respuesta.estado == 401) {
         final vencida = respuesta.codigo == 'SESION_VENCIDA';
@@ -395,13 +428,33 @@ class ControladorSesion extends ChangeNotifier {
   /// Llamada autenticada para las pantallas. Maneja 401 (sesión vencida o no autenticada) y
   /// 403 SIN_PERMISO (ERR-01): en esos casos devuelve null. El resto lo decide quien llama.
   /// Un error de red lanza: nunca se convierte en un resultado (regla 7).
-  Future<RespuestaApi?> llamarAutenticado(String ruta, {String metodo = 'GET', Object? cuerpo}) async {
+  Future<RespuestaApi?> llamarAutenticado(String ruta, {String metodo = 'GET', Object? cuerpo}) =>
+      _autenticado((token) => _api.llamar(ruta, metodo: metodo, cuerpo: cuerpo, token: token));
+
+  /// Igual que [llamarAutenticado], con un formulario multipart y un JPEG (consulta de rostro).
+  Future<RespuestaApi?> enviarFormularioAutenticado(
+    String ruta, {
+    required Map<String, String> campos,
+    required String campoArchivo,
+    required Uint8List archivo,
+    required Duration limite,
+  }) =>
+      _autenticado((token) => _api.enviarFormulario(
+            ruta,
+            campos: campos,
+            campoArchivo: campoArchivo,
+            archivo: archivo,
+            token: token,
+            limite: limite,
+          ));
+
+  Future<RespuestaApi?> _autenticado(Future<RespuestaApi> Function(String token) llamada) async {
     if (_sesion == null) return null;
     final actual = _generacion;
     if (_sesion!.venceAcceso - _ahora < 30000) await _renovar();
     final sesion = _sesion;
     if (sesion == null || actual != _generacion) return null;
-    final respuesta = await _api.llamar(ruta, metodo: metodo, cuerpo: cuerpo, token: sesion.tokenAcceso);
+    final respuesta = await llamada(sesion.tokenAcceso);
     if (actual != _generacion) return null;
     _sesion?.ultimoContacto = _ahora;
     if (respuesta.estado == 401) {

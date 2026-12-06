@@ -1,5 +1,5 @@
-// CONTRATO-HU-04 v6 §2 a §6 (parte de flutter_test), con el aviso de telemetría de OCR-01 (§3,
-// v5), de caja negra contra CONTRATO-MIGRACION-FLUTTER v1.1 §2: la cámara y el OCR son un doble
+// CONTRATO-HU-04 v6 §2 a §6 (parte de flutter_test), con la explicación de ML Kit a pedido en
+// OCR-01 (§3, v9: botón ⓘ, sin aviso automático ni marca de "visto"), de caja negra contra CONTRATO-MIGRACION-FLUTTER v1.1 §2: la cámara y el OCR son un doble
 // de `LectorPlaca` en `Dependencias.lectorPlaca`. Porta `__tests__/HU04_ocr.test.tsx` de la
 // referencia `hu-04-expo-referencia`. La parte de §1 que en Jest leía archivos (el módulo de
 // borde) está en repositorio_test.dart.
@@ -51,20 +51,11 @@ void main() {
     await asentar(t, pasos: 10);
   }
 
-  /// Abre OCR-01 sin tocar el aviso.
-  Future<void> abrirOcr01ConAviso(WidgetTester t) async {
+  /// Abre OCR-01 (v9: sin aviso automático; no se toca nada).
+  Future<void> abrirOcr01(WidgetTester t) async {
     e.lector.permisos.add(PermisoCamara.concedido);
     await tocarCamara(t);
     await esperarTexto(t, T.encuadre);
-  }
-
-  /// Abre OCR-01 y, si aparece el aviso de telemetría (v5), lo cierra.
-  Future<void> abrirOcr01(WidgetTester t) async {
-    await abrirOcr01ConAviso(t);
-    if (find.text(T.entendido).evaluate().isNotEmpty) {
-      await tocar(t, T.entendido);
-      await esperarQue(t, () => find.text(T.avisoTitulo).evaluate().isEmpty);
-    }
   }
 
   Future<void> capturar(WidgetTester t) async {
@@ -421,134 +412,208 @@ void main() {
   });
 
   // ===========================================================================================
-  // §3 Aviso de telemetría de ML Kit (v5)
+  // §3 Explicación de ML Kit a pedido (v9; reemplaza el aviso automático de la v5)
   // ===========================================================================================
 
-  group('HU-04 §3 (v5) — aviso de telemetría en OCR-01', () {
-    testWidgets('la primera vez por sesión aparece la tarjeta con sus textos; "Capturar" desactivado; "Ingresar manualmente" activo',
-        (t) async {
+  Finder boton() => find.bySemanticsLabel(T.botonMlKit);
+
+  /// La tarjeta está a la vista con sus tres textos (los de la v8, sin cambios).
+  void tarjetaVisible() {
+    expect(find.text(T.avisoTitulo), findsOneWidget);
+    expect(find.text(T.avisoTexto), findsOneWidget);
+    expect(find.text(T.entendido), findsOneWidget);
+  }
+
+  void sinTarjeta(String cuando) {
+    expect(find.text(T.avisoTitulo), findsNothing, reason: 'tarjeta $cuando');
+    expect(find.text(T.avisoTexto), findsNothing, reason: 'texto de ML Kit $cuando');
+    expect(find.text(T.entendido), findsNothing, reason: '"Entendido" $cuando');
+  }
+
+  Future<void> abrirTarjeta(WidgetTester t) async {
+    await tocarEtiqueta(t, T.botonMlKit);
+    await esperarTexto(t, T.avisoTitulo);
+    await asentar(t);
+  }
+
+  Future<void> salirDeOcr01(WidgetTester t) async {
+    await tocarEtiqueta(t, T.cerrar);
+    await volverAPla01(t);
+    await asentar(t);
+  }
+
+  Future<void> cerrarSesion(WidgetTester t) async {
+    for (var i = 0; i < 5 && find.text(T.salir).evaluate().isEmpty; i++) {
+      await atras(t);
+    }
+    await tocar(t, T.salir);
+    await esperarTexto(t, T.ingresar);
+    await asentar(t);
+  }
+
+  group('HU-04 §3 (v9) — explicación de ML Kit a pedido en OCR-01', () {
+    testWidgets('al abrir OCR-01 no hay tarjeta ni texto de ML Kit, y "Capturar" funciona sin abrirla', (t) async {
       e.lector.leeraSiempre('ZZA-101');
       await abrirPla01(t);
-      await abrirOcr01ConAviso(t);
-      await esperarTexto(t, T.avisoTitulo);
-      expect(find.text(T.avisoTexto), findsOneWidget);
-      expect(find.text(T.entendido), findsOneWidget);
-      deshabilitado(t, T.capturar);
-      await t.tap(find.text(T.capturar), warnIfMissed: false);
+      await abrirOcr01(t);
       await asentar(t);
-      expect(e.lector.llamadasCaptura, 0);
-      habilitado(t, T.manual);
-    });
-
-    testWidgets('tocar fuera de la tarjeta (el visor) no hace nada', (t) async {
-      await abrirPla01(t);
-      await abrirOcr01ConAviso(t);
-      await esperarTexto(t, T.avisoTitulo);
-      await t.tapAt(t.getTopLeft(find.byKey(llaveVisor)) + const Offset(4, 4));
-      await asentar(t);
-      expect(find.text(T.avisoTitulo), findsOneWidget);
-      deshabilitado(t, T.capturar);
-      expect(e.lector.llamadasCaptura, 0);
-    });
-
-    testWidgets('"Entendido": la tarjeta desaparece, "Capturar" se activa y en esa sesión no vuelve a aparecer', (t) async {
-      e.lector.leeraSiempre('ZZA-101');
-      await abrirPla01(t);
-      await abrirOcr01ConAviso(t);
-      await esperarTexto(t, T.avisoTitulo);
-      await tocar(t, T.entendido);
-      await esperarQue(t, () => find.text(T.avisoTitulo).evaluate().isEmpty);
+      sinTarjeta('al abrir OCR-01');
+      expect(find.textContaining('ML Kit'), findsNothing, reason: 'sin texto fijo sobre ML Kit');
       habilitado(t, T.capturar);
       await capturar(t);
       await esperarTexto(t, T.placaLeida);
       expect(e.lector.llamadasCaptura, 1);
-      // Salir y volver a OCR-01 en la misma sesión: no aparece.
-      await tocar(t, T.recapturar);
-      await esperarTexto(t, T.encuadre);
-      expect(find.text(T.avisoTitulo), findsNothing);
-      await tocarEtiqueta(t, T.cerrar);
-      await volverAPla01(t);
-      await asentar(t);
-      await abrirOcr01ConAviso(t);
-      await asentar(t);
-      expect(find.text(T.avisoTitulo), findsNothing);
+    });
+
+    testWidgets('botón ⓘ con la etiqueta "Datos que usa ML Kit", a la izquierda de "Capturar" y en la misma fila', (t) async {
+      await abrirPla01(t);
+      await abrirOcr01(t);
+      expect(boton(), findsOneWidget);
+      final b = t.getRect(boton());
+      final c = t.getRect(find.text(T.capturar).first);
+      expect(b.right, lessThanOrEqualTo(c.left + 1), reason: 'el botón está a la izquierda de "Capturar"');
+      expect(b.top < c.bottom && c.top < b.bottom, isTrue, reason: 'en la misma fila que "Capturar"');
       habilitado(t, T.capturar);
     });
 
-    for (final como in ['✕', 'atrás', 'Ingresar manualmente']) {
-      testWidgets('salir con "$como" con la tarjeta a la vista no la da por vista: al volver a OCR-01 aparece de nuevo', (t) async {
+    testWidgets('el botón abre la tarjeta; con ella a la vista "Capturar" no responde y "Ingresar manualmente" sigue activo',
+        (t) async {
+      e.lector.leeraSiempre('ZZA-101');
+      await abrirPla01(t);
+      await abrirOcr01(t);
+      await abrirTarjeta(t);
+      tarjetaVisible();
+      await t.tap(find.text(T.capturar).first, warnIfMissed: false);
+      await asentar(t);
+      expect(e.lector.llamadasCaptura, 0, reason: 'capturarYLeer no se llama con la tarjeta abierta');
+      expect(find.text(T.placaLeida), findsNothing);
+      habilitado(t, T.manual);
+    });
+
+    testWidgets('tocar fuera de la tarjeta (el visor) no la cierra', (t) async {
+      await abrirPla01(t);
+      await abrirOcr01(t);
+      await abrirTarjeta(t);
+      await t.tapAt(t.getTopLeft(find.byKey(llaveVisor)) + const Offset(4, 4));
+      await asentar(t);
+      tarjetaVisible();
+      expect(e.lector.llamadasCaptura, 0);
+    });
+
+    for (final como in ['Entendido', 'atrás']) {
+      testWidgets('"$como" cierra la tarjeta y la app sigue en OCR-01 con el visor y "Capturar" activos', (t) async {
+        e.lector.leeraSiempre('ZZA-101');
         await abrirPla01(t);
-        await abrirOcr01ConAviso(t);
-        await esperarTexto(t, T.avisoTitulo);
-        if (como == '✕') {
-          await tocarEtiqueta(t, T.cerrar);
-        } else if (como == 'atrás') {
-          await atras(t);
+        await abrirOcr01(t);
+        await abrirTarjeta(t);
+        if (como == 'Entendido') {
+          await tocar(t, T.entendido);
         } else {
-          await tocar(t, T.manual);
+          await atras(t);
         }
-        await volverAPla01(t);
-        await asentar(t);
-        expect(find.text(T.avisoTitulo), findsNothing);
-        await abrirOcr01ConAviso(t);
-        await esperarTexto(t, T.avisoTitulo);
-        expect(e.lector.llamadasCaptura, 0);
+        await esperarQue(t, () => find.text(T.avisoTitulo).evaluate().isEmpty);
+        sinTarjeta('después de "$como"');
+        expect(find.text(T.encuadre), findsOneWidget, reason: 'sigue en OCR-01');
+        expect(find.byKey(llaveVisor), findsOneWidget);
+        expect(e.lector.visores.last, isTrue, reason: 'visor activo');
+        expect(find.text(T.motivo), findsNothing, reason: 'no volvió a PLA-01');
+        expect(salidasAlSistema, 0);
+        habilitado(t, T.capturar);
+        await capturar(t);
+        await esperarTexto(t, T.placaLeida);
+        expect(e.lector.llamadasCaptura, 1);
       });
     }
 
-    testWidgets('solo en memoria: tras "Salir" y volver a entrar, aparece otra vez; el AlmacenSeguro sin claves nuevas por el aviso',
-        (t) async {
+    testWidgets('se abre cada vez que se toca el botón y nunca sola: varias veces, al volver a OCR-01 y en otra sesión', (t) async {
       await abrirPla01(t);
-      final antes = (await e.almacen.leerTodo()).keys.toSet();
-      await abrirOcr01ConAviso(t);
-      await esperarTexto(t, T.avisoTitulo);
-      await tocar(t, T.entendido);
-      await esperarQue(t, () => find.text(T.avisoTitulo).evaluate().isEmpty);
-      final ahora = await e.almacen.leerTodo();
-      expect(ahora.keys.toSet(), antes);
-      expect(ahora.values.join('\n'),
-          isNot(matches(RegExp('entendido|aviso|telemetr|mlkit|ml kit', caseSensitive: false))));
-      // Volver al inicio y salir.
-      await tocarEtiqueta(t, T.cerrar);
-      await volverAPla01(t);
-      for (var i = 0; i < 5 && find.text(T.salir).evaluate().isEmpty; i++) {
-        await atras(t);
+      await abrirOcr01(t);
+      for (var i = 0; i < 3; i++) {
+        sinTarjeta('antes de tocar el botón (vez ${i + 1})');
+        await abrirTarjeta(t);
+        tarjetaVisible();
+        await tocar(t, T.entendido);
+        await esperarQue(t, () => find.text(T.avisoTitulo).evaluate().isEmpty);
       }
-      await tocar(t, T.salir);
-      await esperarTexto(t, T.ingresar);
+      // Salir y volver a OCR-01 en la misma sesión.
+      await salirDeOcr01(t);
+      await abrirOcr01(t);
       await asentar(t);
-      // Nueva sesión.
+      sinTarjeta('al volver a OCR-01');
+      await abrirTarjeta(t);
+      tarjetaVisible();
+      await atras(t);
+      sinTarjeta('después de "atrás"');
+      // Otra sesión.
+      await salirDeOcr01(t);
+      await cerrarSesion(t);
       await irAPla01(t);
-      await abrirOcr01ConAviso(t);
-      await esperarTexto(t, T.avisoTitulo);
+      await abrirOcr01(t);
+      await asentar(t);
+      sinTarjeta('en una sesión nueva');
+      await abrirTarjeta(t);
+      tarjetaVisible();
     });
 
-    testWidgets('solo en memoria: tras el cierre por inactividad, el aviso aparece otra vez y AUTH-03 sigue igual', (t) async {
+    testWidgets('sin marca ni registro: el AlmacenSeguro sin claves nuevas y ninguna solicitud a la API', (t) async {
+      await abrirPla01(t);
+      final antes = await e.almacen.leerTodo();
+      final desde = e.servidor.llamadas.length;
+      await abrirOcr01(t);
+      for (var i = 0; i < 2; i++) {
+        await abrirTarjeta(t);
+        if (i == 0) {
+          await tocar(t, T.entendido);
+        } else {
+          await atras(t);
+        }
+        await esperarQue(t, () => find.text(T.avisoTitulo).evaluate().isEmpty);
+      }
+      await salirDeOcr01(t);
+      final ahora = await e.almacen.leerTodo();
+      expect(ahora.keys.toSet(), antes.keys.toSet());
+      expect(ahora.values.join('\n'),
+          isNot(matches(RegExp('entendido|aviso|explicaci|telemetr|mlkit|ml kit|visto', caseSensitive: false))));
+      expect(e.servidor.llamadas.skip(desde), isEmpty, reason: 'ninguna solicitud a la API ni evento en la bitácora');
+    });
+
+    testWidgets('tras el cierre por inactividad no aparece sola y AUTH-03 sigue igual', (t) async {
       servidor(inactividadS: 2);
       await abrirPla01(t);
-      await abrirOcr01ConAviso(t);
-      await esperarTexto(t, T.avisoTitulo);
+      await abrirOcr01(t);
+      await abrirTarjeta(t);
       await tocar(t, T.entendido);
       await esperarQue(t, () => find.text(T.avisoTitulo).evaluate().isEmpty);
-      await tocarEtiqueta(t, T.cerrar);
-      await volverAPla01(t);
+      await salirDeOcr01(t);
       await dormir(t, const Duration(milliseconds: 3500));
       await esperarTexto(t, T.inactividad);
       await esperarQue(t, () => e.almacen.datos.isEmpty, razon: 'el almacenamiento debería quedar vacío');
       servidor(inactividadS: 600);
       await asentar(t);
       await irAPla01(t);
-      await abrirOcr01ConAviso(t);
-      await esperarTexto(t, T.avisoTitulo);
+      await abrirOcr01(t);
+      await asentar(t);
+      sinTarjeta('después del cierre por inactividad');
+      habilitado(t, T.capturar);
     });
 
-    testWidgets('sin permiso: OCR-04 no muestra el aviso', (t) async {
+    testWidgets('pista al dejar presionado el ⓘ: "Datos que usa ML Kit" (precisión 6 del UX, se queda por la M-6)', (t) async {
+      await abrirPla01(t);
+      await abrirOcr01(t);
+      await t.longPress(boton().first, warnIfMissed: false);
+      await asentar(t);
+      expect(find.text(T.botonMlKit), findsWidgets, reason: 'tooltip con la misma etiqueta');
+      sinTarjeta('al dejar presionado');
+    });
+
+    testWidgets('sin permiso: OCR-04 no tiene ni el botón ni la tarjeta', (t) async {
       e.lector.permisoPorDefecto = PermisoCamara.denegado;
       await abrirPla01(t);
       await tocarCamara(t);
       await esperarTexto(t, T.sinPermisoCamara);
-      expect(find.text(T.avisoTitulo), findsNothing);
-      expect(find.text(T.entendido), findsNothing);
+      await asentar(t);
+      expect(boton(), findsNothing);
+      sinTarjeta('en OCR-04');
     });
   });
 }

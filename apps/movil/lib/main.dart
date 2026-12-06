@@ -23,6 +23,7 @@ void main() {
         clienteHttp: OkHttpClient(),
         almacen: AlmacenSeguroDispositivo(),
         lectorPlaca: LectorPlacaDispositivo(),
+        camaraRostro: CamaraRostroDispositivo(),
       ),
     ),
   );

@@ -27,13 +27,13 @@ Prototipo móvil (MVP, 30 a 40 días) para que personal autorizado verifique si 
 
 | Rol | Rutas |
 |---|---|
-| TESTER | `services/api/tests/`, `services/simuladores/tests/`, `apps/movil/test/`, `apps/movil/integration_test/`, `apps/movil/.maestro/`, `pruebas/carga/`, `pruebas/datos/`, `informes/TESTER-*.md` |
-| DEV | `apps/movil/` (salvo `test/`, `integration_test/` y `.maestro/`), `services/api/` (salvo `tests/`), `services/simuladores/` (salvo `tests/`), `infra/`, `contratos/api/`, `contratos/fuentes/`, `scripts/`, `docs/despliegue/`, `informes/DEV-*.md`, `README.md` raíz, `.gitignore` (solo agregar; nunca quitar las entradas de secretos y fotos), `entregables/osigp/OSIGP-FR-05_*` |
+| TESTER | `services/api/tests/`, `services/simuladores/tests/`, `services/motor/tests/`, `apps/movil/test/`, `apps/movil/integration_test/`, `apps/movil/.maestro/`, `pruebas/carga/`, `pruebas/datos/`, `informes/TESTER-*.md` |
+| DEV | `apps/movil/` (salvo `test/`, `integration_test/` y `.maestro/`), `services/api/` (salvo `tests/`), `services/simuladores/` (salvo `tests/`), `services/motor/` (salvo `tests/`), `infra/`, `contratos/api/`, `contratos/fuentes/`, `contratos/motor/`, `scripts/`, `docs/despliegue/`, `informes/DEV-*.md`, `README.md` raíz, `.gitignore` (solo agregar; nunca quitar las entradas de secretos y fotos), `entregables/osigp/OSIGP-FR-05_*` |
 | ARCH | `docs/arch/`, `entregables/osigp/OSIGP-FR-03_*`, `entregables/osigp/OSIGP-FR-04_*` |
 | UX | `docs/ux/`, `entregables/osigp/OSIGP-FR-06_*` |
 | BA / PM | `docs/hus/`, `PRD.md` |
 | BA | `entregables/osigp/OSIGP-FR-02_*` |
-| PM | `entregables/osigp/OSIGP-FR-01_*`, `entregables/osigp/OSIGP-FR-07_*`, `entregables/osigp/OSIGP-FR-10_*`, `entregables/osigp/plantillas/` |
+| PM | `entregables/`, `entregables/osigp/OSIGP-FR-01_*`, `entregables/osigp/OSIGP-FR-07_*`, `entregables/osigp/OSIGP-FR-10_*`, `entregables/osigp/plantillas/` |
 | Solo LEAD / humano | `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.agents/`, `skills-lock.json`, `settings.json`, `SPRINT0.md`, `docs/contratos/`, `informes/VEREDICTO-*.md` |
 
 Los entregables OSIGP del MININTER se llenan a partir de `entregables/osigp/plantillas/` y se guardan en `entregables/osigp/` con el prefijo de su formato (`OSIGP-FR-0n_…`). Las plantillas no se editan: las cambia solo el PM.

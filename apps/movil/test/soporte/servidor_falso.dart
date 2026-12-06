@@ -54,11 +54,19 @@ class Llamada {
 
 /// Respuesta del servidor falso.
 class Resp {
-  const Resp(this.estado, [this.cuerpo]);
+  const Resp(this.estado, [this.cuerpo, this.tipo]);
 
   final int estado;
+
+  /// JSON, o los bytes de una imagen (`List<int>`) con su `tipo` (HU-06 §2).
   final Object? cuerpo;
+
+  /// `Content-Type` cuando el cuerpo son bytes (por defecto `image/jpeg`).
+  final String? tipo;
 }
+
+/// Una imagen de la API (HU-06 §2), con `Cache-Control: no-store`.
+Resp imagen(List<int> bytes, [String tipo = 'image/jpeg']) => Resp(200, bytes, tipo);
 
 /// Respuesta especial: la red falla (el cliente lanza una excepción).
 const Resp red = Resp(-1);
@@ -133,6 +141,14 @@ class ServidorFalso {
     final Resp r = m == null ? errorApi(404, 'NO_ENCONTRADO', 'x') : await m(ll);
     if (identical(r, red)) {
       throw http.ClientException('Network request failed', req.url);
+    }
+    final cuerpo = r.cuerpo;
+    if (cuerpo is List<int>) {
+      return http.Response.bytes(cuerpo, r.estado, headers: {
+        'content-type': r.tipo ?? 'image/jpeg',
+        'cache-control': 'no-store',
+        'x-id-traza': 'traza-prueba',
+      });
     }
     final texto = (r.cuerpo == null || r.estado == 204) ? '' : jsonEncode(r.cuerpo);
     return http.Response.bytes(utf8.encode(texto), r.estado, headers: const {

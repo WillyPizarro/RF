@@ -268,7 +268,7 @@ void main() {
 
   group('HU-02 — inicio por rol', () {
     testWidgets(
-        'agente (HOME-01): saludo, rol, Salir; "Consultar placa" habilitada, las otras dos deshabilitadas; nada de otros roles',
+        'agente (HOME-01): saludo, rol, Salir; "Consultar placa", "Verificar rostro" (HU-05) y "Mis verificaciones" (HU-06) habilitadas; nada de otros roles',
         (t) async {
       e.servidor.sesionValida('agente');
       await abrir(t);
@@ -277,20 +277,20 @@ void main() {
       expect(find.textContaining('Hola, ${personas['agente']!.nombre}'), findsWidgets);
       expect(find.text(T.salir), findsOneWidget);
       habilitado(t, T.consultarPlaca);
-      deshabilitado(t, T.rostro);
-      deshabilitado(t, T.misVerif);
+      habilitado(t, T.rostro); // CONTRATO-HU-05 §6 (M-2 del encargo)
+      habilitado(t, T.misVerif); // CONTRATO-HU-06 §6
       expect(find.text(T.pendientes), findsNothing);
       expect(find.text(T.bitacora), findsNothing);
     });
 
-    testWidgets('revisor: "Pendientes de revisión" (deshabilitada), nada de consulta ni bitácora', (t) async {
+    testWidgets('revisor: "Pendientes de revisión" habilitada (HU-06, REV-01), nada de consulta ni bitácora', (t) async {
       e.servidor.sesionValida('revisor');
       await abrir(t);
       await ingresar(t, 'revisor1', 'clave');
       await esperarTexto(t, T.rolRevisor);
       expect(find.textContaining('Hola, ${personas['revisor']!.nombre}'), findsWidgets);
       expect(find.text(T.salir), findsOneWidget);
-      deshabilitado(t, T.pendientes);
+      habilitado(t, T.pendientes); // CONTRATO-HU-06 §6 (REV-01)
       for (final x in [T.consultarPlaca, T.rostro, T.misVerif, T.bitacora]) {
         expect(find.text(x), findsNothing, reason: x);
       }

@@ -40,12 +40,12 @@ void main() {
   // ===========================================================================================
 
   group('HU-03 — acceso y PLA-01', () {
-    testWidgets('HOME-01: "Consultar placa" habilitada; "Verificar rostro" sigue deshabilitada', (t) async {
+    testWidgets('HOME-01: "Consultar placa" habilitada; "Verificar rostro" habilitada (HU-05)', (t) async {
       e.servidor.sesionValida('agente');
       await entrar(t, 'agente');
       await esperarTexto(t, T.rolAgente);
       habilitado(t, T.consultarPlaca);
-      deshabilitado(t, T.rostro);
+      habilitado(t, T.rostro); // CONTRATO-HU-05 §6 (M-2 del encargo)
     });
 
     testWidgets('PLA-01: campo Placa, selector con el catálogo de /v1/motivos, Consultar; "Describa el motivo *" solo con Otro',
@@ -378,7 +378,16 @@ void main() {
     'CONSULTA_PLACA': 'Consulta de placa',
     'ERROR_FUENTE': 'Error de fuente',
     'CONSULTA_BITACORA': 'Consulta de bitácora',
+    // CONTRATO-HU-07 v7 (CONTRATO-HU-06 v1.1 §6): etiquetas provisionales de los eventos del bloque.
+    'CONSULTA_ROSTRO': 'Verificación de rostro',
+    'CAPTURA_RECHAZADA': 'Captura rechazada',
+    'DECISION_REVISION': 'Decisión de revisión',
+    'CAPTURA_VISTA': 'Captura vista por el revisor',
+    'CAPTURA_ELIMINADA': 'Captura eliminada',
+    'REVISION_VENCIDA': 'Revisión vencida',
   };
+  const etiquetasBloque = ['CONSULTA_ROSTRO', 'CAPTURA_RECHAZADA', 'DECISION_REVISION', 'CAPTURA_VISTA',
+      'CAPTURA_ELIMINADA', 'REVISION_VENCIDA'];
   const etiquetasResultado = {
     'con_requisitoria': 'Tiene requisitoria',
     'sin_requisitoria': 'Sin requisitoria registrada',
@@ -512,6 +521,49 @@ void main() {
       expect(todo, contains('FUENTE_NO_DISPONIBLE'));
       expect(todo, contains('agente1'));
       expect(todo, isNot(matches(RegExp('ID de captura|Score'))));
+    });
+
+    for (final tipo in etiquetasBloque) {
+      testWidgets('BIT-02 (HU-07 v7): $tipo se muestra como "${etiquetasTipo[tipo]}" y sin Score', (t) async {
+        final r = registro(0x55000000 + etiquetasBloque.indexOf(tipo), tipo, {
+          'usuario': tipo == 'CAPTURA_VISTA' || tipo == 'DECISION_REVISION' ? 'revisor1' : 'agente1',
+          'rol': tipo == 'CAPTURA_VISTA' || tipo == 'DECISION_REVISION' ? 'revisor' : 'agente',
+          'consulta_id': 'c-55',
+          'captura_id': tipo == 'CAPTURA_VISTA' || tipo == 'CAPTURA_ELIMINADA' ? 'cap-55' : null,
+        });
+        await abrirBitacora(t, (_) => pagina([r]));
+        await esperarTexto(t, etiquetasTipo[tipo]!);
+        await tocar(t, etiquetasTipo[tipo]!);
+        await esperar(t, find.textContaining('Registro #'));
+        expect(arbol(t), contains(etiquetasTipo[tipo]!), reason: 'BIT-02 sin la etiqueta de $tipo');
+        expect(arbol(t), isNot(contains(tipo)), reason: 'BIT-02 muestra el código $tipo en vez de la etiqueta');
+        expect(arbol(t), isNot(matches(RegExp('Score'))));
+        expect(arbol(t).toLowerCase().contains(raizProhibida), isFalse);
+      });
+    }
+
+    testWidgets('BIT-01 (HU-07 v7): el filtro "Tipo" ofrece las 6 etiquetas del bloque y pide tipo=CAPTURA_VISTA', (t) async {
+      await abrirBitacora(t, (_) => pagina([registro(1, 'LOGIN_OK')]));
+      await desplegarFiltros(t);
+      await t.tap(find.text('Tipo').hitTestable().first, warnIfMissed: false);
+      await asentar(t, pasos: 10);
+      for (final tipo in etiquetasBloque) {
+        final f = find.text(etiquetasTipo[tipo]!);
+        if (f.hitTestable().evaluate().isEmpty && f.evaluate().isNotEmpty) {
+          await t.ensureVisible(f.last);
+          await asentar(t, pasos: 4);
+        }
+        expect(f, findsWidgets, reason: 'el filtro no ofrece "${etiquetasTipo[tipo]}"');
+      }
+      final vista = find.text(etiquetasTipo['CAPTURA_VISTA']!);
+      await t.ensureVisible(vista.last);
+      await asentar(t, pasos: 4);
+      await t.tap(vista.hitTestable().last, warnIfMissed: false);
+      await asentar(t, pasos: 10);
+      final antes = pedidosBitacora().length;
+      await tocar(t, T.aplicar);
+      await esperarQue(t, () => pedidosBitacora().length > antes, razon: 'no pidió la bitácora');
+      expect(pedidosBitacora().last.consulta['tipo'], 'CAPTURA_VISTA');
     });
 
     testWidgets('BIT-01 (v3): filtros con "Filtros", "Usuario", "Desde", "Hasta", "Tipo", "Resultado", ayuda dd/mm/aaaa y "Aplicar filtros"',

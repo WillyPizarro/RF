@@ -10,6 +10,7 @@
 |---|---|---|---|
 | 1 | Motivo de la verificación | E1 (Dado: indicó el motivo) | ROS-01 |
 | 2 | Captura de rostro | E1 (When) | ROS-02 |
+| 2b | Explicación de ML Kit a pedido (botón ⓘ) | CONTRATO-HU-05 v1.7 §6 (PA #31) | ROS-02 · explicación |
 | 3 | Captura rechazada con motivo | E2 No pasa el control de calidad | ROS-03 |
 | 4 | Comparando | Transición | ROS-04 |
 | 5 | Posible coincidencia — requiere revisión | E1 (Then) | ROS-05 |
@@ -39,24 +40,57 @@
 ```
 - Sin motivo: mismo error que PLA-02 y la cámara no se abre.
 
-### ROS-02 — Captura (paso 2 de 2)
+### ROS-02 — Captura (paso 2 de 2; CONTRATO-HU-05 v1.7)
 ```
+┌──────────────────────────────┐
+│ ←  Verificar rostro   2 de 2 │
+├──────────────────────────────┤
 │░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░│
 │░░░░░░░░╭──────────╮░░░░░░░░░░│
 │░░░░░░░░│  óvalo   │░░░░░░░░░░│
 │░░░░░░░░│  guía    │░░░░░░░░░░│
 │░░░░░░░░╰──────────╯░░░░░░░░░░│
 │ Rostro de frente, buena luz. │
-│ Si hay varias personas,      │
-│ después elegirá una.         │
-│ ┌ - - - - - - - - - - - - -┐ │
-│ │ Aviso a la persona —     │ │
-│ │ por definir      [PA 25] │ │
-│ └ - - - - - - - - - - - - -┘ │
-│          ( ◉ CAPTURAR )      │
+│ ┌────┐ ┌───────────────────┐ │
+│ │ ⓘ  │ │    ◉ CAPTURAR     │ │  ← ⓘ 56 × 56, mismo alto que Capturar
+│ └────┘ └───────────────────┘ │
+└──────────────────────────────┘
 ```
 - Cámara trasera. Una captura por toque. Sin video ni galería.
-- PA 25: zona reservada para un posible aviso a la persona fotografiada. No se diseñó su contenido ni un paso de consentimiento. Si se decide que el aviso es un paso previo, iría entre ROS-01 y ROS-02.
+- El texto "Si hay varias personas, después elegirá una." **no** aparece en el MVP: E8 no se construye (CONTRATO-HU-05, decisión 10). Vuelve con la variante ([HU-05-variante-varias-personas.md](HU-05-variante-varias-personas.md)).
+- **Sin aviso automático (v1.7, PA #31):** al abrir ROS-02 no aparece ninguna tarjeta ni texto fijo sobre ML Kit, y "Capturar" está activo desde el principio.
+- **Botón ⓘ:** igual que en OCR-01 ([HU-04](HU-04-capturar-placa-ocr.md)): a la izquierda de "Capturar", en la misma fila, etiqueta de accesibilidad `Datos que usa ML Kit` (también al dejarlo presionado), 56 × 56, estilo secundario e ícono de tamaño fijo. No está en ROS-09.
+- PA 25 (aviso a la persona fotografiada) sigue abierto. La zona reservada no se construye en el MVP, porque CONTRATO-HU-05 §6 no la incluye. Si se decide que el aviso es un paso previo, iría entre ROS-01 y ROS-02.
+
+### ROS-02 · explicación — Datos que usa ML Kit, a pedido (CONTRATO-HU-05 v1.7)
+```
+┌──────────────────────────────┐
+│ ←  Verificar rostro   2 de 2 │
+├──────────────────────────────┤
+│ ░░░░░ visor (atenuado) ░░░░░ │
+│ ┌──────────────────────────┐ │
+│ │ Antes de capturar el     │▐│  ← barra de desplazamiento visible
+│ │ rostro                   │ │
+│ │                          │ │
+│ │ Para revisar la calidad  │ │
+│ │ de la foto, la app usa   │ │
+│ │ ML Kit, una herramienta… │ │
+│ │                          │ │
+│ │ [      ENTENDIDO       ] │ │
+│ └──────────────────────────┘ │
+│ ┌────┐ ┌───────────────────┐ │
+│ │ ⓘ  │ │ ◉ Capturar (gris) │ │  ← los dos sin responder mientras se ve
+│ └────┘ └───────────────────┘ │
+└──────────────────────────────┘
+```
+- **Textos exactos** (CONTRATO-HU-05, decisión 12, sin cambios en la v1.7):
+  - Título: `Antes de capturar el rostro`
+  - Cuerpo: `Para revisar la calidad de la foto, la app usa ML Kit, una herramienta de Google que funciona en este teléfono. Según Google, ML Kit no le envía la foto del rostro ni los datos de la detección, pero sí le envía datos técnicos del teléfono y de uso, y un código de esta instalación.`
+  - Botón: `Entendido`
+- **Cuándo aparece:** solo al tocar ⓘ, cada vez que se toca, y nunca sola. Sin marca de "visto" en memoria ni en el teléfono, sin solicitud a la API y sin evento en la bitácora.
+- **Cómo se cierra:** "Entendido" o "atrás" del sistema; la app sigue en ROS-02 con el mismo motivo. Tocar fuera no hace nada.
+- **Presentación:** la misma tarjeta de información que OCR-01. Foco al título al abrir y de vuelta al ⓘ al cerrar. Con la letra al máximo, desplazamiento con la barra siempre visible, como OCR-01 (obs. 5 de la M-15; hoy ROS-02 no la tiene).
+- Revisión del botón: `../revisiones/PA-31-boton-ml-kit.md`.
 
 ### ROS-03 — Captura rechazada
 ```
@@ -177,7 +211,7 @@
 - PA 2: botón posterior en ROS-05. La variante A (revisor separado) es la de ADR-0003; la variante B requiere reabrir ADR-0003.
 - PA 15 / PA 22: datos y número de candidatos visibles para el agente. Por defecto no se ven.
 - PA 21: motivo (provisional, ADR-0011: catálogo + "Otro").
-- PA 25: aviso a la persona fotografiada (zona reservada en ROS-02).
+- PA 25: aviso a la persona fotografiada. Sigue abierto; no va en el MVP: ni la app ni el prototipo tienen una zona reservada en ROS-02 (CONTRATO-HU-05 §6). Si se decide que el aviso es un paso previo, iría entre ROS-01 y ROS-02.
 - PA 4 y PA 16: umbrales y conservación de imágenes. Sin impacto visual hoy.
 
 ## Fuera de alcance respetado

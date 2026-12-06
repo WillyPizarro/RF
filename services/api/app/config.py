@@ -46,6 +46,13 @@ class Config:
     # Consulta de placa (HU-03, ADR-0011). Valores provisionales (PA #20).
     placa_formato_regex: str
     placa_formato_descripcion: str
+    # Consulta de rostro (HU-05, ADR-0019, ADR-0008). Decision 5: 8 s hacia el motor, sin reintento.
+    motor_url: str
+    motor_timeout_s: float
+    captura_max_bytes: int
+    captura_llave: str
+    captura_retencion_s: int
+    captura_purga_cada_s: int
     version: str
 
 
@@ -81,5 +88,11 @@ def obtener_config() -> Config:
         placa_formato_regex=os.environ.get("PLACA_FORMATO_REGEX", "").strip() or PLACA_REGEX_POR_DEFECTO,
         placa_formato_descripcion=os.environ.get("PLACA_FORMATO_DESCRIPCION", "").strip()
         or PLACA_DESCRIPCION_POR_DEFECTO,
+        motor_url=_url("MOTOR_URL", "http://motor:8002"),
+        motor_timeout_s=float(os.environ.get("MOTOR_TIMEOUT_S", "").strip() or "8"),
+        captura_max_bytes=_entero("CAPTURA_MAX_BYTES", 1_048_576),
+        captura_llave=os.environ.get("CAPTURA_LLAVE", "").strip(),
+        captura_retencion_s=_entero("CAPTURA_RETENCION_S", 86_400),
+        captura_purga_cada_s=_entero("CAPTURA_PURGA_CADA_S", 300),
         version=_version(),
     )

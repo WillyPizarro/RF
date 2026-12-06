@@ -1,0 +1,195 @@
+# CONTRATO — HU-09 Aviso simulado al 105
+
+**Tipo:** Feature
+**Versión:** v1
+**Estado:** **Aprobado** (humano vía PM, 2026-12-02): P1 = no (solo la placa), P2 = A (todos los candidatos) y las decisiones 1 a 6
+**Origen:** encargo PM → LEAD (2026-12-02, aprobado por el humano): "el CONTRATO de HU-09, con el endpoint en Java según el ADR-0021 y la app a cargo del DEV-A". HU-09 aprobada el 2026-11-20 y dentro del MVP (PRD, decisión del humano del 2026-11-24). ADR-0016 (supuestos de trabajo del PA #32 y del PA #34). Wireframes aprobados (`docs/ux/wireframes/HU-09-aviso-simulado-105.md`)
+**Quién:** **DEV-A**, la app (Flutter) y `contratos/api/openapi.json` · **DEV-B**, el *endpoint* en Java · **TESTER**, las pruebas de la API y de la app y la sesión en el S23 · **UX**, la revisión de AVI-00 a AVI-03, PLA-05 y VER-02
+**Rama:** `hu-09`, que sale de `main` cuando se mergee `hu-05`. Ver §8 para el orden con la API en Java
+**Pasa por UX:** sí (§7)
+
+---
+
+## Paquete de contexto
+
+| Fuente | Por qué entra |
+|---|---|
+| `docs/hus/HU-09-aviso-simulado-105.md` | Escenarios E1 a E8, supuestos y fuera de alcance |
+| ADR-0016 | Permiso en primer plano al pulsar; una sola lectura con tiempo máximo; coordenadas sin dirección; ubicación solo en la memoria de la app; la bitácora solo registra `AVISO_105_SIMULADO` con `ubicacion_disponible`; solo el agente que consultó y un solo aviso por consulta |
+| ADR-0017 | Flutter; `geolocator` con `forceLocationManager: true` (en lugar de `expo-location`) |
+| ADR-0021 y `CONTRATO-API-JAVA.md` v1.1 | El *endpoint* se construye directamente en Java (evaluación PA #37, §1.3); `openapi.json` es *contract-first* y la API lo sirve tal cual |
+| ADR-0007, ADR-0014 | Formato de error único; ningún error se convierte en un resultado (regla 7) |
+| Wireframes HU-09 (aprobados el 2026-11-20) | PLA-05 y VER-02 con el botón, AVI-00 a AVI-03, textos y reglas de pantalla |
+| CONTRATO-HU-03, HU-06 v1.2 y HU-07 | PLA-05 (placa con requisitoria), VER-02 (decisión del revisor que ve el agente), la bitácora y sus etiquetas |
+| `services/api/app/consultas.py` (`e0cc4f3`) | Una consulta ajena da 404 `CONSULTA_NO_ENCONTRADA` (se copia) |
+| `contratos/fuentes/placas.yaml` y `requisitorias-personas.yaml` | De dónde salen el código de requisitoria y el nombre sintético |
+
+**Puntos abiertos de la HU:** PA #32 y PA #34 a–e tienen **supuestos de trabajo vigentes del humano** (2026-11-20, ADR-0016), que este contrato aplica tal cual. PA #15 y PA #28 siguen abiertos ante el MININTER. Sin datos reales no bloquean el MVP (lo dice la HU), y las dos preguntas que sí tocan el contrato van abajo (P1 y P2).
+
+## Interfaz observable
+
+1. **API:** dos operaciones nuevas, `GET` y `POST /v1/consultas/{id}/aviso-105` (§1), y el evento nuevo `AVISO_105_SIMULADO` en la bitácora (§2).
+2. **App:** el botón en PLA-05 y VER-02 y las pantallas AVI-00 a AVI-03 (§3), en `flutter_test` con dobles y en el S23 Ultra (`integration_test` y la sesión).
+3. **Teléfono y red:** qué permisos pide la app y qué sale por la red (§4).
+
+## Comportamiento
+
+### 1. API: `/v1/consultas/{id}/aviso-105` (DEV-B, en Java)
+
+**Quién:** solo el rol `agente` y solo sobre **sus** consultas. Otro rol: 403 `SIN_PERMISO`, con `ACCESO_DENEGADO` en la bitácora, igual que las demás rutas del agente. Una consulta ajena, inexistente o con un `{id}` que no es UUID (en las formas que acepta la API, V15 de CONTRATO-API-JAVA): 404 `CONSULTA_NO_ENCONTRADA` "La consulta no existe". Origen: HU E7; ADR-0016 punto 6; `consultas.py` (`_UNA`, 404 de una ajena).
+
+**Consulta habilitada** (HU E1, E2 y E4; regla 4):
+- placa: `tipo = 'placa'`, `resultado = 'con_requisitoria'` y `estado = 'completada'`;
+- rostro: la revisión está `decidida` con `decision = 'confirmar'`.
+
+Cualquier otra (sin requisitoria, placa no registrada, error, pendiente de revisión, revisión vencida, descartada, no concluyente, sin coincidencia, rechazada) **no** está habilitada.
+
+#### 1.1 `GET /v1/consultas/{id}/aviso-105`: la vista previa (no registra nada)
+
+**200**:
+
+```json
+{
+  "consulta_id": "…",
+  "tipo": "placa | rostro",
+  "habilitado": true,
+  "registrado_en": null,
+  "mensaje": {
+    "placa": "ABC-123",
+    "candidatos": null
+  }
+}
+```
+
+| Campo | Regla | Origen |
+|---|---|---|
+| `habilitado` | `true` solo si la consulta está habilitada **y** todavía no tiene aviso | HU E4, E6 |
+| `registrado_en` | Fecha y hora del servidor del aviso ya registrado (ISO 8601 UTC con `Z`, como `consultado_en`), o `null` | HU E6 ("Aviso simulado registrado · hh:mm") |
+| `mensaje` | `null` si la consulta no está habilitada. Si está habilitada, tenga o no aviso: placa → `{"placa": "<placa>", "candidatos": null}`; rostro → `{"placa": null, "candidatos": [ … ]}` | HU E1, E2 |
+| `candidatos[]` | Rostro: **los candidatos de la consulta**, en su `orden` (1 a 3), cada uno con `orden`, `codigo_requisitoria` y `nombre` (nombres y apellidos sintéticos de la fuente `requisitorias-personas`). **Sin** `score`, sin `persona_ref_id`, sin foto | HU E2; P2 |
+
+- **Placa:** **sin** código de requisitoria (P1).
+- **Errores:** 401, 403, 404 como arriba. Si la fuente de personas falla o responde fuera de su contrato: 503 `FUENTE_NO_DISPONIBLE` o 502 `FUENTE_RESPUESTA_INVALIDA`, **nunca** un mensaje con datos faltantes ni inventados (regla 7). Base caída: 503 `SERVICIO_NO_DISPONIBLE`.
+- **Bitácora:** la vista previa **no** registra nada (HU E5) (DECISIÓN PROPUESTA 4).
+
+#### 1.2 `POST /v1/consultas/{id}/aviso-105`: registrar el aviso simulado
+
+**Cuerpo:** `{"ubicacion_disponible": true | false}`. Booleano estricto: un texto o un número no se convierten. **Cualquier otro campo se rechaza**: 422 `SOLICITUD_INVALIDA`, para que unas coordenadas nunca puedan llegar a la API (ADR-0016 punto 4) (DECISIÓN PROPUESTA 3).
+
+| Caso | Respuesta | Bitácora | Origen |
+|---|---|---|---|
+| Habilitada y sin aviso | **201** `{"consulta_id": "…", "registrado_en": "…Z"}` | **Un** `AVISO_105_SIMULADO` (§2) | HU E1–E3 |
+| Ya tiene aviso | **409** `AVISO_YA_REGISTRADO` "Esta consulta ya tiene un aviso simulado registrado" | Nada nuevo | HU E6; ADR-0016 punto 6 |
+| No habilitada | **409** `AVISO_NO_HABILITADO` "Esta consulta no permite el aviso simulado" | Nada | HU E4 |
+| Dos `POST` a la vez para la misma consulta | Exactamente **un** 201 y el otro 409 `AVISO_YA_REGISTRADO` | Exactamente un evento | ADR-0016 punto 6 |
+| Cuerpo inválido | 422 `SOLICITUD_INVALIDA` | Nada | ADR-0007 |
+| Rol que no es `agente` / consulta ajena | 403 `SIN_PERMISO` / 404 `CONSULTA_NO_ENCONTRADA` | `ACCESO_DENEGADO` solo en el 403 | HU E7 |
+| No se puede escribir la bitácora | 503 `SERVICIO_NO_DISPONIBLE`, y **no** queda aviso | Nada | HU E8; ADR-0005 §2 |
+
+- El aviso **no cambia** el estado de la consulta ni de la revisión (supuesto de la HU).
+- La API **no** llama, envía ni contacta nada fuera del sistema: ni el 105, ni un servicio de mensajes, ni un servicio de mapas.
+- Todas las respuestas llevan `X-Id-Traza` y `Cache-Control: no-store` (CONTRATO-API-JAVA §1.7).
+
+### 2. Bitácora
+
+- **Evento:** `AVISO_105_SIMULADO`, con `usuario`, `rol`, `ocurrido_en` (hora del servidor), `consulta_id` y `parametros = {"ubicacion_disponible": true|false}`. `motivo`, `resultado`, `score` y `captura_id` van en `null`. **Nunca coordenadas** (ADR-0016 punto 5).
+- **`GET /v1/bitacora`:** el filtro `tipo` acepta `AVISO_105_SIMULADO`.
+- **App, BIT-01 y BIT-02** (supervisor): etiqueta "Aviso simulado al 105" (también en el filtro por tipo). En el detalle, "Ubicación disponible: sí" o "no", sin coordenadas (wireframes, "Reglas de pantalla"; etiqueta provisional como las de CONTRATO-HU-07 v7).
+
+### 3. App (DEV-A)
+
+| # | Caso | Lo que se ve | Origen |
+|---|---|---|---|
+| A1 | PLA-05 (placa con requisitoria) y VER-02 con decisión "Confirmar", del propio agente | Botón secundario (con borde, no rojo) **"Avisar al 105 (simulado)"**. La app sabe si mostrarlo por `GET …/aviso-105` (`habilitado`) | Wireframes PLA-05 y VER-02; E1, E2 |
+| A2 | Cualquier otro resultado (E4), ROS-05 y el revisor (REV-02, REV-04) | **Sin botón** | E4, E7 |
+| A3 | Ya hay aviso (`registrado_en` no nulo) | Botón **desactivado** con "Aviso simulado registrado · hh:mm" (hora local del teléfono de `registrado_en`), también al volver a abrir la consulta | E6 |
+| A4 | Primera vez que se pulsa el botón | Android muestra su diálogo de permiso de ubicación (AVI-00). **Nunca** al abrir la app ni antes de pulsar | ADR-0016 punto 1 |
+| A5 | Permiso dado | AVI-01: "Obteniendo ubicación…", con "Registrar aviso simulado" desactivado. **Una sola lectura** al pulsar, con tiempo máximo de **10 s** (provisional, ADR-0016 punto 2). Sin la última ubicación conocida. Coordenadas con 5 decimales, "± N m" y la hora de la lectura | ADR-0016 puntos 2 y 3; wireframe AVI-01 |
+| A6 | Sin permiso | "Ubicación no disponible: la app no tiene permiso de ubicación." No vuelve a pedirlo en la misma consulta | E3; AVI-01 sin ubicación |
+| A7 | GPS apagado o sin respuesta en 10 s | "Ubicación no disponible." Nunca una ubicación aproximada, anterior ni inventada | E3; regla 7 |
+| A8 | Contenido del mensaje (AVI-01) | Arriba, la tarjeta informativa **"SIMULACIÓN"** (azul, sin rojo ni sirena): "Esto no llama ni envía nada al 105 ni a ninguna central. Solo se muestra en este celular." Debajo, "Mensaje que se enviaría": la ubicación; **placa:** "Placa: ABC-123"; **rostro:** por cada candidato, "Código de requisitoria: …" y "Persona: …", y la línea fija **"Posible coincidencia — requiere revisión"**; "ID de la consulta: …"; "Fecha y hora: dd/mm hh:mm"; **"No incluye fotos."** Ninguna imagen en la pantalla | Wireframe AVI-01; E1, E2; regla 1 |
+| A9 | "Cancelar", "✕" o Atrás en AVI-01 | Vuelve al resultado. **Nada** registrado | E5 |
+| A10 | "Registrar aviso simulado" → 201 | AVI-02: "Aviso simulado registrado" · "No se envió nada a ninguna central. Quedó en la bitácora." · "<ID> · hh:mm" · "Volver al resultado" | Wireframe AVI-02 |
+| A11 | → 409 `AVISO_YA_REGISTRADO` | Como A3 (ya está registrado; no es un error) | E6 |
+| A12 | → 503, 5xx, sin red o tiempo agotado | AVI-03 (gris): "No se pudo registrar el aviso simulado; intente nuevamente." · "Reintentar" · "Volver". **Nunca** dice que se registró; la consulta no cuenta como avisada | E8; regla 7 |
+| A13 | Error en la vista previa (`GET` 502 o 503) | El error genérico de la app (ERR-01), sin abrir AVI-01 con datos faltantes | Regla 7 |
+| A14 | Coordenadas | **Solo en la memoria de la app** mientras AVI-01 está en pantalla. No se escriben en disco ni en logs, y no viajan en ninguna solicitud | ADR-0016 punto 4 |
+| A15 | Accesibilidad | El foco va al título; la tarjeta "SIMULACIÓN" se lee antes que el mensaje; botones de al menos 48 × 48 | Wireframes |
+
+**La palabra prohibida** (regla 1) no aparece en ningún texto.
+
+### 4. Teléfono y red (DEV-A, en el S23)
+
+- **Permisos:** `ACCESS_FINE_LOCATION` y `ACCESS_COARSE_LOCATION`. **Sin** `ACCESS_BACKGROUND_LOCATION`. Comprobación: el manifiesto del APK con `aapt`/`apkanalyzer`.
+- **`geolocator` con `forceLocationManager: true`** (ADR-0017): la ubicación sale del `LocationManager` de Android y no del proveedor de Google Play services. **Riesgo NO VERIFICADO del ADR-0016** (que el sistema mande datos de Wi-Fi o de antenas a Google según "Precisión de la ubicación de Google"): el DEV lo documenta en su informe y, si aplica, va a la brecha 10 (ARCH).
+- **Red:** al usar el aviso, la app solo habla con la API (`GET` y `POST …/aviso-105`). Se comprueba en el S23 con PCAPdroid, como la H8 de HU-05.
+- **Sesión en el S23** (DEV corre los adb, el humano mueve el teléfono): con permiso, adentro y afuera (con y sin *fix* en 10 s); sin permiso; GPS apagado; un aviso de placa y uno de rostro (con H5 de HU-06); el segundo aviso desactivado. **Equipo:** el S23 (la regla de equipos: S23 para depuración).
+
+### 5. Qué se prueba dónde (TESTER)
+
+| Dónde | Qué |
+|---|---|
+| `services/api/tests/` (contra Java) | §1 y §2 completos, incluidos los dos `POST` a la vez, el rechazo de cualquier campo de más, y que la bitácora no tiene coordenadas |
+| `apps/movil/test/` (`flutter_test`, con dobles de la ubicación y de la API) | A1 a A15 |
+| `apps/movil/integration_test/` y la sesión en el S23 | A4 a A7 con el GPS real, §4 (permisos, red) |
+
+### 6. `contratos/api/openapi.json` (DEV-A)
+
+DEV-A agrega las dos operaciones de §1 (con los esquemas, códigos y errores de este contrato) y `AVISO_105_SIMULADO` en el `tipo` de `/v1/bitacora`. Es el único cambio. La app genera sus modelos desde ahí (ADR-0007). DEV-B sirve el archivo tal cual (CONTRATO-API-JAVA §1.2).
+
+### 7. UX
+
+El UX revisa con capturas de `flutter_test` y del S23: PLA-05 y VER-02 con el botón (y desactivado), AVI-00 a AVI-03 y BIT-01/BIT-02 con el evento nuevo. El orden del cierre es el del playbook: DEV entrega → capturas → UX → vueltas → aprobación final del UX → suite completa una sola vez.
+
+### 8. Ramas y orden con la API en Java (DECISIÓN PROPUESTA 1)
+
+Este *endpoint* **no** puede entrar en `api-java` antes del veredicto de la API en Java: cambia `openapi.json`, y la API en Python, que es la referencia de la equivalencia, fallaría `test_contrato_openapi.py`. Por eso:
+
+1. **`hu-09` sale de `main`** cuando se mergee `hu-05` (hacia el 6-dic). DEV-A hace ahí la app y el cambio de `openapi.json` **desde el 7-dic**, contra dobles de la API.
+2. Cuando el humano mergee `api-java` a `main` (hacia el 19-dic), el LEAD rebasa `hu-09` sobre `main`. **DEV-B construye el *endpoint* en `services/api/` (ya en Java)**, con una M-n que le abre esa ruta para HU-09.
+3. El TESTER corre §5 contra Java y la sesión en el S23 → UX → suite → veredicto de HU-09 (hacia el 23-dic) → PR.
+4. **Flyway:** si DEV-B necesita una migración (por ejemplo, un índice único para "un aviso por consulta"), va como **V5**, solo en Java. El esquema no se compara con Alembic después del corte.
+
+**Consecuencia:** si la demo al MININTER se hace antes del 23-dic, HU-09 puede no estar todavía.
+
+## Nombres que no se negocian
+
+`GET` / `POST /v1/consultas/{id}/aviso-105` · `ubicacion_disponible` · `habilitado` · `registrado_en` · `mensaje.placa` · `mensaje.candidatos[].orden`, `codigo_requisitoria`, `nombre` · `AVISO_105_SIMULADO` · `AVISO_YA_REGISTRADO` · `AVISO_NO_HABILITADO` · "Avisar al 105 (simulado)" · "Registrar aviso simulado" · "Cancelar" · "SIMULACIÓN" · "No incluye fotos." · "Posible coincidencia — requiere revisión" · "Ubicación no disponible." · "Ubicación no disponible: la app no tiene permiso de ubicación." · "Aviso simulado registrado" · "Aviso simulado registrado · hh:mm" · "No se pudo registrar el aviso simulado; intente nuevamente." · "Reintentar" · "Volver" · "Aviso simulado al 105" (etiqueta de la bitácora) · "Ubicación disponible: sí/no"
+
+## Rutas de cada rol
+
+| Rol | Rutas | Origen |
+|---|---|---|
+| DEV-A | `apps/movil/` (salvo pruebas), `contratos/api/openapi.json` | AGENTS.md |
+| DEV-B | `services/api/` (salvo `tests/`), **solo para HU-09 y después del corte**, con una M-n del LEAD | DECISIÓN PROPUESTA 1 |
+| TESTER | `services/api/tests/`, `apps/movil/test/`, `apps/movil/integration_test/`, `pruebas/datos/`, `informes/TESTER-HU-09.md` | AGENTS.md |
+
+## Decisiones propuestas (no venían en la tarea)
+
+| # | Decisión | Por qué hace falta | Estado |
+|---|---|---|---|
+| 1 | Ramas y orden de la §8: la app en `hu-09` desde el 7-dic; el *endpoint* después del merge de la API en Java, en `services/api/`, por DEV-B | Si el *endpoint* va antes del veredicto de Java, rompe la equivalencia con Python (`openapi.json`) | Aprobada (humano vía PM, 2-dic) |
+| 2 | Dos operaciones (`GET` vista previa, `POST` registro) en `/v1/consultas/{id}/aviso-105` con los códigos de §1 | El ADR-0016 deja "el endpoint y su contrato" al LEAD. La vista previa necesita datos de la API (nombre y código) **sin** registrar (E5) | Aprobada (humano vía PM, 2-dic) |
+| 3 | `POST` rechaza con 422 cualquier campo que no sea `ubicacion_disponible` | Que las coordenadas no puedan llegar a la API ni por error (ADR-0016 punto 4). Es distinto de la regla general de "campos de más se ignoran" (CONTRATO-API-JAVA V7), porque es una operación nueva | Aprobada (humano vía PM, 2-dic) |
+| 4 | La vista previa no deja evento en la bitácora | E5 dice que cancelar no registra ningún aviso; un evento de "vista previa" no lo pide la HU | Aprobada (humano vía PM, 2-dic) |
+| 5 | Tiempo máximo de la lectura de ubicación: 10 s (provisional) | El ADR-0016 lo propone "a fijar en el ADR-0011" | Aprobada (humano vía PM, 2-dic) |
+| 6 | 409 `AVISO_YA_REGISTRADO` en la app se muestra como "ya registrado" (A3), no como error | Es verdad que hay aviso; mostrar AVI-03 mentiría al revés | Aprobada (humano vía PM, 2-dic) |
+
+## Fuera del contrato (deciden DEV-A y DEV-B)
+
+Cómo se garantiza "un solo aviso" en la base (índice, bloqueo), cómo se lee la fuente de personas, la estructura de los widgets y del estado en Flutter, y la versión exacta de `geolocator` (fijada, sin rangos). Siempre dentro del ADR-0016, el ADR-0017 y el ADR-0021.
+
+## Preguntas abiertas para el humano
+
+1. **RESUELTA (humano, 2-dic): NO, solo la placa.** **P1 (placa, PA #15):** ¿el mensaje de una placa lleva el **código de requisitoria**? **Recomendación: no**, solo la placa. La HU dice "placa **o** código de requisitoria" (E1 se cumple con la placa) y el PA #15 sigue abierto. Si lleva código, la API tendría que guardarlo al consultar (migración V5) o volver a preguntar a la fuente: más trabajo y más datos.
+2. **RESUELTA (humano, 2-dic): opción A.** **P2 (rostro, varios candidatos):** el revisor confirma **la consulta**, no un candidato (HU-06), y una consulta puede tener hasta 3. ¿Qué persona va en el aviso?
+   - **A.** Todos los candidatos de la consulta, en su orden, con código y nombre, bajo "Posible coincidencia — requiere revisión". Con un solo candidato es exactamente la HU. **Recomendada:** no cambia HU-06 y no supone a quién confirmó el revisor.
+   - **B.** Solo el candidato 1 (el de mayor score). Puede nombrar a una persona que el revisor no confirmó.
+   - **C.** El revisor elige el candidato al confirmar. Es lo más exacto, pero cambia HU-06 (API, app y pruebas) justo después de su veredicto.
+3. ~~¿Aprueba las decisiones propuestas 1 a 6?~~ Aprobadas (2-dic).
+
+## Changelog
+
+| Versión | Fecha | Cambio | Motivo | Aprobado por |
+|---|---|---|---|---|
+| v1 | 2026-12-02 | Versión inicial | Encargo PM (2-dic) | Humano vía PM (2026-12-02): P1 no, P2 A, decisiones 1 a 6 |
