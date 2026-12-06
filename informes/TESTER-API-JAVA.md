@@ -115,7 +115,7 @@ Notas para la corrida:
 
 ## 5. Gate contra Python (M-10, 6-dic)
 
-**Base:** la M-10 reemplaza `c575c35` por **`main` `5a03648`** como arnés de hoy (api-java rebasada, HEAD `6a232f5`). `main` trajo una sola prueba nueva frente a `e0cc4f3`: `services/motor/tests/test_motor_umbral_por_defecto.py`. **Compose:** lo levantó el LEAD desde `-java`, proyecto `movil-buscador`, base + `infra/docker-compose.fotos.yml`, **sin** override de Java; `infra/.env` lo copió el LEAD (no lo leí). Nada de `--api-java` en este turno. Venv `C:\Willy\Trabajo\MININTERenv-pruebas` (Python 3.13.5, pytest 9.2.0).
+**Base:** la M-10 reemplaza `c575c35` por **`main` `5a03648`** como arnés de hoy (api-java rebasada, HEAD `6a232f5`). `main` trajo una sola prueba nueva frente a `e0cc4f3`: `services/motor/tests/test_motor_umbral_por_defecto.py`. **Compose:** lo levantó el LEAD desde `-java`, proyecto `movil-buscador`, base + `infra/docker-compose.fotos.yml`, **sin** override de Java; `infra/.env` lo copió el LEAD (no lo leí). Nada de `--api-java` en este turno. Venv `C:\Willy\Trabajo\MININTER\venv-pruebas` (Python 3.13.5, pytest 9.2.0).
 
 ### 5.1 Paso 0 (sin contenedores)
 
