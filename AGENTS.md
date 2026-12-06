@@ -33,7 +33,7 @@ Prototipo móvil (MVP, 30 a 40 días) para que personal autorizado verifique si 
 | UX | `docs/ux/`, `entregables/osigp/OSIGP-FR-06_*` |
 | BA / PM | `docs/hus/`, `PRD.md` |
 | BA | `entregables/osigp/OSIGP-FR-02_*` |
-| PM | `entregables/osigp/OSIGP-FR-01_*`, `entregables/osigp/OSIGP-FR-07_*`, `entregables/osigp/OSIGP-FR-10_*`, `entregables/osigp/plantillas/` |
+| PM | `entregables/`, `entregables/osigp/OSIGP-FR-01_*`, `entregables/osigp/OSIGP-FR-07_*`, `entregables/osigp/OSIGP-FR-10_*`, `entregables/osigp/plantillas/` |
 | Solo LEAD / humano | `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.agents/`, `skills-lock.json`, `settings.json`, `SPRINT0.md`, `docs/contratos/`, `informes/VEREDICTO-*.md` |
 
 Los entregables OSIGP del MININTER se llenan a partir de `entregables/osigp/plantillas/` y se guardan en `entregables/osigp/` con el prefijo de su formato (`OSIGP-FR-0n_…`). Las plantillas no se editan: las cambia solo el PM.
