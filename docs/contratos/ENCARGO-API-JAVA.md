@@ -156,3 +156,24 @@ El PRD deja el mínimo del VPS (2 vCPU y 4 GB) como **no verificado con la JVM**
 2. **Cómo se comprueba:** tu diferencial contra Python (escritura, rutas, rostro) y el humo de HU-01 (login correcto, clave incorrecta, bloqueo, cuenta desconocida) dan lo mismo que antes. Todo en tu compose propio aislado; nunca en el del proyecto. En el informe van los conteos antes y después.
 3. **Calendario:** **jueves 3-dic, libre**. **Viernes 4-dic, durante la sesión del bloque: sin contenedores ni Maven** hasta mi aviso (puedes escribir código).
 4. **Aviso:** `ESTADO DEV-B: VerificadorCredenciales <commit>`, con la ruta del informe.
+
+### M-10 (2026-12-06): turno del gate del arnés (plan aprobado por el humano vía PM, 6-dic)
+
+**Reemplaza:** en la M-6 punto 5 y la M-7 punto 5, "el arnés de hoy" = `c575c35`. Después del rebase sobre `main` `5a03648` (api-java `897571f`), **el arnés de hoy es el de `main` `5a03648`** (`services/api/tests`, `services/motor/tests`, `services/simuladores/tests` y lo que importen), con un `git archive` en una carpeta temporal **dentro** del worktree, sin versionar, que se borra al terminar. En la M-7 punto 6: el árbol ya está decidido (abajo). **El LEAD ahora es herdr `w7:p6`, nombre `lead`.** El PM es `w7:p1`.
+
+**Decisiones del turno (las aprobó el humano vía PM el 6-dic):**
+- El compose se levanta desde `-java` con el proyecto `movil-buscador`, que es el mismo de `-hu05`. El archivo base va con `infra/docker-compose.fotos.yml` y **sin** el *override* de Java. Este turno es **solo el gate**: las dos corridas son contra Python. **Nada de `--api-java`**, que espera la `ENTREGA DEV-B` (contrato §8).
+- Se comparten con `-hu05` los volúmenes `datos-bd`, `fotos-galeria` y `proxy-certs`. Antes de levantar nada, el LEAD respalda `datos-bd` (en solo lectura y fuera del repo). Ese respaldo se conserva hasta que el acta FR-10 esté firmada.
+- El LEAD copia `infra/.env` de `-hu05` a `-java`, porque el conftest lo lee de la raíz del worktree. No se versiona y se borra al restaurar. **Tú no lo creas, no lo copias y no lo lees** (las pruebas sí).
+- **Nunca** `down`, `down -v`, `volume rm` ni `prune`. El compose lo levanto y lo restauro yo. Tú solo corres pytest, y las disruptivas hacen lo suyo.
+
+**TESTER:**
+
+0. **Antes de cualquier contenedor:** `main` trajo una sola prueba nueva frente a `e0cc4f3`, que es `services/motor/tests/test_motor_umbral_por_defecto.py`. Usa `desde_api` y `compose("exec", "-T", motor, ...)` y recrea el motor con `up --force-recreate`. Revisas que corra con el mecanismo del arnés adaptado: ningún `python` dentro de `api`, y la lectura del entorno por el contenedor de pruebas o por `docker inspect` si hace falta. Ninguna aserción se quita ni se afloja. Después me informas el conteo nuevo con `--collect-only` de los dos arneses: api 375, motor 12+n, simuladores 147. Si cambias algo, `[TESTER]` con `git commit -- <rutas>`. **Aviso:** `ESTADO TESTER: M-10 paso 0 <commit o 'sin cambios'>, conteos`. Espera mi aviso de compose arriba.
+1. **Humo (con mi aviso):** primero, solo `test_no_candidato_no_deja_nada` con el arnés adaptado y `--integracion`. Así se ve si el auxiliar lee `/proc/<pid>/root` en Docker Desktop (estaba NO VERIFICADO en la M-8). Si falla, me avisas y paras: lo arbitro antes de seguir.
+2. **Corrida 1:** el arnés de hoy (`main`), con api, motor y simuladores y `--integracion`, en segundo plano. **Nunca la cortas:** si se corta, la api puede quedar con una configuración de prueba.
+3. **Corrida 2:** el arnés adaptado, igual que la 1.
+4. **Comparación:** las mismas pruebas recogidas, los mismos verdes y las mismas omitidas. Los 2 rojos previos de `test_aislamiento` se esperan en las dos corridas y quedan fuera del gate. **Cualquier otro rojo, o una disruptiva que no vuelve, se detiene y me lo avisas** antes de seguir. Informe en `informes/TESTER-API-JAVA.md` con los conteos, la tabla de diferencias y el registro de la carpeta temporal borrada.
+5. **Aviso:** `ESTADO TESTER: gate API-JAVA <commit>, informes/TESTER-API-JAVA.md`.
+
+Rutas y commits, como en la M-6: solo `services/api/tests/`, `services/motor/tests/`, `services/simuladores/tests/` e `informes/TESTER-API-JAVA.md`, con prefijo `[TESTER]`, sin `Co-Authored-By` y sin push. Venv: `C:\Willy\Trabajo\MININTER\venv-pruebas`.
