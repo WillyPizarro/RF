@@ -2,7 +2,9 @@
 
 **Contrato:** `docs/contratos/CONTRATO-API-JAVA.md` **v1.9** (`7ad8333`). **Encargo:** `ENCARGO-API-JAVA.md` M-6 y M-7 (solo el arnés, §4.2).
 **Rama:** `api-java`, worktree `Movil_Buscador-java`. Sin push.
-**Estado:** arnés v1.9 adaptado en las tres suites (`services/api/tests`, `services/motor/tests` y `services/simuladores/tests`), **listo para el gate y SIN CORRER**. Hasta el turno del LEAD no levanté, recreé ni toqué contenedores ni el compose del proyecto, y no corrí nada con `--integracion`. No leí `services/api-java/` ni `informes/DEV-B-*`: del *override* solo uso su ruta.
+**Estado (6-dic, M-10):** **GATE CONTRA PYTHON VERDE** sobre `api-java` rebasada en `main` `5a03648` (HEAD `6a232f5`): arnés de hoy (`main`) y adaptado dan las mismas 375 / 13 / 147 pruebas con el mismo resultado prueba por prueba (§5). Lo de abajo, hasta §4, es el estado de la M-7 y se conserva.
+
+**Estado (M-7):** arnés v1.9 adaptado en las tres suites (`services/api/tests`, `services/motor/tests` y `services/simuladores/tests`), **listo para el gate y SIN CORRER**. Hasta el turno del LEAD no levanté, recreé ni toqué contenedores ni el compose del proyecto, y no corrí nada con `--integracion`. No leí `services/api-java/` ni `informes/DEV-B-*`: del *override* solo uso su ruta.
 
 Commits: `9786608` (M-6, `services/api/tests`) y el commit de la M-7 (búsqueda con el auxiliar, motor y simuladores, docstring de `test_red`, este informe).
 
@@ -110,3 +112,46 @@ Notas para la corrida:
 - **Imagen:** el contenedor de pruebas y el auxiliar usan `python:3.12.8-slim`. Si la imagen no está en la máquina, el primer uso la descarga.
 - **Contenedor de pruebas:** se une a la red `interna`, con el nombre real tomado de `docker compose config` del proyecto. Si una sesión se corta, puede quedar en marcha y lo bajo con `RED_INTERNA=<red> docker compose -f services/api/tests/compose.pruebas.yml down`. Mientras siga unido, el `down` del proyecto no puede borrar la red.
 - **Lo que no cambia:** el arnés de hoy de motor y simuladores sigue corriendo `python` dentro de `api` (Python), como siempre. El auxiliar solo existe en el adaptado.
+
+## 5. Gate contra Python (M-10, 6-dic)
+
+**Base:** la M-10 reemplaza `c575c35` por **`main` `5a03648`** como arnés de hoy (api-java rebasada, HEAD `6a232f5`). `main` trajo una sola prueba nueva frente a `e0cc4f3`: `services/motor/tests/test_motor_umbral_por_defecto.py`. **Compose:** lo levantó el LEAD desde `-java`, proyecto `movil-buscador`, base + `infra/docker-compose.fotos.yml`, **sin** override de Java; `infra/.env` lo copió el LEAD (no lo leí). Nada de `--api-java` en este turno. Venv `C:\Willy\Trabajo\MININTERenv-pruebas` (Python 3.13.5, pytest 9.2.0).
+
+### 5.1 Paso 0 (sin contenedores)
+
+- `test_motor_umbral_por_defecto.py` **ya corre con el mecanismo adaptado, sin cambios**: pide al motor con `desde_api` (contenedor de pruebas en la red `interna`), recrea el motor con `compose(...)` = `archivos_compose` (base + fotos; override solo con `--api-java`), y su único `exec` es `exec -T motor printenv` (en `motor`, no en `api`). Ninguna aserción tocada. Es idéntica en `main` y en HEAD.
+- `--collect-only`: arnés de hoy y adaptado **api 375 = 375, motor 13 = 13 (12 + 1), simuladores 147 = 147**, los mismos IDs (diff vacío).
+- Entre `main` y HEAD, en las tres carpetas de pruebas, solo están los cambios del arnés de §2 (12 archivos).
+
+### 5.2 Paso 1: humo y control positivo
+
+- **Humo** (06:32:03Z-06:32:34Z): `PROXY_DISPONIBLE=1 pytest services/api/tests/test_hu05_rostro.py::test_no_candidato_no_deja_nada --integracion --url-base https://localhost:8443` → **1 verde** (30 s). Prueba que el auxiliar arranca y corre en Docker Desktop; por sí solo no prueba que vea el árbol de `api` (la prueba no tiene control positivo).
+- **Control positivo, fuera de la suite** (arbitraje del LEAD; no se agregó ninguna prueba): script temporal en el scratchpad con `arnes_api.id_contenedor` + `arnes_api.buscar_marcas`, es decir, el mismo `comando_auxiliar`: `docker run --rm --pid container:<api dd2daabd8e16> --cap-add SYS_PTRACE --network none --read-only --user 0 python:3.12.8-slim python -c BUSCAR_MARCAS /proc/1/root …`, con las exclusiones de `test_hu05_rostro._FUERA` (`/proc`, `/sys`, `/dev`, `/app/tests`). 2026-12-06 06:33:25Z-06:33:26Z. Marcas: dos líneas literales de `services/api/pyproject.toml` (`name = "movil-buscador-api"` y la línea `description`). **Las dos, halladas en `/app/pyproject.toml`.** Nada se escribió en `api`.
+- **Resultado:** la lectura de `/proc/<pid>/root` queda **VERIFICADA contra Python** (sale de "NO VERIFICADO" de §3). **`tmpfs` (`/tmp`) NO VERIFICADO:** la api en Python no tiene `/tmp` en `tmpfs` (es solo del override de Java); se repite con una marca en `/tmp` en la corrida con `--api-java`.
+
+### 5.3 Pasos 2 y 3: las dos corridas
+
+Cada suite por separado, en segundo plano y sin cortes, desde la raíz del worktree, con `PROXY_DISPONIBLE=1` y `--integracion` (api además `--url-base https://localhost:8443`; el `conftest` de motor y simuladores no la acepta), `-p no:cacheprovider` y `--junitxml` por suite (logs y XML en el scratchpad, sin imágenes).
+
+| Suite | Corrida 1: arnés de hoy (`_arnes_hoy_5a03648/`) | Corrida 2: arnés adaptado (HEAD `6a232f5`) |
+|---|---|---|
+| `services/api/tests` | 375: **352 verdes, 0 rojos, 23 omitidas** (06:34:11Z-06:53:49Z, 19 min 37 s) | 375: **352 verdes, 0 rojos, 23 omitidas** (07:01:53Z-07:25:20Z, 23 min 26 s) |
+| `services/motor/tests` | 13: **13 verdes** (06:53:49Z-06:54:32Z) | 13: **13 verdes** (07:25:20Z-07:26:04Z) |
+| `services/simuladores/tests` | 147: **134 verdes, 2 rojos, 11 omitidas** (06:54:32Z-07:01:40Z) | 147: **134 verdes, 2 rojos, 11 omitidas** (07:26:04Z-07:35:31Z) |
+
+Los 2 rojos son, en las dos corridas, los previos de `test_aislamiento.py` (`test_caddyfile_no_enruta_a_simuladores` y `test_app_no_conoce_el_simulador`), fuera del gate (M-8). Ningún otro rojo. Las cifras coinciden con la suite completa de HU-05/06 (M-44).
+
+### 5.4 Paso 4: comparación
+
+Comparado **prueba por prueba** con los `junitxml` (estado pasa / rojo / omitida por ID): **sin IDs de más ni de menos y sin ninguna diferencia de estado** en las tres suites. Las disruptivas volvieron: al terminar cada corrida, `api`, `auth`, `db`, `motor`, `simuladores` y `proxy` en marcha (todos `healthy` salvo `proxy`, que no tiene healthcheck), y el contenedor de pruebas del arnés ya no estaba. Dato, no es parte del gate: el arnés adaptado tardó más en api (+3 min 49 s, +19 %) y en simuladores (+2 min 19 s).
+
+**Gate (§4.2): VERDE.** Desde este commit del arnés, un rojo de Java se puede arbitrar.
+
+### 5.5 Registro de la carpeta temporal
+
+| Carpeta | Creada | Borrada | Cómo |
+|---|---|---|---|
+| `_arnes_hoy_5a03648/` (paso 0, `--collect-only`) | 6-dic, antes de 06:29Z | 2026-12-06 06:29:12Z | `git archive 5a03648 services/api/tests services/motor/tests services/simuladores/tests`; `rm -rf`; nunca se agregó a git |
+| `_arnes_hoy_5a03648/` (corrida 1) | 2026-12-06 06:34:08Z | 2026-12-06 07:01:49Z (antes de la corrida 2) | igual; `git status` limpio después |
+
+No tiene imágenes ni datos: solo el código de las pruebas de `main`.
