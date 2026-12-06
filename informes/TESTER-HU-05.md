@@ -730,5 +730,39 @@ Ventana de 01:51:55 a 02:02:58 UTC; P1 antes de las 01:58:42 y P2 después.
 
 ### Lo que sigue
 
-- El UX revisa las capturas de H6.
-- La suite completa, una sola vez y solo con la orden del LEAD en una M-n.
+- ~~El UX revisa las capturas de H6.~~ Hecho en la M-43 (`9bdb022`).
+- ~~La suite completa, una sola vez y solo con la orden del LEAD en una M-n.~~ Hecha en la M-44 (sección siguiente).
+
+## Suite completa M-44 (2026-12-05)
+
+**Base.** El commit definitivo es `9bdb022`. Al empezar, el HEAD de `hu-05` era `1620d6b` ([LEAD] M-44), que solo suma la M-44 a `docs/contratos/ENCARGO-HU-05.md`: `git diff --stat 9bdb022 1620d6b` da ese único archivo, así que el código es idéntico a `9bdb022` y la base vale igual (precisión del LEAD). Árbol limpio. Una sola corrida, sin repetir nada.
+
+**Cómo.** Compose de `-hu05`, que ya estaba arriba (`/v1/salud` → `200`, motor `listo` con 20 personas). venv `C:\Willy\Trabajo\MININTER\venv-pruebas`, desde la raíz del worktree, con `PROXY_DISPONIBLE=1`. Las tres suites contra el sistema, una detrás de otra y en segundo plano: `python -m pytest services/<suite>/tests --integracion -p no:cacheprovider -rfEs -q` (la de la `api`, además, con `--url-base https://localhost:8443`; motor y simuladores no tienen esa opción). Simuladores sin `--reinicio`, como en las corridas anteriores. `flutter test` completo de `apps/movil` (Flutter 3.50.1) en paralelo, porque no toca el sistema. `integration_test` y el guion del S23 no entran (corrieron el 3-dic, M-40 y M-41). No se corrigió nada durante la corrida. Nadie hizo `down` ni usó `-v`; el arnés recreó la `api` y el motor con sus configuraciones de prueba, como siempre.
+
+| Suite | Inicio y fin (UTC) | Duración | Pasaron | Fallaron | Omitidas |
+|---|---|---|---|---|---|
+| `services/api/tests` (`--integracion`) | 23:36:18 a 23:56:17 | 19 min 58 s | **352** | **0** | 23 |
+| `services/motor/tests` (`--integracion`) | 23:56:17 a 23:57:05 | 48 s | **13** | **0** | 0 |
+| `services/simuladores/tests` (`--integracion`) | 23:57:05 a 00:04:32 (6-dic) | 7 min 25 s | **134** | **2 (previos)** | 11 |
+| `flutter test` (`apps/movil`) | 23:36:18 a 23:37:14 | 56 s | **173** | **0** | 0 |
+| **Total** | 23:36:18 a 00:04:32 | 28 min 14 s | **672** | **2 (previos)** | **34** |
+
+**Rojos.** Ninguno nuevo. Los dos de simuladores son los **previos** ya conocidos de `test_aislamiento`, que el LEAD arbitra aparte:
+- `test_caddyfile_no_enruta_a_simuladores`: `FileNotFoundError` de `infra/Caddyfile`. Desde DESPLIEGUE-01 el proxy es NGINX y ese archivo no existe. Lectura: **se apartó la prueba** (quedó en el proxy anterior).
+- `test_app_no_conoce_el_simulador`: "no existe apps/movil/src/". Desde la migración a Flutter el código de la app está en `apps/movil/lib/`. Lectura: **se apartó la prueba** (quedó en la app Expo).
+
+**Omitidas (34), todas con su motivo y ninguna cuenta como verde:**
+- `api`, 23: 21 de `test_despliegue_vps.py` ("Sin URL_VPS", K3 espera el VPS) y 2 esqueletos `NO VERIFICADO` de HU-01/02 cubiertos por otras pruebas desde HU-03/07.
+- `simuladores`, 11: 3 de `test_contratos_yaml.py` (falta `openapi-spec-validator` en el venv), 4 de `test_herramientas.py` (se verifican dentro del contenedor), 3 de `test_hu05_carga_jpeg.py` (`SIM_FOTOS_ORIGEN` ya tiene la galería de la demo y la prueba no la pisa: `NO VERIFICADO`; el §7 JPEG ya estaba en verde en `bd788e2`) y 1 de `test_reinicio.py` (pide `--reinicio`).
+
+**Estado final de la `api` (comprobado al terminar, 6-dic hacia las 00:06 UTC):**
+- 0.1: `db`, `auth`, `simuladores`, `motor` y `api` *healthy*; `proxy` arriba.
+- 0.2: `GET https://localhost:8443/v1/salud` → `200`.
+- 0.3: `motor/salud` `listo`, 20 personas, `g-99503df178596f0b`, `demo-nocal-2026-11-26`, `opencv-5.1.0.95+yunet-2026may+sface-2021dec`. `docker inspect` del motor: `MOTOR_UMBRAL_ALTO` 0.363, `MOTOR_UMBRAL_BAJO` 0.28, `MOTOR_UMBRAL_VERSION` `demo-nocal-2026-11-26`. Igual a la línea base de la M-42.
+- La `api` volvió a `infra/.env`: las 15 claves de `infra/.env` presentes en el entorno del contenedor tienen el mismo valor (comparadas por programa, sin imprimir valores). La `db` y `simuladores` también aparecen reiniciados por el arnés (volúmenes intactos: no hubo `down` ni `-v`).
+
+Logs completos fuera del repositorio, en el scratchpad del TESTER (`m44\`).
+
+### Lo que sigue
+
+- El veredicto y el PR, con la orden del LEAD.
