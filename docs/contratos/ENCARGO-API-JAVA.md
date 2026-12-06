@@ -182,3 +182,13 @@ Rutas y commits, como en la M-6: solo `services/api/tests/`, `services/motor/tes
 - (a) Control positivo **fuera de la suite**, para que el gate recoja los mismos IDs. Usa el mismo `comando_auxiliar`, en solo lectura, y busca un texto literal de un archivo de `/app`. Si lo encuentra, `/proc/<pid>/root` queda VERIFICADO contra Python. Si no, se para y se escala.
 - (b) La búsqueda en `tmpfs` queda NO VERIFICADA: la api en Python no tiene `/tmp` en `tmpfs`, eso es solo del *override* de Java. Se repite con una marca en `/tmp` en la corrida `--api-java`.
 - Con (a) encontrada siguen las corridas 1 y 2.
+
+**Cierre M-10 (6-dic): gate del arnés contra Python VERDE, aceptado por el LEAD.** TESTER `ac79596`/`2dab646`, `informes/TESTER-API-JAVA.md` §5. Arnés de hoy (`main` `5a03648`) frente al adaptado (`6a232f5`):
+- api: 375 recogidas, 352 verdes, 23 omitidas.
+- motor: 13 recogidas, 13 verdes.
+- simuladores: 147 recogidas, 134 verdes, 2 rojos, 11 omitidas.
+
+Las dos corridas son iguales prueba por prueba (`junitxml`). Revisado por el LEAD: los commits solo tocan rutas del TESTER y el árbol está limpio.
+- **Arbitraje:** los 2 rojos de `test_aislamiento` (`test_caddyfile_no_enruta_a_simuladores` y `test_app_no_conoce_el_simulador`) son los previos de la M-8. Salen igual en las dos corridas, así que quedan fuera del gate y se arbitran aparte. El gate queda **VERDE**: desde ahora un rojo de Java se puede arbitrar (contrato §4.2).
+- **Lo que queda:** `/proc/<pid>/root` quedó VERIFICADO contra Python. `tmpfs` sigue NO VERIFICADO hasta la corrida `--api-java`. Dato, no es parte del gate: el arnés adaptado tarda un 19 % más en api.
+- **Restaurado:** se borró `infra/.env` de `-java`. El compose de `-hu05` se recreó (`/v1/salud` 200; motor con 20 personas, `demo-nocal-2026-11-26`) y quedó detenido con `stop`. Siguen los mismos 3 volúmenes. El respaldo de `datos-bd` se conserva hasta el acta FR-10.
