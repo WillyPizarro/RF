@@ -177,3 +177,8 @@ El PRD deja el mínimo del VPS (2 vCPU y 4 GB) como **no verificado con la JVM**
 5. **Aviso:** `ESTADO TESTER: gate API-JAVA <commit>, informes/TESTER-API-JAVA.md`.
 
 Rutas y commits, como en la M-6: solo `services/api/tests/`, `services/motor/tests/`, `services/simuladores/tests/` e `informes/TESTER-API-JAVA.md`, con prefijo `[TESTER]`, sin `Co-Authored-By` y sin push. Venv: `C:\Willy\Trabajo\MININTER\venv-pruebas`.
+
+**Adenda M-10 (6-dic): arbitraje del humo.** `test_no_candidato_no_deja_nada` salió VERDE: 1 passed, 06:32Z, con el auxiliar `--pid container:<api>` y `SYS_PTRACE`, terminado con código 0. La prueba no tiene control positivo: si no pudiera leer `/proc/<pid>/root`, igual daría "nada hallado". El verde solo prueba que el auxiliar arranca en Docker Desktop. Decisión del LEAD (mecanismo de verificación, sin cambio de contrato):
+- (a) Control positivo **fuera de la suite**, para que el gate recoja los mismos IDs. Usa el mismo `comando_auxiliar`, en solo lectura, y busca un texto literal de un archivo de `/app`. Si lo encuentra, `/proc/<pid>/root` queda VERIFICADO contra Python. Si no, se para y se escala.
+- (b) La búsqueda en `tmpfs` queda NO VERIFICADA: la api en Python no tiene `/tmp` en `tmpfs`, eso es solo del *override* de Java. Se repite con una marca en `/tmp` en la corrida `--api-java`.
+- Con (a) encontrada siguen las corridas 1 y 2.
