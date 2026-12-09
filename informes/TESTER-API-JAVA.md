@@ -199,3 +199,31 @@ Receta de DEV-B (su informe §M-12), solo lectura sobre el compose, solo contra 
 - **Bucle:** 2000 pares `POST /v1/auth/login` (`agente1`) → `GET /v1/me`, desde la red interna con el contenedor de pruebas del arnés, en un solo proceso (~60 ms entre login y uso, ~0,126 s por par), 21:28:29Z-21:32:41Z. **2000/2000 con 200**, 0 logins fallidos, **0 rojos**.
 - **Medidor:** `eclipse-temurin:21.0.13.1_2-jre-noble` sin red, `date +%s%N` cada 20 ms. **18 retrocesos** en ~4 min, en pares cada ~28,9 s: uno de 434-636 ms y, ~0,45 s después, otro de 425-456 ms (el primero, 21:28:30Z).
 - **Lectura:** el reloj de la VM retrocede como dijo DEV-B (**confirmado**), pero con ~9 pares de saltos durante el bucle no salió ningún 401 (la hipótesis esperaba ~1 %). La causa de los 3 rojos queda **NO VERIFICADA**.
+
+### 6.5 Repetición de la suite de api con el log de diagnóstico (M-14 punto 2 y adenda 2): **352 / 0 / 23, igual al gate**
+
+**Imagen:** la `api` la reconstruyó el LEAD desde `4dd7753` (incluye `4e3541b` de DEV-B), con una capa sin versionar que enciende `LOGGING_LEVEL_API_DIAGNOSTICO=DEBUG`. Imagen `82be330d…`, que se conserva en las recreaciones del arnés. No reconstruí ni recreé nada fuera del arnés.
+
+**Cómo se corrió** (2026-12-09, de 21:55:10 a 22:15:34 UTC, 20 min 23 s), en segundo plano y sin cortes:
+- La suite completa: `PROXY_DISPONIBLE=1 pytest services/api/tests --integracion --api-java --url-base https://localhost:8443` con `--junitxml`.
+- **Logs de `api`:** un bucle busca cada segundo el contenedor `api` del proyecto y, por cada id nuevo, hace `docker logs -f --timestamps`. Siguió **16 contenedores `api`** (el inicial y 15 recreaciones del arnés), con `docker logs` desde la creación de cada uno, sin huecos.
+- **Medidor de saltos:** la misma receta de §6.4 (`eclipse-temurin` sin red, `date +%s%N` cada 20 ms).
+
+**Resultado:**
+- **375 pruebas: 352 verdes, 0 rojos y 23 omitidas, iguales al gate contra Python prueba por prueba** (`junitxml`, sin IDs de más ni de menos y sin diferencias de estado). Esta vez no salió ningún rojo.
+- **El reloj de la VM saltó 41 veces**: un retroceso cada ~29,6 s, de 106 a 390 ms (la mayoría de ~260 a 305 ms; el primero a las 21:55:25). Son más chicos que los de §6.4 (de 425 a 636 ms y en pares).
+- **Rechazos 401 en el log durante la corrida: 21, todos con un motivo esperado** por las pruebas que piden un 401:
+
+  | Motivo | Cuántos |
+  |---|---|
+  | `sin_bearer` | 9 |
+  | `token_malformado` | 3 |
+  | `firma` | 3 |
+  | `sesion_inactiva` | 2 |
+  | `sesion_vencida` | 2 |
+  | `exp` | 1 |
+  | `sesion_cerrada` | 1 |
+
+  **`iat_futuro` = 0, `nbf_futuro` = 0, y ningún 401 inesperado** (ninguna prueba dio rojo). No hay distancia al salto que reportar. Antes de la corrida el log tiene otras 2 líneas, de las 21:54:40 (`sin_bearer` y `token_malformado`), que son el control positivo del LEAD. En los logs hay 0 líneas con `eyJ`: no se filtró ningún token.
+
+**Lectura (dato, no arbitraje):** con el reloj saltando, aunque con saltos menores, la suite no reprodujo los 3 rojos del 9-dic (§6.3). Tampoco hubo ningún `iat_futuro`. La causa de aquellos 3 sigue **NO VERIFICADA**. Logs, saltos y `junitxml` están en el scratchpad (`m11/m14_*`).
