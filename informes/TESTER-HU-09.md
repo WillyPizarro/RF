@@ -130,3 +130,58 @@ Archivos nuevos en `apps/movil/integration_test/`. Cada uno trae en la cabecera 
 Apoyo: `soporte_hu09.dart` (reusa `soporte_hu05.dart`: `conAgente`, `eventosDe`, `horaServidor`, `tocarVisible`).
 
 **Fuera de `integration_test` (van al guion de DEV-A, que el TESTER verifica):** AVI-00 con "No permitir" tocado por la persona; §4, los permisos del APK (`apkanalyzer`: FINE y COARSE, **sin** BACKGROUND) y la red con PCAPdroid; el aviso de rostro desde VER-02 (H5 de HU-06), TalkBack (A13, A15), el foco del botón ⓘ y de la flecha ←, FUSED_PROVIDER (ARCH) y "Comprobando…" de 40 dp.
+
+## Adenda M-10 (9-dic): verificación del guion `informes/DEV-HU-09-SESION-S23.md` (DEV-A, `872b010`)
+
+Lo leí y lo comparé con el contrato v1.4 (§3 A4 a A9, §4, §5) y con mi `integration_test` (`c1bc8c9`). **No encontré nada que bloquee.** El guion cubre todo lo que la §4 pide para la sesión:
+- con permiso, adentro y afuera: P5 y P7;
+- sin permiso: P3 y P4;
+- GPS apagado: P8;
+- un aviso de placa y uno de rostro: P4 y R3;
+- el segundo aviso desactivado: P4 y R4;
+- los permisos del APK: 0.6;
+- la red con PCAPdroid: P9.
+
+Las placas del guion están en `semilla.json` del simulador. Las observaciones de abajo se arreglan en el guion antes del lunes; el DEV-A decide cómo.
+
+### Qué cambia IT.1 (orden y precondiciones de mi `integration_test`)
+
+Se arranca desde el estado de 0.10: app reinstalada y ubicación sin pedir. `flutter test` instala su build encima y los permisos no cambian. Si una precondición no se cumple, la prueba falla antes de tocar la app con el mensaje "precondición del guion: …". Eso se anota como **NO HECHO**, no como ROJO.
+
+| Orden | Archivo | Antes (adb del DEV) | Quién y dónde |
+|---|---|---|---|
+| 1 | `hu09_a4_a5_permiso_y_lectura_test.dart` | Nada más que 0.10: ubicación sin pedir, `location_mode` 3 | **El humano** toca en AVI-00 "Mientras la app está en uso", con "Precisa" activada; tiene 90 s. Se corre **junto a la ventana o en el balcón**: la prueba exige una lectura (con O4 no hay red que ayude). Si no hay *fix*, es ROJO de entorno: se anota y se sigue con P7 |
+| 2 | `hu09_a5_a7_interior_test.dart` | `pm grant` FINE y COARSE (ya quedan concedidos por el paso 1) | Adentro, lejos de ventanas. Sale bien con lectura o sin ella; se anota la línea `[HU-09 interior] apertura n: …` |
+| 3 | `hu09_a7_gps_apagado_test.dart` | `pm grant` y `cmd location set-location-enabled false` | Después: `set-location-enabled true` y `location_mode` → 3 |
+| 4 | `hu09_a6_sin_permiso_test.dart` | `pm revoke` FINE y COARSE + `pm set-permission-flags … user-set user-fixed` | Va último: IT.2 reinstala y deja todo limpio |
+
+Comando de cada uno, sin `-v`: `flutter test integration_test/<archivo> -d <serie> --dart-define=API_URL=https://localhost:8443 --dart-define=CLAVE_PRUEBAS=$env:CLAVE_USUARIOS_PRUEBA`. Al registro va el resultado de cada archivo y las líneas `[HU-09 interior]`. Mis pruebas nunca imprimen coordenadas ni el texto de la pantalla: en los fallos solo salen booleanos, horas HH:MM y eventos de la bitácora. Eso cumple la regla de la línea 11 del guion.
+
+### Observaciones
+
+1. **Falta el humano en IT.1.** El guion dice que el DEV corre IT.1, en unos 15 minutos y en la PC. El paso 1 necesita al humano (AVI-00) y un lugar con *fix*. O se mueve IT.1 a después de 0.12 con el humano presente, o el paso 1 se junta con P7.
+2. **`pm set-permission-flags` y `clear-permission-flags` están NO VERIFICADOS en el S23.** Si el S23 los rechaza, mi A6 queda NO HECHO. P3 y P4 cubren A6 a mano. Las dos coberturas se complementan:
+   - P3/P4 prueban "No permitir" una vez: el permiso queda `denied`.
+   - Mi archivo prueba el permiso denegado y fijado: `deniedForever`, sin diálogo.
+3. **U2 y la tabla §9 punto 1 quedaron viejos.** Todavía proponen `MockClient`, y la respuesta 3 del LEAD ya decidió `stop api`. Riesgo de esa respuesta, NO VERIFICADO:
+   - Si se detiene `api`, también falla la consulta o la apertura de VER-02. Se vería PLA-07 o un error, no el bloque gris de A13.
+   - El `GET …/aviso-105` sale justo cuando aparece el resultado, así que no hay un momento práctico para detenerla entre los dos.
+   - Propuesta para que decida el LEAD: rostro confirmado con el simulador `requisitorias-personas` en `error_500` (`PUT /control/modos/…`). Así el `GET` da 503 `FUENTE_NO_DISPONIBLE`, que mi prueba `test_get_rostro_fuente_falla` cubre del lado de la API. No sé si la apertura de VER-02 usa esa fuente; si la usa, tampoco sirve y queda el *fallback* a `flutter_test`.
+4. **En 0.6 el guion pide más que el contrato.** La §4 solo exige FINE y COARSE, y que no esté BACKGROUND. Que no aparezcan `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` ni `GeolocatorLocationService` no lo pide el contrato. `geolocator_android` declara su propio servicio, y el *merge* del manifiesto puede meterlo aunque la app no lo use (NO VERIFICADO; no leí el manifiesto del DEV). Si aparece, se anota y va al LEAD y al ARCH, pero **no es ROJO del contrato**. Solo BACKGROUND es ROJO.
+5. **R5 va a ver también los avisos de mi `integration_test`.** Los pasos 1, 3 y 4 registran avisos de `agente1` con ZZA-101, en consultas propias, así que no chocan con P4 ni con R3. En R5 hay que buscar el `C-xxxx` y el `V-xxxx` de la sesión, no "el último".
+6. **P5 y A6.** Que Android vuelva a preguntar en otra consulta después de un "No permitir" es lo esperado. Un segundo "No permitir" lo deja en `deniedForever`; P5 indica conceder, así que no pasa.
+7. **Lo que está bien:**
+   - IT.2 reinstala y deja el permiso sin conceder (lección O-1).
+   - En AVI-01 con lectura no hay `screencap` ni `uiautomator dump`.
+   - `dumpsys location` pasa solo por el filtro de la M-37.
+   - El pcap se baja solo por `adb pull`.
+   - La limpieza de §8 se hace aunque algo salga ROJO.
+   - Nada en el S26.
+
+### `test/hu09_test.dart`: los 3 avisos de `flutter analyze`, limpios
+
+- Línea 10: saqué `import 'package:flutter/foundation.dart'`. Sobraba, porque `rendering.dart` ya trae lo que usa.
+- Línea 12: saqué `import 'package:flutter/services.dart'`, que no se usaba.
+- Línea 1151: cambié `if (tipo != null) 'tipo': tipo` por `'tipo': ?tipo`. Arma el mismo mapa de la respuesta falsa; no es una aserción.
+
+Ninguna aserción cambió. `flutter analyze test integration_test`: sin avisos. `flutter test test/hu09_test.dart`: 68/68.
