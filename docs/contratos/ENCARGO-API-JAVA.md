@@ -360,3 +360,13 @@ Con esa evidencia arbitro. Si es el reloj, vuelve al humano la decisión de la M
 - **Apagado por defecto:** el log sale solo con una variable de entorno o un nivel de logger que DEV-B elige y me informa. Sin esa variable, la API en Java no registra nada nuevo.
 - **Cómo se enciende en este turno:** con un archivo extra sin versionar en mi scratchpad, que solo agrega la variable a `api`. Ningún archivo versionado la enciende.
 - **Antes del corte:** el log se quita o queda apagado, y eso se revisa en el veredicto.
+
+**Adenda 2 M-14 (9-dic): T3 aceptada y log encendido para la repetición.**
+- **TESTER `4dd7753`, aceptado:** carga B2 contra Java, 1098 pedidos, todos 200. 401 en consultas: 0 de 927. Regla 7: 0 violaciones. **Pico de memoria: 734,5 MiB** para los 6 servicios (`api` 373). DEV-B midió 583 MiB en reposo y 602 MiB tras el humo.
+- **El log se enciende desde la imagen y no con un *override*.** **Reemplaza** la adenda anterior en este punto: el arnés recrea `api` solo con sus archivos, así que un *override* extra se perdería en cada recreación.
+  - Se construyó `api` desde `4dd7753` (que incluye `4e3541b`).
+  - Encima va una capa sin versionar (Dockerfile en el scratchpad del LEAD: `FROM movil-buscador-api:latest` + `ENV LOGGING_LEVEL_API_DIAGNOSTICO=DEBUG`), con la misma etiqueta. Imagen `82be330d…`.
+  - Las recreaciones del arnés (`up --force-recreate` sin `--build`) la conservan.
+  - Al restaurar, `up --build` desde `-hu05` reconstruye la etiqueta con Python.
+- **Control positivo:** sin token, `rechazo_401` con `motivo=sin_bearer`; con un token roto, `motivo=token_malformado`. En el log hay 0 líneas con `eyJ`.
+- **Aviso al TESTER:** punto 2 de la M-14.
