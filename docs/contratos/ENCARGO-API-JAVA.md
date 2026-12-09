@@ -323,3 +323,34 @@ DEV-B espera sin tocar nada.
   - un 401 o un 423 en el **login**, y un 423 en cualquier lado, siguen frenando;
   - **si los 401 en consultas pasan del 5 % de las consultas, frena igual.** Eso ya no es el salto del reloj.
 - En el informe van la tasa de 401 y sus horas. Commit `[TESTER]` solo con el `locustfile` (y su README, si lo tiene).
+
+### M-14 (2026-12-09): la causa de los 401 queda NO VERIFICADA; vuelta 2 del diagnóstico, con evidencia
+
+**Reemplaza:** en la M-13, "Causa" pasa a **hipótesis**. La escala al humano queda **en suspenso** hasta tener evidencia.
+
+**Dato (TESTER):** con la receta de DEV-B **no se reprodujo**. Fueron 2000 pares login → `GET /v1/me` contra Java, todos con 200. En el mismo lapso el medidor confirmó los saltos del reloj: 18 retrocesos en unos 4 minutos, en pares cada ~28,9 s y de 425 a 636 ms cada uno.
+
+Lectura del LEAD:
+- Para que `iat > ahora`, el pedido tiene que llegar **antes** de que el reloj recupere el segundo de emisión. Es decir: hueco entre login y uso < salto − fracción del segundo de `iat`.
+- En el bucle del TESTER el hueco es de ~60 ms, y aun así salió 0.
+- En el arnés el hueco ronda 1 s (cada pedido es un `compose exec`). Eso lo hace **menos** probable todavía, salvo que coincidan los dos saltos del par.
+- La hipótesis no queda descartada, pero tampoco explica bien 3 rojos en 289 logins.
+
+**La API en Java no registra por qué rechaza.** Hoy no hay forma de saber cuál de los caminos dio el 401: `Tokens.validar` (iat, nbf, exp, firma o claims) o `controlarSesion` (sesión no encontrada, cerrada, inactiva o `sub` distinto).
+
+**DEV-B (vuelta 2):**
+1. Agrega **una línea de log de diagnóstico** en cada camino que termina en 401 `NO_AUTENTICADO` o `SESION_VENCIDA`. La línea lleva el motivo con un código fijo (`iat_futuro`, `nbf_futuro`, `exp`, `firma`, `claim_faltante`, `sesion_no_encontrada`, `sesion_cerrada`, `usuario_inactivo`, `sub_distinto`), el `sid` cuando se pueda leer, y `iat` y "ahora" con milisegundos.
+   - **Sin el token**, sin la firma y sin datos personales.
+   - No cambia **nada** de la respuesta HTTP ni de la bitácora. Los logs de la aplicación no forman parte del contrato.
+2. Revisa también si el login puede responder **antes** de que se confirme la transacción que inserta la `sesion`. En ese caso el pedido siguiente no la encontraría y el resultado sería el mismo: `ultima_actividad = creada_en`.
+3. `mvn test` y los diferenciales que toque el cambio. Commit `[DEV-B]`. **Aviso:** `ESTADO DEV-B: M-14 <commit>`. No reconstruyes el compose: lo hago yo.
+
+**TESTER:**
+1. Sigue con motor, simuladores y T3 como en la M-13 y su adenda, **sin cambios**.
+2. **Después de T3, con mi aviso** (yo reconstruyo solo la `api` con el commit de DEV-B):
+   - corres de nuevo la suite de api `--api-java` completa, en segundo plano;
+   - mientras corre, guardas los logs de la `api` **con marca de tiempo y sin perderlos en cada recreación** (por ejemplo, un bucle que vuelve a hacer `docker logs -f --timestamps` sobre el contenedor nuevo de `api`), junto con el medidor de saltos;
+   - por cada 401 inesperado reportas el motivo del log, la hora y la distancia al salto más cercano.
+   - Si no sale ningún 401, también es un dato.
+
+Con esa evidencia arbitro. Si es el reloj, vuelve al humano la decisión de la M-13. Si es otra cosa, se arbitra de nuevo.
