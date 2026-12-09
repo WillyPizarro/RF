@@ -281,3 +281,5 @@ Rutas y commits, como en la M-6 y la M-10: prefijo, `git add` o `git commit --` 
 No toques el compose ni ninguna prueba. **Aviso:** `ESTADO DEV-B: M-12 <causa en una línea>`, con los detalles en tu informe (commit `[DEV-B]`).
 
 **TESTER:** esperas. No corres nada hasta mi aviso.
+
+**Adenda M-12 (9-dic, pista del PM, no es una orden):** puede ser una revocación por marca de tiempo. Por ejemplo, un cierre o un vencimiento que guarda un instante y rechaza los tokens emitidos antes. Si en Java hay una diferencia de precisión (segundos frente a milisegundos, `iat` truncado) o de reloj entre la API y la base, fallaría justo un token emitido en el mismo segundo. Se relaciona con el riesgo de HU-05 que quedó NO VERIFICADO: "un cierre de sesión por 401 pisa un login nuevo". DEV-B lo confirma o lo descarta con evidencia. **El arreglo vuelve al LEAD para arbitrarlo. Si cambia algo observable o el contrato, va al humano antes de aplicarse.**
