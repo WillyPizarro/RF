@@ -437,3 +437,37 @@ Esta entrega no lo desactualiza. Lo único que cambia es el healthcheck explíci
 ### Pendiente
 
 - **T1 (M-11 punto 3):** `docker stats` en reposo y después de un humo corto por HTTPS. Solo con el aviso del LEAD de que el compose está arriba.
+
+## T1 (M-11 punto 3, M-4): memoria del sistema completo con la API en Java (9-dic)
+
+Turno del LEAD: compose del proyecto `movil-buscador` desde `-java`, con base, fotos y el *override* de Java. `db` está en `datos-bd-java` y el motor tiene la galería de 20. No corrí ningún comando `compose`: solo `docker stats`, `docker inspect`, `docker logs` y HTTPS. Las imágenes son `api` `dfbfd932ceb5` (Java), `motor` `1d2a43c80e6c`, `simuladores` `de44d4c8d434`, `db` `b60e90042aa6`, `auth` `ba8c0c82c574` y `proxy` `cd3ad16e6d8d`.
+
+**Tope de la JVM:** `JAVA_TOOL_OPTIONS=-Xmx512m -XX:+ExitOnOutOfMemoryError`. El log de `api` dice `Picked up JAVA_TOOL_OPTIONS`. Ningún contenedor tiene límite de memoria propio (`HostConfig.Memory = 0`). El límite que muestra `docker stats` (29,78 GiB) es la VM de Docker Desktop, no un tope.
+
+**Humo por HTTPS** (`https://localhost:8443`, pasando por el proxy, con `--cacert` de la CA local y `--ssl-no-revoke`, porque Schannel no puede consultar la revocación de una CA local):
+- `agente1`: login 200, motivos 200;
+- placa `ABC-123` y `XYZ-999`: 200 `placa_no_registrada` (40 y 29 ms);
+- rostro con una foto sintética de la galería (`SIM-P-0001__1.jpg`): 200 `candidato` (168 ms).
+
+En total, 3 logins y 3 consultas, de las que una es de rostro. La clave salió solo de `CLAVE_USUARIOS_PRUEBA`, sin imprimirla, como pide la adenda. No se leyó ninguna otra variable de `infra/.env`. Los tokens no se imprimieron. La foto se copió al scratchpad y se borró al terminar.
+
+**`docker stats --no-stream`:**
+
+| Servicio | Reposo (20:57:23Z) | Después del humo (20:58:00Z) |
+|---|---|---|
+| `api` (Java) | 288,4 MiB | 294,4 MiB |
+| `motor` (20 personas) | 173,4 MiB | 183,8 MiB |
+| `db` | 55,0 MiB | 55,7 MiB |
+| `simuladores` | 36,6 MiB | 36,6 MiB |
+| `proxy` | 17,8 MiB | 19,9 MiB |
+| `auth` | 11,8 MiB | 11,7 MiB |
+| **Suma** | **583,0 MiB (0,57 GiB)** | **602,1 MiB (0,59 GiB)** |
+
+**Lectura:**
+- Con un humo corto, el sistema completo usa unos 0,6 GiB, muy por debajo de los ~3 GB de aviso y de los 4 GB del VPS mínimo.
+- La `api` en Java es el servicio más grande, unos 290 MiB, pero no se acerca a su tope: el *heap* puede crecer hasta 512 MiB. A eso se suma la memoria fuera del *heap* (metaspace, hilos, caché de código). Con carga, la `api` puede llegar a unos 0,7 GiB.
+- Esto no es la carga. El pico lo mide el TESTER en T3 (carga B2, `informes/TESTER-CARGA.md`).
+
+**Efectos del humo** (solo datos sintéticos): en `datos-bd-java` quedan 2 consultas de placa y 1 de rostro con candidato y revisión pendiente. La captura cifrada se purga sola a las 24 h (1.13). En la bitácora quedan sus eventos y 3 `LOGIN_OK`.
+
+**Para el LEAD (dato, no es de T1):** el `up --build` con el *override* reetiquetó `movil-buscador-api:latest` con la imagen de Java. La imagen de Python anterior (`084ed37db2b0`) ya no existe. Mi `apipy` del entorno aislado usa ese nombre: antes de otra comparación con Python hay que reconstruirla. La restauración desde `-hu05` con `--build` la vuelve a crear.
