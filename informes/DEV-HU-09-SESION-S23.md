@@ -1,14 +1,14 @@
 # Sesión del S23 de HU-09 · lunes 14-dic (preparación, M-10)
 
-**Contrato:** `docs/contratos/CONTRATO-HU-09.md` v1.4 (§3, §4 y §8.1 punto 5.3). **Encargo:** `docs/contratos/ENCARGO-HU-09.md`, M-10 (DEV-A, punto 3).
-**Quién:** el humano mueve el teléfono y escribe las claves; el PM acompaña; DEV-A corre los `adb`; el TESTER verifica este guion antes de la sesión. **Nada en el S26.**
-**Duración estimada:** unas 2 h (bloques con su tiempo abajo).
+**Contrato:** `docs/contratos/CONTRATO-HU-09.md` v1.4 (§3, §4 y §8.1 punto 5.3). **Encargo:** `docs/contratos/ENCARGO-HU-09.md`, M-10 (DEV-A, punto 3), con la adenda y la adenda 2 de la M-10.
+**Quién:** el humano mueve el teléfono y escribe las claves; el PM acompaña; DEV-A corre los `adb` y el `integration_test`; el LEAD cambia los modos del simulador (§6, R2b); el TESTER verifica este guion antes de la sesión y lee los resultados del `integration_test`. **Nada en el S26.**
+**Duración estimada:** unas 2 h 15 min con el humano (bloques con su tiempo abajo; R2b suma unos 15 min a las 2 h de la M-10).
 **Estado de esta preparación:** es un borrador para que lo verifique el TESTER. **El APK no está compilado** (se compila con el aviso del LEAD, §1). No se corrió ningún `adb` ni compose para escribirlo.
 
 ## Reglas durante la sesión
 
 - **Registro:** fuera del repositorio, en `C:\Willy\Trabajo\MININTER\Movil_Buscador_capturas\HU09\resultados-sesion.md` (copia de este guion). Columna "Resultado": `OK`, `ROJO: <qué se vio>` o `NO HECHO: <por qué>`. Un `ROJO` se avisa al LEAD en el momento y **no se arregla en la sesión**.
-- **Coordenadas (A14, ADR-0016 punto 4):** la pantalla AVI-01 con una lectura **no se captura** (`screencap` escribe en el teléfono) ni se vuelca (`uiautomator dump` sacaría el texto). Al registro va solo "5 decimales: sí/no", "± N m: sí/no" y "hora de la lectura = hora del teléfono al pulsar: sí/no", **nunca los valores**. `dumpsys location` solo por el filtro de la M-37 (§5, por stdin y sin guardar). Se capturan AVI-01 solo **sin** ubicación (sin permiso, no disponible, "Obteniendo ubicación…").
+- **Coordenadas (A14, ADR-0016 punto 4):** la pantalla AVI-01 con una lectura **no se captura** (`screencap` escribe en el teléfono) ni se vuelca (`uiautomator dump` sacaría el texto). Al registro va solo "5 decimales: sí/no", "± N m: sí/no" y "hora de la lectura = hora del teléfono al pulsar: sí/no", **nunca los valores**. `dumpsys location` solo por el filtro de la M-37 (§5, por stdin y sin guardar). **AVI-01 se captura solo en "Obteniendo ubicación…"** (adenda M-10, respuesta 4); para los demás estados de AVI-01 vale la captura de `flutter_test`.
 - **Claves:** las escribe el humano en el teléfono. DEV no escribe claves por `adb` (incidente del 3-dic) ni vuelca pantallas de login.
 - **Rostros (H5):** solo integrantes con consentimiento firmado (ADR-0008); ninguna captura de pantalla con un rostro (REV-02 no se captura).
 - **Red:** pcap solo por `adb pull` a `C:\Willy\Trabajo\MININTER\flutter-capturas\red\hu09\`; al registro van dominios, categorías, conteos y horas, nunca valores.
@@ -31,7 +31,7 @@
 
 | Paso | Qué hace | Esperado | Resultado |
 |---|---|---|---|
-| 0.1 | Antes del turno: `infra/.env` **no existe** en `-hu09java`. Lo pone quien diga el LEAD, mirando antes el de `-hu05` (regla "mirar antes de sobrescribir"); no se versiona | Existe; las tres `MOTOR_UMBRAL_*` y `SIM_FOTOS_ORIGEN` como en `-hu05` | |
+| 0.1 | `infra/.env` en `-hu09java`: lo copia **el LEAD** al abrir el turno y lo borra al cerrarlo; nadie más lo crea ni lo lee (adenda M-10, respuesta 1). DEV-A solo comprueba `Test-Path infra/.env` | `True` | |
 | 0.2 | `$C ps` | `db`, `auth`, `simuladores`, `motor`, `api` (Java) y `proxy` arriba **desde `-hu09java`**; `api` y `motor` *healthy* | |
 | 0.3 | `curl.exe -k -s -o NUL -w "%{http_code}" https://localhost:8443/v1/salud` | `200` | |
 | 0.4 | `motor/salud` como en la M-30/M-34 | `listo`, 20 personas, `demo-nocal-2026-11-26` (0,363 / 0,28). Si difiere, no se empieza y se avisa al LEAD | |
@@ -49,7 +49,7 @@
 
 | Paso | Qué hace | Esperado | Resultado |
 |---|---|---|---|
-| IT.1 | Lo corre quien diga el LEAD, con el comando y las precondiciones que deje el TESTER. DEV hace antes las comprobaciones de pantalla y túnel | Lo que diga el TESTER | |
+| IT.1 | Lo corre **DEV-A** (adenda M-10, respuesta 2): comprobaciones de pantalla y túnel, y `flutter test integration_test/...` en el S23 con el comando y las precondiciones que dejó el TESTER en `c1bc8c9`. El TESTER no toca el teléfono: lee el resultado y lo vuelca en su informe | Lo que diga el TESTER | |
 | IT.2 | **Después:** `flutter test` instala su propia build. Se repite 0.10 entero (desinstalar, instalar el APK de §1, sin permiso de ubicación) para que los pasos del humano corran sobre el APK anotado (lección O-1 de HU-05) | `granted=false` de nuevo | |
 
 ## 4. Con el humano: placa (unos 40 min)
@@ -61,12 +61,12 @@ Placas sintéticas del simulador con requisitoria: `ZZ1-228`, `ZZ1-906`, `ZZ2-49
 | P0 | Abrir la app e ingresar | **Ningún** diálogo de ubicación al abrir ni al ingresar (A4) | |
 | P1 | `ZZ0-229` | PLA-04/PLA-06 **sin** botón (A2) | |
 | P2 | `ZZ1-228`, motivo "Control vehicular" | PLA-05 con "Avisar al 105 (simulado)", con borde, no rojo (A1). Captura `PLA-05-boton` | |
-| P3 | Pulsar el botón | Aparece AVI-00 (A4). Captura `AVI-00`. El humano elige **No permitir** → AVI-01 "Ubicación no disponible: la app no tiene permiso de ubicación." (A6). Captura `AVI-01-sin-permiso`. Tarjeta "SIMULACIÓN" arriba, "Placa: ZZ1-228", ID `C-xxxx`, "No incluye fotos.", ninguna imagen (A8) | |
+| P3 | Pulsar el botón | Aparece AVI-00 (A4). Captura `AVI-00`. El humano elige **No permitir** → AVI-01 "Ubicación no disponible: la app no tiene permiso de ubicación." (A6). Sin captura (adenda M-10). Tarjeta "SIMULACIÓN" arriba, "Placa: ZZ1-228", ID `C-xxxx`, "No incluye fotos.", ninguna imagen (A8) | |
 | P4 | "Cancelar" y pulsar otra vez en la **misma** consulta | Vuelve al resultado sin registrar (A9); al pulsar otra vez **no** aparece AVI-00 (A6, una vez por consulta). "Registrar aviso simulado" → AVI-02 con `C-xxxx · hh:mm` (A10). Captura `AVI-02`. "Volver al resultado" → botón desactivado "Aviso simulado registrado · hh:mm" (A3). Captura `PLA-05-desactivado` | |
 | P5 | **Adentro**, nueva consulta `ZZ1-906`, pulsar | En **otra** consulta Android vuelve a preguntar (decisión interna 7 del informe; se anota si no). El humano elige **Mientras se usa la app** y "Precisa". AVI-01 con "Obteniendo ubicación…" y "Registrar" desactivado (A5; captura `AVI-01-obteniendo` solo si no hay lectura en pantalla). Resultado dentro de 10 s: con lectura (5 decimales, "± N m", hora = hora del teléfono al pulsar) **o** "Ubicación no disponible." (A7). Se anota cuál, sin valores. **"✕"** | |
 | P6 | Atrás del sistema en AVI-01 (abrir otra vez y volver con Atrás) | Vuelve al resultado; nada registrado (A9) | |
 | P7 | **Afuera** (ventana o balcón, cielo abierto), misma consulta `ZZ1-906`, pulsar y esperar | Lectura dentro de 10 s (si no hay *fix*, "Ubicación no disponible." y se anota la hora: con O4 no hay red de Google que ayude). Hora de la lectura = hora del teléfono al pulsar (pendiente M-8). "Registrar" → AVI-02 | |
-| P8 | **GPS apagado:** `adb shell cmd location set-location-enabled false`; `adb shell settings get secure location_mode` → `0`. Nueva consulta `ZZ2-491`, pulsar | "Ubicación no disponible." (A7), nunca una ubicación anterior. Captura `AVI-01-no-disponible`. "Cancelar". Después `adb shell cmd location set-location-enabled true` → `location_mode` `3` | |
+| P8 | **GPS apagado:** `adb shell cmd location set-location-enabled false`; `adb shell settings get secure location_mode` → `0`. Nueva consulta `ZZ2-491`, pulsar | "Ubicación no disponible." (A7), nunca una ubicación anterior. Sin captura (adenda M-10). "Cancelar". Después `adb shell cmd location set-location-enabled true` → `location_mode` `3` | |
 | P9 | `adb pull` del pcap de la corrida A a `flutter-capturas\red\hu09\`; lector propio (SNI, DNS, bytes, hora) | De la app, **ningún** destino fuera de la API. Ojo: la API va por `adb reverse` (loopback), que PCAPdroid probablemente **no** ve; lo que cuenta es que no aparezca ningún otro destino de la app en la ventana de P2 a P8 (fuera de `firebaselogging` con el job, ya conocido de HU-05) | |
 
 ## 5. FUSED_PROVIDER (riesgo NO VERIFICADO del ADR-0016, para el ARCH; unos 15 min)
@@ -76,12 +76,27 @@ Placas sintéticas del simulador con requisitoria: `ZZ1-228`, `ZZ1-906`, `ZZ2-49
 | F1 | PCAPdroid corrida B, filtro por `com.google.android.gms`; repetir una lectura como P7 (nueva consulta, abrir AVI-01 y cancelar) | Se anotan los hosts de `gms` en la ventana de la lectura (¿algún `*.googleapis.com` de ubicación?). Sin interpretar más: va al ARCH | |
 | F2 | `adb shell dumpsys location` por el filtro de la M-37 (stdin, sin guardar), ampliado para sacar solo el **nombre del proveedor** de las solicitudes de `$P` (secciones de historial por proveedor) | Se anota si la solicitud de la app fue a `fused` o a `gps`. Ninguna coordenada en pantalla ni en el registro | |
 
-## 6. Con el humano: rostro y revisor (unos 30 min; H5 de HU-06)
+## 6. Con el humano: rostro y revisor (unos 45 min con R2b; H5 de HU-06)
 
 | Paso | Qué hace | Esperado | Resultado |
 |---|---|---|---|
 | R1 | `agente1`, motivo "Operativo", captura en vivo de **P1** (en la galería, consentimiento firmado) | ROS-05 "Posible coincidencia — requiere revisión", **sin** botón (A2). Se anota solo el `V-xxxx`. Hasta 3 intentos (regla de H1 de HU-05); si ninguno da ROS-05, R2 a R4 quedan `NO HECHO` | |
 | R2 | `revisor1` abre esa tarjeta y decide **Confirmar coincidencia** con motivo | REV-02 y REV-04 **sin** botón (A2). Sin capturas de REV-02 | |
+
+### R2b · A13 con la API real (adenda 2 M-10; unos 15 min; **antes de R3**, porque el foco del paso 5 necesita el botón y el aviso todavía sin registrar)
+
+Como `agente1`, con TalkBack **encendido** (lo enciende el humano). El LEAD cambia el modo de `requisitorias-personas` con `PUT /control/modos` desde la red interna y dice en voz alta cada cambio; DEV-A anota la hora. Las capturas de esta sección no tienen coordenadas ni rostros (VER-02 muestra solo `V-xxxx` y la revisión).
+
+| Paso | Qué hace | Esperado | Resultado |
+|---|---|---|---|
+| A13.0 | Control previo, hecho por el LEAD en el turno de compose (no en la sesión): con la fuente en `error_500`, el detalle da 200 y `aviso-105` de rostro 503 o 502 | Anotado por el LEAD. Si falló, se arbitró antes del lunes y R2b sigue lo que decida | |
+| A13.1 | **LEAD:** fuente en `error_500` | Confirmado por el LEAD | |
+| A13.2 | Abrir VER-02 de `V-xxxx` desde "Mis verificaciones" | VER-02 con la revisión confirmada y, **en lugar del botón**, el bloque gris "No se pudo preparar el aviso simulado al 105; intente nuevamente" con "Reintentar". TalkBack **no** lo anuncia solo (sin `liveRegion` en la carga inicial); orden de lectura título → resultado → datos → bloque. "Reintentar" se anuncia como "Reintentar, aviso al 105 (simulado)". Captura `VER-02-A13-bloque` | |
+| A13.3 | "Reintentar" con la fuente **todavía en error** | Mientras pide: el bloque se queda, "Comprobando…" se anuncia y "Reintentar" está desactivado. Al fallar otra vez: el bloque vuelve y **esta vez** TalkBack lo anuncia (`liveRegion`). Nunca AVI-01 | |
+| A13.3b | **Propuesta de DEV-A, a aceptar por el LEAD (para medir los ~40 dp):** con `error_500` "Comprobando…" dura milisegundos y no se puede capturar. El LEAD pone la fuente en `latencia` (5000 ms, por encima de `FUENTE_TIMEOUT_S` = 3; la API responde 503 en unos 6 a 7 s tras su reintento, CONTRATO-HU-03). "Reintentar" y, durante "Comprobando…", `adb exec-out screencap -p > VER-02-A13-comprobando.png` | Captura con "Comprobando…" visible. **Medición:** se compara con `VER-02-A13-bloque` la posición vertical de lo que está debajo del bloque (en el S23, 1 dp = 2,625 px; 40 dp ≈ 105 px) y se anota el desplazamiento en dp. Al terminar, la API da 503 y el bloque vuelve anunciado, como en A13.3. Si el LEAD no acepta `latencia`, se mide con `adb shell screenrecord --time-limit 10` en A13.3 (archivo bajado por `adb pull` y borrado del teléfono) o queda `NO HECHO` | |
+| A13.4 | **LEAD:** fuente en `normal` | Confirmado por el LEAD | |
+| A13.5 | "Reintentar" | Aparece "Avisar al 105 (simulado)" en lugar del bloque y **el foco de TalkBack pasa a ese botón**. Captura `VER-02-A13-reintento-bien`. El aviso **no** se registra aquí: se sigue en R3 | |
+| A13.6 | Si en A13.2 no aparece el bloque (la vista previa respondió bien) o el LEAD no pudo cambiar la fuente | A13 en el teléfono queda `NO VERIFICADO`; vale `flutter_test` (adenda 2). Se avisa al LEAD y se sigue en R3 | |
 | R3 | `agente1` abre VER-02 de `V-xxxx` y pulsa el botón | VER-02 con el botón (A1). AVI-01 de rostro: por cada candidato "Código de requisitoria: …" y "Persona: …", la línea "Posible coincidencia — requiere revisión", `V-xxxx`, "No incluye fotos.", ninguna imagen (A8). Registrar → AVI-02 | |
 | R4 | Salir de VER-02 y volver a abrirla | Botón desactivado con la hora (A3, al volver a abrir) | |
 | R5 | `supervisor1`: BIT-01 y BIT-02 del evento | `AVISO_105_SIMULADO` con `C-xxxx` / `V-xxxx` (v1.3), sin coordenadas. Capturas `BIT-01`, `BIT-02` | |
@@ -91,7 +106,7 @@ Placas sintéticas del simulador con requisitoria: `ZZ1-228`, `ZZ1-906`, `ZZ2-49
 | Paso | Qué hace | Esperado | Resultado |
 |---|---|---|---|
 | U1 | TalkBack en AVI-01 (sin lectura en pantalla: sin permiso o GPS apagado) | El foco empieza en el título; "SIMULACIÓN" se lee antes que el mensaje; botones de 48 × 48 (A15) | |
-| U2 | TalkBack en A13 | Ver pendiente 1: en la sesión real no se puede hacer fallar solo el `GET` | |
+| U2 | TalkBack en A13 | Hecho en R2b (§6) | |
 | U3 | TalkBack: botón ⓘ (OCR-01, ROS-02) y flecha ← | Al cerrar la tarjeta el foco vuelve al ⓘ; ← se anuncia como "Volver" (pendiente H6.1 de HU-05) | |
 | U4 | Símbolos ✕, ← y ⓘ en PLA-05, AVI-01 a AVI-03 | Se ven como símbolos (en `flutter_test` salen como recuadro) | |
 
@@ -111,7 +126,7 @@ Placas sintéticas del simulador con requisitoria: `ZZ1-228`, `ZZ1-906`, `ZZ2-49
 
 | # | Pendiente | Origen | Dónde en el guion |
 |---|---|---|---|
-| 1 | **TalkBack en A13** y "**Comprobando…**" que empuja el botón unos 40 dp. En el S23 real no se puede hacer fallar solo el `GET …/aviso-105`. **Propuesta, a decidir por el LEAD:** una prueba de `integration_test` del TESTER que monte la app con `MockClient` en el teléfono y se detenga en el bloque de A13, para mirar TalkBack y el desplazamiento | M-8 (b), M-9 | U2 |
+| 1 | **TalkBack en A13** y "**Comprobando…**" que empuja el botón unos 40 dp. Con la API real y la fuente `requisitorias-personas` en error (adenda 2 M-10) | M-8 (b), M-9 | R2b |
 | 2 | TalkBack en **A15** | M-8, M-9 | U1 |
 | 3 | Foco del botón **ⓘ** y la flecha **←** con TalkBack | H6.1 de HU-05, M-9 | U3 |
 | 4 | **AVI-00** (diálogo del sistema; no sale en `flutter_test`) | M-8 | P3, P5 |
@@ -122,7 +137,6 @@ Placas sintéticas del simulador con requisitoria: `ZZ1-228`, `ZZ1-906`, `ZZ2-49
 | 9 | Símbolos ✕, ←, ⓘ | M-8 | U4 |
 | 10 | Decisión interna 7 (Android vuelve a preguntar en otra consulta tras una negativa) | Informe §3 | P5 |
 
-**Fuera de este guion, para el LEAD:**
-- `infra/.env` falta en `-hu09java` (0.1).
-- Quién corre `integration_test` (IT.1).
-- Captura de AVI-01 **con** lectura: por la regla de las coordenadas propongo no tomarla en el S23; el UX ya tiene `AVI-01-placa-con-ubicacion` de `flutter_test` (con datos del doble).
+**Respondido por el LEAD (adenda y adenda 2 de la M-10):** `infra/.env` lo pone y lo quita el LEAD (0.1); el `integration_test` lo corre DEV-A (IT.1); ninguna captura ni log con coordenadas reales, AVI-01 solo en "Obteniendo ubicación…"; A13 con la fuente en error (R2b).
+
+**Abierto para el LEAD:** A13.3b, usar `latencia` (5000 ms) para que "Comprobando…" dure lo suficiente para medir los ~40 dp. Si se acepta, conviene sumarlo al control previo A13.0 (con `latencia`, `aviso-105` de rostro da 503 en ≤ 7 s).
