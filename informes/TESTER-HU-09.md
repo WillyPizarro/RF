@@ -76,3 +76,57 @@ flutter test test/hu09_test.dart test/repositorio_test.dart
 - **Hallazgo (b1):** sin `GeolocatorLocationService` ni `FOREGROUND_SERVICE*` en el manifiesto final. Se comprueba con `apkanalyzer` cuando haya APK; en esta etapa no se compila.
 - GPS real, diálogo de permiso del sistema y 10 s reales: van en `integration_test` y en la sesión del S23 (§5), más adelante.
 - El lado de la API (`services/api/tests/`) no es de esta etapa.
+
+## M-10 (9-dic): rama `hu-09-java`, contrato v1.4 §8.1 — pruebas de la API (solo `--api-java`), `flutter test` e `integration_test`
+
+Worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-hu09java`, rama `hu-09-java` (`hu-09` `7e939c1` + merge local de `api-java` `1e30504`; sin push). **Sin contenedores, sin compose, sin `--integracion`, sin adb.** No leí `services/api-java/` ni el código de la app. De la implementación real de la ubicación uso solo el nombre que da el informe del DEV-A (`informes/DEV-HU-09.md` §1: `UbicacionAvisoDispositivo`).
+
+### 1. Pruebas de la API (§5, primera fila): `services/api/tests/test_hu09_aviso_105.py`, SIN CORRER
+
+**Se omiten sin `--api-java`** (`skipif` de módulo, como N10), porque la API en Python no tiene el *endpoint*. Las consultas se arman como en HU-03 (placa) y HU-05/06 (rostro con el doble del motor y la decisión del revisor por la API). El código y el nombre de cada candidato se leen de la fuente `requisitorias-personas` del simulador, no se copian.
+
+| Caso del contrato | Prueba |
+|---|---|
+| §1.1 placa habilitada: 200, `habilitado` true, `registrado_en` null, `mensaje` {placa, candidatos null}, sin código (P1); la vista previa no registra (decisión 4) | `test_get_placa_habilitada` |
+| §1.1 placa sin requisitoria / no registrada → no habilitada, `mensaje` null | `test_get_placa_no_habilitada[ZZB-201, ZZZ-999]` |
+| §1.1 rostro confirmado: todos los candidatos en su orden (P2 = A), `orden`, `codigo_requisitoria`, `nombre` de la fuente; sin score, `persona_ref_id` ni foto | `test_get_rostro_confirmado` |
+| Rostro descartado / no concluyente → no habilitada | `test_get_rostro_no_confirmado[descartar, no_concluyente]` |
+| Rostro pendiente de revisión y sin coincidencia → no habilitadas (GET y 409 en POST) | `test_get_rostro_pendiente_y_sin_candidato` |
+| §1.1 fuente de personas: 503 `FUENTE_NO_DISPONIBLE` / 502 `FUENTE_RESPUESTA_INVALIDA`, sin mensaje a medias (regla 7) | `test_get_rostro_fuente_falla[error_500, malformada]` |
+| §1.1 base caída → 503 `SERVICIO_NO_DISPONIBLE` (detiene `db` y la vuelve a iniciar; `disruptiva`) | `test_get_base_caida` |
+| §1.2 habilitada y sin aviso: 201 {consulta_id, registrado_en con Z}; un evento; la consulta no cambia; GET después: `habilitado` false, `registrado_en` igual, `mensaje` sigue | `test_post_placa_registra_un_aviso[True, False]` |
+| §1.2 rostro: 201 y ni la consulta ni la revisión cambian | `test_post_rostro_registra_y_no_cambia_la_revision` |
+| §1.2 ya tiene aviso → 409 `AVISO_YA_REGISTRADO`, nada nuevo | `test_post_ya_registrado` |
+| §1.2 no habilitada → 409 `AVISO_NO_HABILITADO`, nada | `test_post_no_habilitada[ZZB-201, ZZZ-999]` |
+| §1.2 dos `POST` a la vez → un 201 y un 409 `AVISO_YA_REGISTRADO`, un evento | `test_post_dos_a_la_vez` |
+| §1.2 cuerpo inválido (texto, número, null, vacío, `latitud`, `longitud`, otro campo, lista, no JSON) → 422 `SOLICITUD_INVALIDA`, nada, sigue habilitada | `test_post_cuerpo_invalido[8]`, `test_post_cuerpo_no_json` |
+| §1.2 bitácora no escribible (E8) → 503 `SERVICIO_NO_DISPONIBLE` y **no** queda aviso | `test_post_bitacora_caida` |
+| §1 otro rol (revisor, supervisor) → 403 `SIN_PERMISO` con `ACCESO_DENEGADO`, en GET y POST | `test_otro_rol[revisor1, supervisor1]` |
+| §1 consulta ajena, inexistente o id no UUID → 404 `CONSULTA_NO_ENCONTRADA` "La consulta no existe", sin `ACCESO_DENEGADO` | `test_consulta_no_encontrada[ajena, inexistente, no-uuid]` |
+| Sin sesión → 401 `NO_AUTENTICADO` | `test_sin_sesion[sin-token, token-invalido]` |
+| §2 evento: `usuario_id`, `rol` agente, `consulta_id`, `parametros` = {ubicacion_disponible, tipo}; `motivo`, `resultado`, `score`, `captura_id` null; nunca coordenadas | `_evento_ok` en las pruebas de 201 |
+| §2 `GET /v1/bitacora?tipo=AVISO_105_SIMULADO` | `test_bitacora_filtra_el_evento` |
+| §1.2 `X-Id-Traza` y `no-store` en todas las respuestas; nunca la palabra prohibida | `cabeceras()` en cada respuesta revisada |
+
+**`--collect-only`:** sin `--api-java`, **416** en `services/api/tests` (381 + 35 de HU-09); con `--api-java`, **416**. Sin contenedores, con `-rs`: sin `--api-java` las 35 se omiten con el motivo de la §8.1; con `--api-java`, por falta de `--integracion`.
+
+**NO VERIFICADO hasta el turno de compose:** todo lo de arriba. "La API no contacta nada fuera del sistema" (§1.2) no tiene prueba de caja negra en la suite; lo cubre la red de la sesión del S23 (§4, PCAPdroid) y `test_red.py`.
+
+### 2. `flutter test` completo en la rama integrada: **241/241**
+
+`flutter test` desde `apps/movil` (sin `-v`), 9-dic: **241 en verde, 0 rojos** (igual que la M-9). `flutter analyze integration_test`: sin avisos.
+
+### 3. `integration_test` para el S23 (lunes 14-dic), LISTO y SIN CORRER
+
+Archivos nuevos en `apps/movil/integration_test/`. Cada uno trae en la cabecera los `adb` de la precondición, y la prueba **comprueba esa precondición con `Geolocator`** antes de empezar. Si no se cumple, falla sin tocar nada. La app arranca con las dependencias reales y `UbicacionAvisoDispositivo()`. La bitácora se lee por la API real, como supervisor.
+
+| Archivo | Caso | Precondición (DEV por adb) | Qué comprueba |
+|---|---|---|---|
+| `hu09_a4_a5_permiso_y_lectura_test.dart` | A4, A5 (afuera) | Permiso sin pedir (`pm revoke` + `clear-permission-flags`), ubicación encendida; la persona acepta AVI-00 | Permiso `denied` (nunca pedido) en PLA-05, antes de pulsar; concedido después de AVI-00; "Obteniendo ubicación…" con "Registrar" desactivado; lectura con 5 decimales y "± N m" ≤ 10 s + 5; horas del momento; "No incluye fotos."; registro → evento `{true, placa}` sin coordenadas |
+| `hu09_a6_sin_permiso_test.dart` | A6 | Permiso denegado y fijado (`user-fixed`) | Texto de sin permiso, sin coordenadas; Cancelar no registra; la segunda apertura no vuelve a pedirlo; registro → `{false, placa}` |
+| `hu09_a7_gps_apagado_test.dart` | A7 (GPS apagado) | Permiso concedido, `set-location-enabled false` | "Ubicación no disponible." en ≤ 15 s, sin coordenadas ni texto de permiso; registro → `{false, placa}` |
+| `hu09_a5_a7_interior_test.dart` | A5/A7 (adentro, con o sin *fix*) | Permiso concedido, ubicación encendida, lejos de ventanas | Dos aperturas: cada una resuelve en ≤ 15 s; con lectura, "± N m"; sin lectura, "Ubicación no disponible." y ninguna coordenada; horas del momento (nunca una lectura vieja); no registra |
+
+Apoyo: `soporte_hu09.dart` (reusa `soporte_hu05.dart`: `conAgente`, `eventosDe`, `horaServidor`, `tocarVisible`).
+
+**Fuera de `integration_test` (van al guion de DEV-A, que el TESTER verifica):** AVI-00 con "No permitir" tocado por la persona; §4, los permisos del APK (`apkanalyzer`: FINE y COARSE, **sin** BACKGROUND) y la red con PCAPdroid; el aviso de rostro desde VER-02 (H5 de HU-06), TalkBack (A13, A15), el foco del botón ⓘ y de la flecha ←, FUSED_PROVIDER (ARCH) y "Comprobando…" de 40 dp.
