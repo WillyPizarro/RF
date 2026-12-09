@@ -315,3 +315,11 @@ La regla es la misma, sin margen en ninguna de las dos.
 - `ESTADO TESTER: M-11 T3 <commit>`. Si el pico pasa de unos 3 GB, me avisas en el momento.
 
 DEV-B espera sin tocar nada.
+
+**Adenda M-13 (9-dic): freno de la carga en T3.** El TESTER preguntó qué hacer con el freno de `pruebas/carga/locustfile.py` (M-31, adenda 3), que corta la corrida ante cualquier 401 o 423. **Decisión del LEAD: opción B**, con tres condiciones:
+- El cambio va detrás de una opción **apagada por defecto**, por variable o argumento. Sin la opción, la carga se comporta exactamente como hoy.
+- Con la opción encendida:
+  - un 401 en una **consulta** se cuenta con su hora y la carga sigue;
+  - un 401 o un 423 en el **login**, y un 423 en cualquier lado, siguen frenando;
+  - **si los 401 en consultas pasan del 5 % de las consultas, frena igual.** Eso ya no es el salto del reloj.
+- En el informe van la tasa de 401 y sus horas. Commit `[TESTER]` solo con el `locustfile` (y su README, si lo tiene).
