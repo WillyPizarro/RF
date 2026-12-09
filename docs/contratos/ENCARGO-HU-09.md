@@ -213,3 +213,24 @@ Endpoint de DEV-B en Java (20 al 23-dic, después del merge de `api-java`) → r
 **Control previo en el turno de compose (LEAD):** con la fuente en `error_500`, el detalle tiene que dar 200 y `aviso-105` de rostro 503 o 502. Así se descarta que la implementación en Java consulte la fuente al pedir el detalle. Si eso falla, se arbitra antes del lunes.
 
 **DEV-A:** actualiza el guion `informes/DEV-HU-09-SESION-S23.md` con este orden. Commit `[DEV]`.
+
+**Adenda 3 M-10 (9-dic): guion del S23 y turno de compose.**
+- **Aceptados:**
+  - TESTER `b7b0eb7`: guion verificado sin bloqueos; orden de IT.1 a4_a5 → interior → a7 → a6; analyze limpio, 68/68.
+  - DEV-A `d0ab9aa`: guion §6 R2b para A13 y adenda 1 aplicada. Duración: unas **2 h 15 min**.
+- **A13.3b (decisión del LEAD):** para capturar "Comprobando…" y medir los ~40 dp, la fuente va en modo **`latencia` de 5000 ms**, mayor que `FUENTE_TIMEOUT_S` de 3 s, así que la API da 503 en ~6-7 s. Lo pone el LEAD, solo para ese paso. Si no alcanza, `screenrecord` sin datos personales y, si no, NO HECHO.
+- **Observaciones del TESTER para DEV-A**, que corrige el guion **antes del lunes** en un commit `[DEV]`:
+  1. IT.1 necesita al humano en AVI-00, y el paso a4_a5 va junto a la ventana o con P7.
+  2. `pm set/clear-permission-flags` está NO VERIFICADO en el S23. Si falla, A6 queda NO HECHO y lo cubren P3 y P4.
+  3. U2/§9.1 todavía dice `MockClient`: se reemplaza por la adenda 2.
+  4. Si aparecen FOREGROUND_SERVICE o GeolocatorLocationService en 0.6, se anotan. No son ROJO del contrato.
+  5. En R5 se buscan los ID C-/V- de la sesión, porque las IT también registran avisos.
+- **Turno arriba (LEAD, 9-dic):**
+  - desde `-hu09java` en `b7b0eb7`, con el *override* Java;
+  - `db` sobre `datos-bd-java`, imagen sin la capa del log;
+  - `/v1/salud` 200 (0.2.0); motor con 20 personas, `demo-nocal-2026-11-26`;
+  - `aviso-105` sin token responde 401.
+- **TESTER, en el turno, en este orden:**
+  1. **Control previo de A13.** Con una consulta de rostro de agente1 con candidato confirmado y la fuente `requisitorias-personas` en `error_500`: `GET /v1/consultas/{id}` da 200 y `GET aviso-105` da 503 o 502. Con la fuente en `latencia` de 5000 ms: el detalle da 200 y `aviso-105` da 503 en ~6-7 s, con el tiempo medido. Después, la fuente vuelve a `normal`. Si algo no da así, paras y me avisas.
+  2. `test_hu09_aviso_105.py` y la suite de api `--api-java --integracion` completa (416), en segundo plano y sin cortar. Sin `-l`.
+  3. **Aviso:** `ESTADO TESTER: HU-09 turno <commit>, conteos, control A13`.
