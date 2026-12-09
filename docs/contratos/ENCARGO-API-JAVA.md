@@ -433,3 +433,22 @@ Ninguna de las dos vueltas lo atrapó con el log encendido. Por la regla de las 
 - Informe y commit `[TESTER]`. **Aviso:** `ESTADO TESTER: M-17 <commit>, conteos`.
 
 **Después:** el LEAD restaura `-hu05` y lo detiene, y borra `-java/infra/.env`.
+
+**Cierre M-17 (9-dic): suite de api contra Java con V27 VERDE, aceptada.** TESTER `5573068`, informe §6.6:
+- **381 recogidas: 358 verdes, 0 rojos, 23 omitidas.** Las 375 del gate salen iguales prueba por prueba (352/0/23).
+- N10 6/6 en verde: control positivo, `iat` +3/+10, `nbf` +3/+10 y `exp` −1.
+- 0 `eyJ` en los logs y 0 `JWT_SECRETO` en la salida.
+- Medidor: 42 retrocesos de 0 a 33 ms, así que el margen frente al reloj real no se ejercitó. Lo cubre N10.
+
+**Restaurado:**
+- `-java/infra/.env` borrado.
+- `-hu05` `up -d --build --force-recreate`: `api` en Python, `/v1/salud` 200, `db` sobre `datos-bd`.
+- `stop`: 0 contenedores arriba.
+- Volúmenes y respaldos conservados.
+
+**Queda para el corte:**
+- el log de diagnóstico, que se quita o queda apagado;
+- rutas 94/96 por el orden de `Allow`, informativo;
+- `estado_carga.py` usa `python` dentro de `api`, hallazgo del TESTER;
+- el riesgo de `iat` sin margen en el Python de `main`;
+- el volumen `datos-bd-java`, que se decide al cierre.
