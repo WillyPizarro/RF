@@ -413,3 +413,23 @@ Ninguna de las dos vueltas lo atrapó con el log encendido. Por la regla de las 
 2. `--collect-only` de los dos modos: contra Python, N10 sale como omitida; con `--api-java`, recogida. Commit `[TESTER]`. **Aviso:** `ESTADO TESTER: M-16 <commit>, conteos`.
 
 **Después de los dos avisos:** pido el turno al PM y, en el turno, la suite de api `--api-java` completa con N10. El log de diagnóstico va apagado (imagen sin la capa extra), salvo que haga falta. Antes del corte, el log se quita o queda apagado.
+
+### M-17 (2026-12-09): turno de la suite de api con `--api-java` y N10 (aprobado por el humano vía PM)
+
+**Reemplaza:** nada. DEV-B `f2cee1c` y TESTER `1187ee5`, **aceptados**. Nota para el veredicto (PM): rutas 94/96 por el orden de `Allow` en `/openapi.json`, solo informativa (v1.6).
+
+**Turno:**
+- Sin respaldo nuevo: `datos-bd` no se monta y siguen los dos respaldos.
+- `infra/.env` copiado a `-java`.
+- `up -d --build --force-recreate` con base, fotos y *override* Java, desde `f2cee1c`. La imagen `api` es `67dbc813…`, **sin la capa del log** (0 `LOGGING_LEVEL`).
+- `db` sobre `datos-bd-java`, que ya tenía los usuarios.
+- `/v1/salud` 200 (`version` 0.2.0). Motor con 20 personas y `demo-nocal-2026-11-26`.
+
+**TESTER:**
+- Suite de api con `--api-java --integracion`, **completa** (381 recogidas, N10 incluida), en segundo plano y **sin cortar**.
+- Sin `-l` ni `--showlocals`.
+- Con el medidor de saltos, si quieres. El log de diagnóstico va apagado.
+- Comparas con el gate prueba por prueba: 352/0/23 más las 6 de N10. Cualquier rojo se anota con hora.
+- Informe y commit `[TESTER]`. **Aviso:** `ESTADO TESTER: M-17 <commit>, conteos`.
+
+**Después:** el LEAD restaura `-hu05` y lo detiene, y borra `-java/infra/.env`.
