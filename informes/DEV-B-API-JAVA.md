@@ -471,3 +471,61 @@ En total, 3 logins y 3 consultas, de las que una es de rostro. La clave salió s
 **Efectos del humo** (solo datos sintéticos): en `datos-bd-java` quedan 2 consultas de placa y 1 de rostro con candidato y revisión pendiente. La captura cifrada se purga sola a las 24 h (1.13). En la bitácora quedan sus eventos y 3 `LOGIN_OK`.
 
 **Para el LEAD (dato, no es de T1):** el `up --build` con el *override* reetiquetó `movil-buscador-api:latest` con la imagen de Java. La imagen de Python anterior (`084ed37db2b0`) ya no existe. Mi `apipy` del entorno aislado usa ese nombre: antes de otra comparación con Python hay que reconstruirla. La restauración desde `-hu05` con `--build` la vuelve a crear.
+
+## M-12: diagnóstico de los 3 rojos de T2 (401 con un token recién emitido)
+
+Se hizo sin cambiar código ni compose. Las consultas a `datos-bd-java` fueron de solo lectura (`docker exec` en `db`, con `SET default_transaction_read_only=on`). La medición del reloj corrió en un contenedor descartable sin red, fuera del compose.
+
+### Causa (vuelta 1)
+
+**El reloj de la VM de Docker Desktop retrocede a saltos, y un token emitido justo antes de un salto queda con `iat` en el "futuro" del pedido siguiente.** `Tokens.ComoPyJwt` rechaza `iat > ahora` sin margen, y responde 401 `NO_AUTENTICADO` antes de llegar a la base.
+
+**No es un apartamiento de Java respecto de Python.** PyJWT 2.15.1 tiene la misma regla y el mismo margen cero (`if iat > (now + leeway)`, con `leeway = 0` y `now = datetime.now(utc).timestamp()`, medido en la imagen `movil-buscador-api:hu05`). La API en Python es igual de vulnerable. Que el gate del 6-dic diera verde contra Python no prueba que esté a salvo: no se puede saber si ese día el reloj saltaba (abajo, "Lo que no pude probar").
+
+### Evidencia
+
+1. **Sesiones de los dos `sid`** (`agente1`, `f0051e15…`):
+
+   | sid | estado | creada_en | ultima_actividad |
+   |---|---|---|---|
+   | `5231a366…` | activa | 21:01:39.044866 | igual a `creada_en` |
+   | `a1c8ee7f…` | activa | 21:05:00.186995 | igual a `creada_en` |
+
+   Si el pedido hubiera llegado a `controlarSesion` con ese `sid`, habría pasado una de tres cosas: actualizar `ultima_actividad`, cerrar la sesión (usuario inactivo) o vencerla con `SESION_VENCIDA`. No pasó ninguna. Nada cerró ni venció esas sesiones, y `agente1` siguió `activo`. En toda la corrida hay solo 4 sesiones no activas: 2 cerradas a las 21:00, de pruebas de usuario inactivo o de logout, y 2 vencidas a las 21:15, de pruebas de vencimiento.
+2. **Bitácora:** no hay ningún evento con el `id_traza` `973421a5…`, porque un 401 no se registra. Alrededor de cada rojo se ve `LOGIN_OK` de `agente1`, ningún evento del pedido y, ~1,2 s después, el `LOGIN_OK` de la prueba siguiente.
+3. **Qué puede dar ese 401 sin tocar la base.** En Java, `NO_AUTENTICADO` sale solo de cinco lugares (`Acceso.java` líneas 89, 104, 115, 117 y 132). Por el punto 1 se descartan la sesión cerrada (104) y la diferencia de `sub` (132), porque las dos pasan por la sesión. Que la sesión no se vea (89) no es posible: el login confirma la transacción (`TransactionTemplate.execute`) antes de armar la respuesta, y los pedidos van en conexiones distintas en READ COMMITTED. Quedan la falta de `Bearer` (115), que el arnés siempre manda, y **`Tokens.validar` vacío (117)**. Con la misma llave y el mismo token, lo único que no es determinista en `validar` es el reloj.
+4. **El reloj retrocede.** Lo medí durante 180 s, con 7478 muestras, en un contenedor `eclipse-temurin` sin red, que usa el mismo kernel y el mismo reloj que `api` y `db`:
+   - hubo **12 retrocesos**: dos cada ~28,8 s, de 492 a 648 ms (21:22:15, 21:22:44, 21:23:13, 21:23:41, 21:24:10 y 21:24:39);
+   - el desfase frente al anfitrión fue de −411 a +752 ms.
+5. **Los rojos caen en fase con los saltos.** Entre los dos `sid` pasan 201,14 s, es decir 6,98 períodos. Con un período de 28,75 s, los dos rojos y los saltos medidos 20 minutos después caen en el mismo punto del ciclo (resto 0,996 y 0,99 a 1,00).
+6. **Tasa esperada.** Con dos saltos de ~0,55 s cada 28,8 s y ~0,3 s entre emitir y validar, falla cerca del 1 % de los pares login → pedido. La corrida tuvo 289 `LOGIN_OK`, así que lo esperable es ~3 rojos, y salieron 3. El tercer rojo, `GET /v1/motivos` después de recrear la `api`, no dejó rastro en la base (`motivos` no registra eventos). Es compatible con lo mismo, pero no lo pude comprobar.
+
+### Pistas descartadas
+
+- **Revocación por marca de tiempo (pista del PM):** no existe ni en Java ni en Python. Ninguna de las dos guarda un instante de cierre o vencimiento para rechazar tokens anteriores. La sesión solo tiene `estado`, `creada_en` y `ultima_actividad`, y el token se valida solo con `iat` y `exp` frente al reloj del propio proceso.
+- **Precisión de segundos frente a milisegundos:** el `iat` truncado a segundos y el "ahora" con fracción es igual en las dos APIs. Con un reloj que avanza siempre, es seguro: `floor(t) <= t`. Solo falla si el reloj retrocede.
+- **Reloj de la API frente al de la base:** no entra. El token se emite y se valida con el reloj de la JVM, y la inactividad usa solo `now()` de la base. Además, todos los contenedores comparten el reloj del kernel de la VM.
+- **Visibilidad de la transacción del login, y caché:** no hay caché de sesiones ni de tokens. Solo se cachea el decodificador, que es inmutable.
+- **Orden por `xmin` como evidencia de reloj:** lo probé y no sirve. El xid se asigna en la primera escritura y `now()` es el inicio de la transacción, así que el orden no sigue el reloj.
+
+### Arreglo propuesto (SIN aplicar; lo arbitra el LEAD y, si cambia el contrato, el humano)
+
+1. **Margen solo para `iat` y `nbf`**, de unos 5 s, igual en Java y en Python, sin tocar `exp`:
+   - En Java, `ComoPyJwt` pasa a usar `iat > ahora + MARGEN`, y lo mismo para `nbf`.
+   - En Python, `jwt.decode(..., leeway=...)` también relajaría `exp`. Por eso, para no cambiar el vencimiento, hay que hacerlo con `options={"verify_iat": False}` más un control propio de `iat` con margen, o con un validador equivalente.
+
+   Es un cambio observable mínimo: se aceptaría un token con `iat` hasta 5 s en el futuro. Contradice "sin margen de reloj", la regla copiada de PyJWT, así que toca el contrato y va al humano. Lo propongo en las dos APIs para que el diferencial siga 0 distinto.
+2. **Mitigar el entorno, aparte del código:** el reloj a saltos es de Docker Desktop sobre WSL2. En el VPS, con NTP que ajusta gradualmente (chrony), no debería pasar, pero conviene comprobarlo allá.
+3. **Sin cambio de código, solo para el arnés (no lo recomiendo):** esperar 1 s después del login. Esconde el problema y la app real lo seguiría viendo.
+
+**Relación con el riesgo de HU-05 NO VERIFICADO ("un cierre de sesión por 401 pisa un login nuevo"):** este mecanismo daría justamente un 401 espurio con un login recién hecho, en la app y en cualquier API, mientras el reloj salte.
+
+### Lo que no pude probar y cómo reproducirlo (lo corre el TESTER)
+
+- Los logs de `api` de la corrida se perdieron, así que no hay una línea que diga "iat en el futuro". `ComoPyJwt` no registra por qué rechaza un token, y Python tampoco.
+- No sé si el 6-dic, durante el gate contra Python, el reloj saltaba.
+- **Reproducción propuesta:**
+  - Un bucle de unos 2000 pares `login → GET /v1/me`, con el mismo arnés, primero contra Java y después contra Python, en la misma sesión de Docker Desktop.
+  - En paralelo, el medidor de saltos: `docker run --rm --network none --entrypoint bash eclipse-temurin:21.0.13.1_2-jre-noble`, con un bucle de `date +%s%N` cada 20 ms que avisa si el valor baja.
+  - Si la causa es esta, los dos dan 401 a una tasa cercana al 1 %, y cada 401 cae dentro del ~0,6 s siguiente a un salto.
+  - Con el reloj estable no debería salir ninguno.
