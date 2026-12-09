@@ -41,7 +41,7 @@ import pe.prototipo.movilbuscador.api.util.Py;
  * <ul>
  *   <li>Acceso: JWT HS256 firmado con JWT_SECRETO, emisor {@code movil-buscador-api}, con usuario,
  *       sesion, emision y vencimiento, sin el rol. Se valida con {@link NimbusJwtDecoder} y una llave
- *       simetrica, con las mismas reglas que PyJWT (sin margen de reloj).</li>
+ *       simetrica, con las mismas reglas que PyJWT, salvo V27: 5 s de margen en iat y nbf.</li>
  *   <li>Renovacion: valor aleatorio; en la base solo se guarda su sha256.</li>
  * </ul>
  */
@@ -175,8 +175,15 @@ public class Tokens {
         return valor == null ? "None" : valor.toString();
     }
 
-    /** Reglas de PyJWT 2.15 (_validate_claims), sin margen de reloj. */
+    /**
+     * Reglas de PyJWT 2.15 (_validate_claims), con una sola diferencia admitida: V27 (CONTRATO-API-JAVA
+     * v1.11). {@code iat} y {@code nbf} admiten hasta {@link #MARGEN_S} segundos en el futuro, por si el
+     * reloj retrocede; {@code exp} sigue sin margen.
+     */
     static final class ComoPyJwt implements OAuth2TokenValidator<Jwt> {
+        /** Margen de V27 para iat y nbf, en segundos. Constante: no es configurable. */
+        static final long MARGEN_S = 5;
+
         private static final OAuth2TokenValidatorResult FALLA =
                 OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token"));
 
@@ -205,7 +212,7 @@ public class Tokens {
             if (iat.isEmpty()) {
                 return falla(Diagnostico401.CLAIM_INVALIDO);
             }
-            if (iat.get() > ahora) {
+            if (iat.get() > ahora + MARGEN_S) {
                 return falla(Diagnostico401.IAT_FUTURO, iat, Optional.empty(), ahoraMs);
             }
             if (c.containsKey("nbf")) {
@@ -213,7 +220,7 @@ public class Tokens {
                 if (nbf.isEmpty()) {
                     return falla(Diagnostico401.CLAIM_INVALIDO);
                 }
-                if (nbf.get() > ahora) {
+                if (nbf.get() > ahora + MARGEN_S) {
                     return falla(Diagnostico401.NBF_FUTURO, iat, nbf, ahoraMs);
                 }
             }

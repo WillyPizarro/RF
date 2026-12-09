@@ -596,3 +596,43 @@ En `devb`, `api` y `apipy` comparten la base. En `escritura.py`, cada API pide s
 - **Encender:** `LOGGING_LEVEL_API_DIAGNOSTICO: DEBUG` en el `environment` de `api` (*override* sin versionar).
 - **Buscar** `"mensaje":"rechazo_401"` y cruzar por `id_traza` con el 401 inesperado de la prueba. Si el motivo es `iat_futuro`, `iat_ms - ahora_ms` da cuánto quedó el reloj por detrás, y la hora cae junto a un retroceso del medidor.
 - **No reconstruí el compose del proyecto.** Los logs de `devb` y las salidas quedaron en mi scratchpad, fuera del repo.
+
+## M-16: V27, margen de 5 s en `iat` y `nbf` (CONTRATO-API-JAVA v1.11, opción A del humano)
+
+### Qué cambió
+
+- **`Tokens.ComoPyJwt`:** constante `MARGEN_S = 5`, que no es configurable. Rechaza `iat > ahora + 5 s` y `nbf > ahora + 5 s`.
+- **`exp` sin cambio:** `exp <= ahora` → 401, sin margen.
+- Lo demás sigue igual: claims requeridos, tipos de `iss`, `sub` y `jti`, y la firma.
+- **Log de diagnóstico de la M-14:** sigue apagado por defecto (`api.diagnostico` en OFF). Registra `iat_futuro` y `nbf_futuro` solo cuando se pasa el margen.
+- **Python de `main`:** no se toca. Su riesgo queda para el veredicto del corte (V27).
+
+### Prueba unitaria propia (`seguridad/MargenRelojTest`, no cuenta para el veredicto; la del contrato es N10)
+
+Los tokens van firmados con HS256 y un secreto sintético de la prueba, y pasan por `Tokens.validar` completo: decodificador de Nimbus, firma y `ComoPyJwt`.
+
+| Caso | Resultado |
+|---|---|
+| `MARGEN_S` | 5 |
+| `iat` = ahora | válido |
+| `iat` = ahora + 3 s | válido |
+| `iat` = ahora + 10 s | rechazado |
+| `nbf` = ahora + 3 s | válido |
+| `nbf` = ahora + 10 s | rechazado |
+| `exp` = ahora − 1 s | rechazado (sin margen) |
+| `exp` = ahora | rechazado (`exp <= ahora`) |
+
+### Comprobación (compose aislado `devb`; el del proyecto estaba detenido y no se tocó)
+
+| Prueba | Resultado |
+|---|---|
+| `mvn test` | 13 pruebas, 0 fallas: las 5 de antes y las 8 de V27 |
+| `diferencial/escritura.py` | 109 iguales, 0 distintos |
+| `diferencial/rostro.py` | 139 iguales, 0 distintos |
+| `diferencial/rutas.sh` | 94 de 96; las 2 distintas son el orden de `Allow` en `/openapi.json`, ya conocido |
+| Humo HU-01, Java contra Python | igual |
+| Log de diagnóstico con la configuración por defecto | 0 líneas (apagado) |
+
+Imagen Java de `devb`: `01e508bc79e2`. Referencia Python: `devb-api-py:ref`, construida desde `services/api` de `main`. Al terminar, `devb` quedó bajado.
+
+V27 no se ve en los diferenciales. Sin el secreto nadie fabrica un token con `iat` futuro, y los tokens que emite la API no lo tienen, salvo que el reloj retroceda.
