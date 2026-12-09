@@ -192,3 +192,50 @@ Las dos corridas son iguales prueba por prueba (`junitxml`). Revisado por el LEA
 - **Arbitraje:** los 2 rojos de `test_aislamiento` (`test_caddyfile_no_enruta_a_simuladores` y `test_app_no_conoce_el_simulador`) son los previos de la M-8. Salen igual en las dos corridas, así que quedan fuera del gate y se arbitran aparte. El gate queda **VERDE**: desde ahora un rojo de Java se puede arbitrar (contrato §4.2).
 - **Lo que queda:** `/proc/<pid>/root` quedó VERIFICADO contra Python. `tmpfs` sigue NO VERIFICADO hasta la corrida `--api-java`. Dato, no es parte del gate: el arnés adaptado tarda un 19 % más en api.
 - **Restaurado:** se borró `infra/.env` de `-java`. El compose de `-hu05` se recreó (`/v1/salud` 200; motor con 20 personas, `demo-nocal-2026-11-26`) y quedó detenido con `stop`. Siguen los mismos 3 volúmenes. El respaldo de `datos-bd` se conserva hasta el acta FR-10.
+
+### M-11 (2026-12-09): ENTREGA DEV-B, `test_aislamiento`, corrida `--api-java` y memoria (plan aprobado por el humano vía PM, 9-dic)
+
+**Reemplaza:**
+- **LEAD:** herdr `w9:p2`, nombre `lead`. **PM:** `w9:p1`.
+- **M-5, "diff tras el veredicto":** el diff de `services/api/` (sin `tests/`) entre `89c7808` y `main` `5a03648` (con el veredicto de HU-05/06, `93d6e97`) **está vacío**. También está vacío en `infra/`, `services/motor/` y `services/simuladores/`. No hay nada que portar.
+- **M-4:** el "primer turno del compose con `--api-java`" es el paso T1 de abajo, y la "carga B2 con Java" es el paso T3. Esta carga es una medición previa: la carga del corte (contrato §7 punto 4) se sigue corriendo después.
+- **M-10, decisiones del turno:** valen igual, salvo que este turno **sí** usa el *override* de Java.
+
+Fuera de esta M-n: el corte (contrato §7), la suite del corte, el veredicto de API-JAVA, HU-09, el S23, el VPS, K3 y S26.
+
+**Decisiones del turno (aprobadas por el humano vía PM el 9-dic):**
+- El compose se levanta desde `-java`, con el proyecto `movil-buscador` (el mismo de `-hu05`) y los archivos `infra/docker-compose.yml`, `infra/docker-compose.fotos.yml` y `services/api-java/docker-compose.java.yml`. Los volúmenes `datos-bd`, `fotos-galeria` y `proxy-certs` se comparten con `-hu05`.
+- Antes de levantar nada, el LEAD hace un respaldo nuevo de `datos-bd`: `respaldos-compose\datos-bd-pre-api-java-2026-12-09.tar`, con su `.sha256`. El respaldo del 6-dic también se conserva. Los dos se guardan hasta que el acta FR-10 esté firmada.
+- El LEAD copia `infra/.env` a `-java` y lo borra al restaurar. **Nadie más lo crea, lo copia ni lo lee** (las pruebas sí lo leen).
+- **Nunca** `down`, `down -v`, `volume rm` ni `prune` en el compose del proyecto. El compose lo levantan, reconstruyen y restauran solo el LEAD. DEV-B y el TESTER usan HTTPS, `docker stats`, `docker inspect` y el auxiliar de pruebas.
+- Orden dentro del turno: T1 (DEV-B), después T2 y T3 (TESTER). Uno a la vez.
+
+**DEV-B** (sin compose del proyecto hasta mi aviso):
+1. Confirmas el diff vacío con `git diff --name-only 89c7808 5a03648 -- services/api infra services/motor services/simuladores`. Si no sale vacío, me avisas y paras.
+2. **Cierras la ENTREGA DEV-B** con tu compose aislado `devb` (`diferencial/README.md` §3), nunca con el del proyecto:
+   - `mvn test`;
+   - los diferenciales escritura, rostro y rutas, en verde;
+   - el *override* `docker-compose.java.yml` listo para el turno, con `tmpfs` (C4), `JAVA_TOOL_OPTIONS` y *healthcheck*;
+   - el informe `informes/DEV-B-API-JAVA.md` al día: versiones, C1 a C7, longitud de `JWT_SECRETO` sin el valor, diferencias encontradas, V22 a V26.
+
+   Al terminar bajas tu `devb`, como siempre. **Aviso:** `ENTREGA DEV-B: <commit>, informes/DEV-B-API-JAVA.md`.
+3. **T1, con mi aviso de compose arriba:** haces lo que pide la M-4. `docker stats --no-stream` de **todos** los servicios, primero en reposo y después de un humo corto por HTTPS (login, placa y una consulta de rostro). Anotas en tu informe el uso por servicio, la suma y el tope de la JVM (`JAVA_TOOL_OPTIONS`), sin secretos. **Aviso:** `ESTADO DEV-B: M-11 memoria <commit>`.
+
+**TESTER:**
+1. **Sin contenedores, ya:** arreglas los 2 rojos previos de `services/simuladores/tests/test_aislamiento.py`. Lo arbitré como "se apartó la prueba", porque apunta a archivos que ya no existen:
+   - `test_caddyfile_no_enruta_a_simuladores`: el proxy ahora es NGINX. Lee **todos** los archivos de `infra/nginx/` (incluidos `templates/`). La carpeta tiene que existir y tener al menos un archivo, y si no, la prueba falla. Mismas aserciones: ni `simuladores` ni `8001`.
+   - `test_app_no_conoce_el_simulador`: la app ahora es Flutter. Recorre `apps/movil/lib/`, con el mismo `assert ...is_dir()` y los mismos cuatro textos. El campo `simuladores` de `/v1/salud` sigue permitido.
+
+   Ninguna aserción se quita ni se afloja. Si cambias el nombre de una función, lo dices. Va en un commit **propio y separado** que toque solo ese archivo, para poder llevarlo a `main` con *cherry-pick*: `[TESTER]` y `git commit -- services/simuladores/tests/test_aislamiento.py`. Lo corres solo si no necesita el compose; si lo necesita, queda para T2. **Aviso:** `ESTADO TESTER: M-11 paso 1 <commit>`.
+2. **T2, con mi aviso:**
+   - **(a) Control de `tmpfs`**, fuera de la suite, como la adenda de la M-10. Dejas una marca conocida en `/tmp` de la `api` en Java y la buscas con `comando_auxiliar`. Si aparece, `tmpfs` queda VERIFICADO. Después borras la marca. Para dejarla no se usa `python` dentro de `api`. Si la imagen no permite dejarla sin `python`, me propones cómo y esperas.
+   - **(b) Corrida completa con `--api-java`** (api, motor y simuladores, con `--integracion`), en segundo plano y **sin cortarla**. Referencia, el gate contra Python: api 352/0/23, motor 13/0/0, simuladores 136/0/11 con el paso 1.
+   - Comparas prueba por prueba (`junitxml`). **Cualquier diferencia o rojo para la corrida y me avisas:** lo arbitro con el contrato.
+   - Informe en `informes/TESTER-API-JAVA.md`. **Aviso:** `ESTADO TESTER: M-11 T2 <commit>`.
+3. **T3, con mi aviso:** carga B2 (`pruebas/carga/`) contra Java. En el pico, `docker stats --no-stream` de todos los servicios, con la suma, en `informes/TESTER-CARGA.md`. **Si la suma en el pico pasa de unos 3 GB, me avisas en el momento.** **Aviso:** `ESTADO TESTER: M-11 T3 <commit>`.
+
+Rutas y commits, como en la M-6 y la M-10: prefijo, `git add` o `git commit --` con archivos explícitos, sin `Co-Authored-By`, sin push. Venv: `C:\Willy\Trabajo\MININTER\venv-pruebas`.
+
+**Rojos:** los arbitro yo con el contrato. Corrige quien se apartó. Si DEV-B corrige, solo el LEAD reconstruye la `api` del compose. Con dos vueltas por el mismo desacuerdo, a la tercera lo escalo.
+
+**Restaurar (LEAD, al final):** se borra `-java/infra/.env`. Desde `-hu05`: `up -d --build --force-recreate` (base, fotos y `--env-file`), salud 200, motor con 20 personas y después `stop`.
