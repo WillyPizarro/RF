@@ -227,3 +227,21 @@ Receta de DEV-B (su informe §M-12), solo lectura sobre el compose, solo contra 
   **`iat_futuro` = 0, `nbf_futuro` = 0, y ningún 401 inesperado** (ninguna prueba dio rojo). No hay distancia al salto que reportar. Antes de la corrida el log tiene otras 2 líneas, de las 21:54:40 (`sin_bearer` y `token_malformado`), que son el control positivo del LEAD. En los logs hay 0 líneas con `eyJ`: no se filtró ningún token.
 
 **Lectura (dato, no arbitraje):** con el reloj saltando, aunque con saltos menores, la suite no reprodujo los 3 rojos del 9-dic (§6.3). Tampoco hubo ningún `iat_futuro`. La causa de aquellos 3 sigue **NO VERIFICADA**. Logs, saltos y `junitxml` están en el scratchpad (`m11/m14_*`).
+
+### 6.6 Suite de api con `--api-java` y N10 (M-17; contrato v1.11): **358 / 0 / 23 = gate + N10 en verde**
+
+**Imagen:** `api` construida por el LEAD desde `f2cee1c` (V27 de DEV-B), **sin la capa del log** de diagnóstico. Imagen `67dbc813…`. `db` sobre `datos-bd-java`. No reconstruí ni recreé nada fuera del arnés.
+
+**Cómo se corrió** (2026-12-09, de 23:03:38 a 23:25:15 UTC, 21 min 37 s), en segundo plano y sin cortes:
+- La suite completa: `PROXY_DISPONIBLE=1 pytest services/api/tests --integracion --api-java --url-base https://localhost:8443 -q -rfEs --junitxml`, **sin `-l` ni `--showlocals`**.
+- Logs de `api` con hora en los 16 contenedores (el inicial más 15 recreaciones), y el medidor de saltos, como en §6.5.
+
+**Resultado:**
+- **381 recogidas: 358 verdes, 0 rojos y 23 omitidas.**
+  - Las 375 del gate quedan **iguales prueba por prueba** (352 / 0 / 23).
+  - Las **6 de N10 (`test_api_java_n10.py`) están en verde**: el control positivo de la firma (el token re-firmado sin cambios da 200); `iat` + 3 s → 200; `iat` + 10 s → 401 `NO_AUTENTICADO`; `nbf` + 3 s → 200; `nbf` + 10 s → 401; `exp` − 1 s → 401.
+  - Ningún rojo, así que no hay horas que anotar.
+- **Medidor:** 42 retrocesos, pero todos de 0 a 33 ms. Esta vez el reloj de la VM casi no saltó (en §6.4 fueron de 425 a 636 ms, y en §6.5 de 106 a 390 ms). Con saltos así, la corrida no ejercita el margen de V27 frente al reloj real; eso lo cubre N10 con tokens fabricados.
+- **Secretos:** 0 líneas con `eyJ` en los logs de `api` (el log de diagnóstico estaba apagado) y 0 apariciones de `JWT_SECRETO` en la salida de pytest.
+
+**Pendiente, no es del TESTER:** restaurar `-hu05` y borrar `-java/infra/.env` (lo hace el LEAD).
