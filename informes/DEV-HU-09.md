@@ -146,3 +146,12 @@ Hecho el **jueves 3-dic-2026** (el bloque del S23 se adelantó por la M-40), al 
 - `location_mode` = 3 después de O4 (la ubicación del teléfono sigue encendida).
 - No es una medición de tráfico: eso va en la sesión de HU-09, como dice la M-37.
 - El S23 queda **con O4 aplicado**, como los demás teléfonos del piloto.
+
+## 7. M-10 (9-dic-2026, contrato v1.4 §8.1): rama `hu-09-java`
+
+Worktree `Movil_Buscador-hu09java`, rama `hu-09-java`, sin push. Sin compose, `adb` ni APK. No toqué `services/api-java/`. `apps/movil/lib`, `pubspec.*` y `android/` son idénticos a `15d715f`: en esta M-n no cambió código de la app.
+
+- **(a) de la M-8, `PLA-05-cargando.png`:** regenerada en `C:\Willy\Trabajo\MININTER\flutter-capturas\hu09\` (SHA-256 `2f88acc7…`). Se ve PLA-05 con "TIENE REQUISITORIA", el indicador "Cargando" del `GET …/aviso-105` todavía en curso y **sin** el botón. Sale de un arnés propio fuera del repositorio (el del 2-dic se perdió con la carpeta temporal) que deja el `GET` sin responder y captura ese cuadro. Nota: el archivo del 2-dic, de las 15:00, ya mostraba el indicador; el UX pudo haber visto la versión anterior, de las 14:57. Guardé una copia del anterior fuera del repositorio.
+- **`flutter analyze`** sobre `c1bc8c9`: `lib/` sin observaciones. Hay **3 en `test/hu09_test.dart`** (rutas del TESTER, no las toco): `unused_import` de `package:flutter/services.dart` (línea 12, *warning*), `unnecessary_import` de `package:flutter/foundation.dart` (línea 10) y `use_null_aware_elements` (línea 1151).
+- **`flutter test`** sobre `c1bc8c9`: **241/241**, 0 rojos y 0 saltados (igual que la M-9).
+- **Sesión del S23 del lunes 14-dic:** guion, variante del APK (depuración, **sin compilar**) y lista de lo pendiente en `informes/DEV-HU-09-SESION-S23.md`, para que lo verifique el TESTER. Hay tres puntos para el LEAD al final de ese archivo: falta `infra/.env` en `-hu09java`, quién corre `integration_test`, y TalkBack de A13 (no se puede provocar con la API real; propongo una prueba de `integration_test` con `MockClient`).
