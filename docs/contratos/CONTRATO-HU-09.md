@@ -2,7 +2,7 @@
 
 **Tipo:** Feature
 **Versión:** v1.3
-**Estado:** **Aprobado** · v1.3 (2026-12-02): `parametros.tipo` en `AVISO_105_SIMULADO` para el ID de BIT-02 (LEAD, aplica lo aprobado en la v1.2; se informa al humano) · **v1.2 aprobada (humano vía PM, 2026-12-02)**, con los agregados del humano en A13 y BIT-02 · v1.1 aprobada (humano vía PM, 2026-12-02):** la rama sale ya de `hu-05`, el borde de la ubicación (§3.1) y `flutter_test` ya · v1 (humano vía PM, 2026-12-02): P1 = no (solo la placa), P2 = A (todos los candidatos) y las decisiones 1 a 6
+**Estado:** **Aprobado** · **v1.4 (2026-12-09): adelanto en local en la rama `hu-09-java` (§8.1), aprobado por el humano vía PM** · v1.3 (2026-12-02): `parametros.tipo` en `AVISO_105_SIMULADO` para el ID de BIT-02 (LEAD, aplica lo aprobado en la v1.2; se informa al humano) · **v1.2 aprobada (humano vía PM, 2026-12-02)**, con los agregados del humano en A13 y BIT-02 · v1.1 aprobada (humano vía PM, 2026-12-02):** la rama sale ya de `hu-05`, el borde de la ubicación (§3.1) y `flutter_test` ya · v1 (humano vía PM, 2026-12-02): P1 = no (solo la placa), P2 = A (todos los candidatos) y las decisiones 1 a 6
 **Origen:** encargo PM → LEAD (2026-12-02, aprobado por el humano): "el CONTRATO de HU-09, con el endpoint en Java según el ADR-0021 y la app a cargo del DEV-A". HU-09 aprobada el 2026-11-20 y dentro del MVP (PRD, decisión del humano del 2026-11-24). ADR-0016 (supuestos de trabajo del PA #32 y del PA #34). Wireframes aprobados (`docs/ux/wireframes/HU-09-aviso-simulado-105.md`)
 **Quién:** **DEV-A**, la app (Flutter) y `contratos/api/openapi.json` · **DEV-B**, el *endpoint* en Java · **TESTER**, las pruebas de la API y de la app y la sesión en el S23 · **UX**, la revisión de AVI-00 a AVI-03, PLA-05 y VER-02
 **Rama:** `hu-09`, que sale **ya** de `hu-05` `89c7808` (v1.1, adelanto autorizado por el humano vía PM el 2-dic) y se rebasa sobre `main` cuando se mergee `hu-05`. Worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-hu09`. Ver §8 para el orden con la API en Java
@@ -188,6 +188,24 @@ Este *endpoint* **no** puede entrar en `api-java` antes del veredicto de la API 
 
 **Consecuencia:** si la demo al MININTER se hace antes del 23-dic, HU-09 puede no estar todavía.
 
+#### 8.1 v1.4 (2026-12-09): adelanto en local con la rama `hu-09-java` (aprobado por el humano vía PM)
+
+**Reemplaza los puntos 2 y 3** mientras `api-java` no esté mergeada. Los puntos 1 y 4 siguen valiendo.
+
+1. **Rama local `hu-09-java`**, worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-hu09java`, **sin push**. Es `hu-09` `7e939c1` más el merge local de `api-java` `1e30504` (merge `0ee7715`, sin conflictos). `api-java` no recibe nada de HU-09 y queda limpia para su propio veredicto.
+2. **DEV-B construye el *endpoint* en `services/api-java/`**, su ruta de `AGENTS.md`, ya en esta rama, con la §1 y la §2 de este contrato. Java sirve el `openapi.json` de la rama, que ya trae las dos operaciones (§6). En el corte, el código se mueve a `services/api/` con el resto (CONTRATO-API-JAVA §7).
+3. **Pruebas de la API (§5, primera fila):** en `services/api/tests/`, **solo con `--api-java`**. Sin la opción se omiten, como N10 de CONTRATO-API-JAVA, porque la API en Python no tiene el *endpoint*. `test_contrato_openapi.py` corre contra Java.
+4. **Flyway V5 (punto 4):** si hace falta, el *override* de esta rama monta `db` en un volumen **nuevo, `datos-bd-hu09`**, y no en `datos-bd-java`. Así `datos-bd-java` sigue en V4 y los turnos de `api-java` no se rompen. Si no hace falta V5, se usa `datos-bd-java`.
+5. **Orden:**
+   1. DEV-B (*endpoint*), el TESTER (pruebas de la API) y DEV-A (captura `PLA-05-cargando`, `integration_test` listo y `flutter test` de la rama) trabajan en paralelo, sin el compose del proyecto.
+   2. Turno de compose, pedido aparte: las pruebas de HU-09 y la suite de api `--api-java` completa.
+   3. **Sesión en el S23 el lunes 14-dic**, unas 2 h, con el humano y el PM. DEV-A corre los `adb`. Nada en el S26.
+   4. Aprobación final del UX.
+   5. Suite completa una sola vez.
+   6. Veredicto de HU-09 y PR (sin push sin el OK del humano).
+
+   El PR de HU-09 va **después** del de `api-java`, o junto con él, según decida el humano.
+
 ## Nombres que no se negocian
 
 `GET` / `POST /v1/consultas/{id}/aviso-105` · `UbicacionAviso` · `asegurarPermisoUbicacion` · `leerUnaVez` · `tiempoMaximo` · `PermisoUbicacion.concedido` / `.denegado` · `LecturaUbicacion` (`latitud`, `longitud`, `precisionM`, `hora`) · `Dependencias.ubicacion` · `apps/movil/lib/bordes/ubicacion.dart` · `ubicacion_disponible` · `habilitado` · `registrado_en` · `mensaje.placa` · `mensaje.candidatos[].orden`, `codigo_requisitoria`, `nombre` · `AVISO_105_SIMULADO` · `AVISO_YA_REGISTRADO` · `AVISO_NO_HABILITADO` · "Avisar al 105 (simulado)" · "Registrar aviso simulado" · "Cancelar" · "SIMULACIÓN" · "No incluye fotos." · "Posible coincidencia — requiere revisión" · "Ubicación no disponible." · "Ubicación no disponible: la app no tiene permiso de ubicación." · "Aviso simulado registrado" · "Aviso simulado registrado · hh:mm" · "No se pudo registrar el aviso simulado; intente nuevamente." · "Reintentar" · "Volver" · "Aviso simulado al 105" (etiqueta de la bitácora) · "No se pudo preparar el aviso simulado al 105; intente nuevamente" · "Reintentar, aviso al 105 (simulado)" · "Comprobando…" (A13, v1.2) · "Ubicación disponible: sí/no"
@@ -228,6 +246,7 @@ Cómo se garantiza "un solo aviso" en la base (índice, bloqueo), cómo se lee l
 
 | Versión | Fecha | Cambio | Motivo | Aprobado por |
 |---|---|---|---|---|
+| v1.4 | 2026-12-09 | §8.1: adelanto en local en la rama `hu-09-java` (`hu-09` + merge local de `api-java`). *Endpoint* en `services/api-java/`. Pruebas de la API solo con `--api-java`. Si hace falta Flyway V5, volumen nuevo `datos-bd-hu09`. S23 el lunes 14-dic | El humano adelanta el punto 2 (HU-09) en local, sin esperar el merge de `api-java` (PM, 9-dic) | Humano vía PM (2026-12-09) |
 | v1.3 | 2026-12-02 | §2: `parametros.tipo` (`placa` o `rostro`) en `AVISO_105_SIMULADO`. BIT-02 arma el ID con él; si falta, muestra el `consulta_id` completo | Pregunta del DEV-A: el ID `C-`/`V-` de BIT-02 que pidió el humano en la v1.2 necesita el tipo, y el evento no lo traía (el supervisor no puede abrir la consulta de otro agente). El contrato no lo decía | LEAD (consecuencia directa de la v1.2 aprobada); se informa al humano vía PM |
 | v1.2 | 2026-12-02 | A13: cuándo va el `GET` de la vista previa y qué se ve si falla (bloque gris con "Reintentar" en lugar del botón; no ERR-01). A16 a A19: 409 `AVISO_NO_HABILITADO`, 201 con otra forma, formato del ID y de la hora, tiempo máximo de 15 s | Hallazgos del DEV-A (`fe319e0`; informe `b7d6eba` §3): la v1 mandaba a ERR-01, que en la app es "No tiene permiso…" (403, HU-02), y no decía cuándo se pide la vista previa. El contrato no lo decía | Humano vía PM (2026-12-02), con estos agregados: el texto del bloque de A13, su accesibilidad (UX) y el ID en BIT-02 |
 | v1.1 | 2026-12-02 | §8: `hu-09` sale ya de `hu-05` `89c7808`; sin contenedores hasta el *endpoint*. §3.1 nueva: borde `UbicacionAviso` (nombres fijos). §5: `flutter_test` ya; `integration_test` y S23 después | El humano autorizó adelantar HU-09 (PM, 2-dic). Sin un borde con nombre, el TESTER no puede escribir A4 a A7 y A14 sin ver el código del DEV | Humano vía PM (2026-12-02) |

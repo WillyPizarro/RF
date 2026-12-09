@@ -143,3 +143,38 @@ Endpoint de DEV-B en Java (20 al 23-dic, después del merge de `api-java`) → r
   - la suite completa una sola vez;
   - el veredicto y el PR.
 - **DEV-A y TESTER:** nada más de HU-09 hasta una M-n mía. Jueves: el DEV-A, el guion. Viernes: pausa total. El TESTER sigue en espera del turno del gate de API-JAVA.
+
+### M-10 (2026-12-09): CONTRATO-HU-09 v1.4. Adelanto en local en la rama `hu-09-java`, con DEV-B en el *endpoint*
+
+**Reemplaza:**
+- **Rama:** `hu-09-java`, worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-hu09java`. Es `hu-09` `7e939c1` más el merge local de `api-java` `1e30504` (merge `0ee7715`). Sin push ni merge.
+- **LEAD:** herdr `w9:p2` (`lead`). **PM:** `w9:p1`.
+- **Regla 3 en esta M-n:** sigue sin compose del proyecto, sin `--integracion`, sin adb y sin APK hasta mi aviso. Lo único que se permite es el compose aislado propio de DEV-B (`devb`).
+- **M-9, "nada más de HU-09 hasta una M-n mía":** esta es la M-n.
+- **Contrato §8 puntos 2 y 3:** los reemplaza la §8.1 (v1.4).
+
+**Regla nueva (DEV-B):** DEV-B y el TESTER no se pasan trabajo, y DEV-A y DEV-B tampoco. DEV-B no lee `apps/movil/` ni `services/api/tests/`. DEV-A no toca `services/api-java/`.
+
+**DEV-B** (rutas: `services/api-java/` e `informes/DEV-B-*.md`):
+1. *Endpoint* `/v1/consultas/{id}/aviso-105` con la §1 y la §2 completas: `GET` de la vista previa y `POST`, códigos y errores, un aviso por consulta, los dos `POST` a la vez, el rechazo de cualquier campo de más, y `AVISO_105_SIMULADO` con `parametros.tipo` y **sin coordenadas** en la bitácora.
+2. El *endpoint* sale del `contratos/api/openapi.json` de la rama, que ya trae las dos operaciones. No lo editas: es de DEV-A.
+3. **Si necesitas Flyway V5:** en esta rama el *override* `docker-compose.java.yml` monta `db` en el volumen **nuevo `datos-bd-hu09`**, no en `datos-bd-java` (§8.1 punto 4). Si no la necesitas, no tocas el volumen.
+4. Pruebas unitarias propias en Maven. `mvn test`. Los diferenciales de escritura, rostro y rutas contra Python siguen iguales en todo lo que no es HU-09. Informe `informes/DEV-B-HU-09.md`. **Aviso:** `ESTADO DEV-B: HU-09 M-10 <commit>` (V5 sí o no).
+
+**TESTER** (rutas de siempre):
+1. Pruebas de la API de HU-09 (§5, primera fila) en `services/api/tests/`, **solo con `--api-java`**. Sin la opción se omiten.
+2. `--collect-only` en los dos modos.
+3. `flutter test` completo en la rama integrada: tiene que salir 241/241, igual que la M-9.
+4. Prepara `integration_test` para A4 a A7 y la §4, para la sesión del lunes 14-dic, sin correrlo en el teléfono.
+5. **Aviso:** `ESTADO TESTER: HU-09 M-10 <commit>, conteos`.
+
+**DEV-A** (rutas de `AGENTS.md`):
+1. **(a) de la M-8:** regeneras `PLA-05-cargando.png` de modo que se vea el indicador. Es solo la captura, sin cambiar código.
+2. `flutter analyze` y `flutter test` en la rama integrada.
+3. Preparas la sesión del lunes 14-dic, unas 2 h, con el humano y el PM; tú corres los `adb`, y nada en el S26:
+   - el **guion de pasos de adb**, que el TESTER verifica;
+   - la variante del APK, que **no se compila hasta mi aviso**;
+   - la lista de lo pendiente: TalkBack A13/A15, foco del botón ⓘ y flecha ←, AVI-00, hora real de la lectura, permisos y manifiesto con `apkanalyzer`, PCAPdroid, FUSED_PROVIDER (ARCH) y "Comprobando…" de 40 dp.
+4. **Aviso:** `ESTADO DEV: HU-09 M-10 <commit>`.
+
+**Después de los tres avisos:** pido al PM el turno de compose desde `-hu09java` (*override* Java; `datos-bd-hu09` si hay V5) para las pruebas de HU-09 y la suite de api `--api-java` completa. Sigue el orden de la §8.1 punto 5.
