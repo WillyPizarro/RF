@@ -239,3 +239,14 @@ Rutas y commits, como en la M-6 y la M-10: prefijo, `git add` o `git commit --` 
 **Rojos:** los arbitro yo con el contrato. Corrige quien se apartó. Si DEV-B corrige, solo el LEAD reconstruye la `api` del compose. Con dos vueltas por el mismo desacuerdo, a la tercera lo escalo.
 
 **Restaurar (LEAD, al final):** se borra `-java/infra/.env`. Desde `-hu05`: `up -d --build --force-recreate` (base, fotos y `--env-file`), salud 200, motor con 20 personas y después `stop`.
+
+**Adenda M-11 (9-dic): turno arriba.**
+- **ENTREGA DEV-B `b5030b2`, aceptada.** El diff está vacío. `mvn test` en verde. Escritura 109/109, rostro 139/139 y rutas 96/96. El único cambio del *override* es el *healthcheck* explícito.
+- **Volumen de la base:** el *override* monta `db` en `datos-bd-java` y no en `datos-bd`. Así Flyway no toca la base de Python, que guarda la evidencia. **Reemplaza** en esta M-11 "se comparten `datos-bd`…": en este turno `datos-bd` no se monta en ningún servicio, y `fotos-galeria` y `proxy-certs` sí se comparten. `movil-buscador_datos-bd-java` es nuevo y tiene solo datos sintéticos. Nadie lo borra: se decide al cierre, con el acta.
+- **Respaldo:** `respaldos-compose\datos-bd-pre-api-java-2026-12-09.tar`, 1562 entradas, sha256 `5c46f7ad…9c63`.
+- **Compose arriba desde `-java`** con los tres archivos y `--env-file infra/.env`:
+  - el LEAD corrió `run --rm api cargar-usuarios`, que creó 5 usuarios;
+  - `/v1/salud` 200, con `bd` y `simuladores` ok;
+  - motor `listo` con 20 personas y `demo-nocal-2026-11-26`;
+  - `api` con `/tmp` en `tmpfs`.
+- **Humo de T1 (DEV-B):** el script puede leer **solo** `CLAVE_USUARIOS_PRUEBA` de `-java/infra/.env` y guardarla en una variable, sin imprimirla ni escribirla en ningún lado. No lee ninguna otra variable.
