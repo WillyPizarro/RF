@@ -283,3 +283,35 @@ No toques el compose ni ninguna prueba. **Aviso:** `ESTADO DEV-B: M-12 <causa en
 **TESTER:** esperas. No corres nada hasta mi aviso.
 
 **Adenda M-12 (9-dic, pista del PM, no es una orden):** puede ser una revocación por marca de tiempo. Por ejemplo, un cierre o un vencimiento que guarda un instante y rechaza los tokens emitidos antes. Si en Java hay una diferencia de precisión (segundos frente a milisegundos, `iat` truncado) o de reloj entre la API y la base, fallaría justo un token emitido en el mismo segundo. Se relaciona con el riesgo de HU-05 que quedó NO VERIFICADO: "un cierre de sesión por 401 pisa un login nuevo". DEV-B lo confirma o lo descarta con evidencia. **El arreglo vuelve al LEAD para arbitrarlo. Si cambia algo observable o el contrato, va al humano antes de aplicarse.**
+
+### M-13 (2026-12-09): arbitraje de los 3 rojos de T2 y lo que sigue mientras decide el humano
+
+**Reemplaza:** el arbitraje provisional de la M-12 ("se apartó el código").
+
+**Causa (DEV-B `e963ad8`, `informes/DEV-B-API-JAVA.md` §M-12):**
+- El reloj de la VM de Docker Desktop **retrocede** de 0,5 a 0,65 s cada unos 28,8 s (12 saltos en 180 s).
+- Un token emitido justo antes de un salto queda con `iat` mayor que "ahora", y `Tokens.validar` responde 401 sin consultar la base. Las dos sesiones siguen `activa`.
+- Los rojos caen en fase con los saltos.
+- La revocación por marca de tiempo (la pista del PM) **queda descartada**: no existe en ninguna de las dos APIs.
+
+Lo verificó el LEAD en el código:
+- Java rechaza `iat > ahora`, con `ahora` en milisegundos dividido por 1000.
+- Python firma `iat = ahora` en segundos, y PyJWT 2.15.1 rechaza `iat > now + leeway` con `leeway = 0`.
+
+La regla es la misma, sin margen en ninguna de las dos.
+
+**Arbitraje: nadie se apartó del contrato.** El código hace lo mismo que Python y la prueba es correcta. Que el gate del 6-dic diera verde contra Python no prueba que Python esté a salvo: no se midió si ese día el reloj saltaba. El contrato **no dice** qué tolerancia de reloj se admite en `iat`/`nbf`, así que eso es una **decisión del humano** (posible contrato v1.11). Se escala vía PM. **Nadie corrige nada hasta esa decisión.**
+
+**Mientras tanto (LEAD, sin cambio de contrato ni de código):**
+- **TESTER:**
+  1. **Reproducción independiente** de la causa con la receta de DEV-B (§M-12 de su informe). Es de solo lectura sobre el compose: sin recrear servicios ni tocar pruebas.
+  2. Sigue T2 con las corridas `--api-java` de **motor** y **simuladores** (`--integracion`, en segundo plano, sin cortar). Se comparan con el gate (13/0/0 y 136/0/11). Un 401 por `iat` se anota como "entorno: salto de reloj" con su hora, y no detiene la corrida. Cualquier otro rojo sí la detiene y me avisas.
+  3. **T3:** carga B2 con `docker stats` en el pico, como en la M-11. La tasa de 401 que salga va al informe como dato.
+- La corrida completa de api contra Java se repite después de la decisión del humano, y con el arreglo, si lo hay.
+
+**Avisos:**
+- `ESTADO TESTER: M-13 reproducción <sí/no>`;
+- `ESTADO TESTER: M-11 T2 motor/simuladores <commit>`;
+- `ESTADO TESTER: M-11 T3 <commit>`. Si el pico pasa de unos 3 GB, me avisas en el momento.
+
+DEV-B espera sin tocar nada.
