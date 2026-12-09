@@ -234,3 +234,16 @@ Endpoint de DEV-B en Java (20 al 23-dic, después del merge de `api-java`) → r
   1. **Control previo de A13.** Con una consulta de rostro de agente1 con candidato confirmado y la fuente `requisitorias-personas` en `error_500`: `GET /v1/consultas/{id}` da 200 y `GET aviso-105` da 503 o 502. Con la fuente en `latencia` de 5000 ms: el detalle da 200 y `aviso-105` da 503 en ~6-7 s, con el tiempo medido. Después, la fuente vuelve a `normal`. Si algo no da así, paras y me avisas.
   2. `test_hu09_aviso_105.py` y la suite de api `--api-java --integracion` completa (416), en segundo plano y sin cortar. Sin `-l`.
   3. **Aviso:** `ESTADO TESTER: HU-09 turno <commit>, conteos, control A13`.
+
+**Adenda 4 M-10 (9-dic): control previo de A13, aceptado.** Medido por el TESTER desde el arnés (un pedido normal tarda ~0,6 s, casi todo de transporte):
+
+| Estado de la fuente | Detalle | `aviso-105` |
+|---|---|---|
+| `normal` | 200 | 200, habilitado |
+| `error_500` | 200 | 503 `FUENTE_NO_DISPONIBLE` |
+| `latencia` de 5000 ms | 200 | 503 `FUENTE_NO_DISPONIBLE` en 3,60 s (~3,0 s en el servidor) |
+| de vuelta en `normal` | — | 200 |
+
+**Arbitraje:** el "~6-7 s" de la adenda 3 era una estimación, y la aceptó el LEAD. Lo que se ve, ~3 s, es lo que corresponde con `FUENTE_TIMEOUT_S` = 3: el corte llega a los 3 s. Nadie se apartó. Para el S23 alcanza: "Comprobando…" queda visible ~3 s. **Reemplaza** en la adenda 3 "503 en ~6-7 s" por "503 en ~3 s".
+- **DEV-A:** en el guion, A13.3b pasa a ~3 s (va en el commit del guion final).
+- **TESTER:** sigue con el punto 2 (test_hu09 y la suite de 416).
