@@ -389,3 +389,27 @@ Con esa evidencia arbitro. Si es el reloj, vuelve al humano la decisión de la M
 Ninguna de las dos vueltas lo atrapó con el log encendido. Por la regla de las dos vueltas, **se escala al humano vía PM** con las opciones de la M-13 (A margen de 5 s en `iat`/`nbf` solo en Java; B en Java y en Python; C sin código, con el riesgo NO VERIFICADO para el veredicto).
 
 **Hasta la decisión:** DEV-B y el TESTER sin encargo. El log de diagnóstico se queda en el código, apagado por defecto.
+
+### M-16 (2026-12-09): opción A, CONTRATO-API-JAVA v1.11 (V27 y N10); compose restaurado
+
+**Reemplaza:** la espera de la M-15. **Decisión del humano vía PM (9-dic): opción A.** El contrato pasa a la **v1.11**: V27 en §3.1, N10 en §4.3 y el changelog.
+
+**Compose restaurado (LEAD, 9-dic):**
+- `-java/infra/.env` borrado.
+- Desde `-hu05`, `up -d --build --force-recreate` con base, fotos y `--env-file`. La `api` volvió a ser Python (`python` responde y `/v1/salud` da 200 con `version` 0.1.0). Motor con 20 personas y `demo-nocal-2026-11-26`. `db` sobre `datos-bd`.
+- Después, `stop`: 0 contenedores arriba.
+- Se conservan los volúmenes `datos-bd`, `datos-bd-java`, `fotos-galeria` y `proxy-certs`, y los dos respaldos. Nunca `down` ni `-v`.
+
+**DEV-B** (sin compose del proyecto; tu `devb` sí):
+1. V27 en `Tokens` (`ComoPyJwt`): rechaza `iat > ahora + 5 s` y `nbf > ahora + 5 s`.
+   - **`exp` sin cambio:** `exp <= ahora` → 401.
+   - El margen es una constante de 5 s, no una variable de entorno.
+   - El log de diagnóstico registra `iat_futuro`/`nbf_futuro` solo cuando se pasa el margen, y sigue **apagado por defecto**.
+2. Prueba unitaria propia en Maven para los bordes: 3 s pasa, 10 s falla, `exp` vencido falla.
+3. `mvn test`, y los diferenciales de escritura, rostro y rutas contra Python. Deben quedar iguales, salvo el orden de `Allow`, que ya se conocía. Informe al día, con V27. **Aviso:** `ESTADO DEV-B: M-16 <commit>`.
+
+**TESTER** (sin contenedores hasta mi aviso):
+1. Escribes **N10** (contrato §4.3 v1.11) en `services/api/tests/`. Se **omite sin `--api-java`**. Los tokens los firma la prueba con el secreto que ya lee el arnés, sin imprimirlo. Usa una sesión real obtenida con login, para que el `sid` y el `sub` sean válidos. Si eso no se puede sin tocar la API, me propones cómo y esperas.
+2. `--collect-only` de los dos modos: contra Python, N10 sale como omitida; con `--api-java`, recogida. Commit `[TESTER]`. **Aviso:** `ESTADO TESTER: M-16 <commit>, conteos`.
+
+**Después de los dos avisos:** pido el turno al PM y, en el turno, la suite de api `--api-java` completa con N10. El log de diagnóstico va apagado (imagen sin la capa extra), salvo que haga falta. Antes del corte, el log se quita o queda apagado.
