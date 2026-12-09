@@ -195,3 +195,21 @@ Endpoint de DEV-B en Java (20 al 23-dic, después del merge de `api-java`) → r
   4. **Captura de AVI-01 con coordenadas:** **ninguna captura ni log con coordenadas reales**. AVI-01 se captura solo en el estado "obteniendo ubicación". Si la pantalla muestra la posición, no se captura: va la de `flutter_test`.
 - **TESTER, al pasar:** los 3 avisos de `flutter analyze` en `test/hu09_test.dart` (líneas 10, 12 y 1151) se limpian en tu próximo commit, sin tocar ninguna aserción. No bloquean.
 - **Sigue faltando:** la entrega de DEV-B (*endpoint*). Con ella pido el turno de compose.
+
+**Adenda 2 M-10 (9-dic): A13 en el S23, con la fuente en error.** **Reemplaza** la respuesta 3 de la adenda anterior. Con la `api` detenida también falla la llamada previa y no se llega al bloque gris (DEV-A).
+
+**Lo que se hace:** el LEAD pone `requisitorias-personas` del simulador en `error_500`, con `PUT /control/modos` desde la red interna. Así lo dejó viable DEV-A, leyendo solo la app y el contrato:
+- VER-02 pide solo `GET /v1/consultas/{id}`, que no usa datos de la fuente (CONTRATO-HU-06).
+- El `GET aviso-105` de rostro lee los nombres de los candidatos de esa fuente y da 503 o 502 si falla (§1.1).
+- En la app, cualquier respuesta que no sea un 200 válido lleva al bloque gris.
+
+**Orden en la sesión:**
+1. Fuente en `error_500`.
+2. Abrir VER-02: aparece el bloque gris.
+3. Reintentar con la fuente todavía en error: "Comprobando…", Reintentar desactivado, `liveRegion`, y se mide el desplazamiento de ~40 dp.
+4. Fuente a `normal`.
+5. Reintentar: aparece el botón y el foco pasa a "Avisar al 105".
+
+**Control previo en el turno de compose (LEAD):** con la fuente en `error_500`, el detalle tiene que dar 200 y `aviso-105` de rostro 503 o 502. Así se descarta que la implementación en Java consulte la fuente al pedir el detalle. Si eso falla, se arbitra antes del lunes.
+
+**DEV-A:** actualiza el guion `informes/DEV-HU-09-SESION-S23.md` con este orden. Commit `[DEV]`.
