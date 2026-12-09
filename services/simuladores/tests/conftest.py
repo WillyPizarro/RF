@@ -13,8 +13,11 @@ Tres formas de correr:
 2. Desde el anfitrión, con el sistema arrancado (cubre TODO el contrato):
        pip install -r services/simuladores/tests/requirements-pruebas.txt
        pytest services/simuladores/tests --integracion
-   Las peticiones salen desde DENTRO del contenedor `api` (`docker compose exec -T api python`),
-   que es justo el camino que el contrato permite (sección 8, "Desde la API sí").
+   Las peticiones salen desde la red `interna`, que es justo el camino que el contrato permite
+   (sección 8, "Desde la API sí"). Desde CONTRATO-API-JAVA v1.9 §4.2 salen del contenedor de
+   pruebas del arnés (`services/api/tests/arnes_api.py`, `compose.pruebas.yml`) y no de dentro
+   de `api` (`exec -T api python`): la API en Java no tiene `python`. Con `--api-java`, el
+   compose lleva además el override de la API en Java (CONTRATO-API-JAVA §5).
 
 3. Igual que 2 más `--reinicio`: además reinicia `simuladores` para probar el determinismo de la
    semilla y que todas las fuentes arrancan en `normal`. Interrumpe el simulador unos segundos.
@@ -57,7 +60,8 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         "--integracion",
         action="store_true",
         default=False,
-        help="Hace las peticiones desde el anfitrión vía `docker compose exec api`.",
+        help="Hace las peticiones desde el anfitrión, por el contenedor de pruebas de la red "
+             "interna (CONTRATO-API-JAVA §4.2).",
     )
     g.addoption(
         "--reinicio",
@@ -65,6 +69,41 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         default=False,
         help="Permite reiniciar el contenedor simuladores (determinismo y modos al arrancar).",
     )
+    if _ruta_arnes().is_file():  # dentro del contenedor (forma 1) no está, ni hace falta
+        _arnes().agregar_opcion_api_java(parser, "simuladores")
+
+
+def _ruta_arnes() -> Path:
+    return Path(__file__).resolve().parents[2] / "api" / "tests" / "arnes_api.py"
+
+
+def _arnes():
+    """`services/api/tests/arnes_api.py`, cargado por ruta (sin tocar sys.path: hay otro
+    conftest en esa carpeta)."""
+    import importlib.util  # noqa: PLC0415
+    import sys  # noqa: PLC0415
+
+    if "arnes_api" not in sys.modules:
+        spec = importlib.util.spec_from_file_location("arnes_api", _ruta_arnes())
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules["arnes_api"] = mod
+        spec.loader.exec_module(mod)
+    return sys.modules["arnes_api"]
+
+
+_API_JAVA = False
+_PRUEBAS = None
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    global _API_JAVA
+    _API_JAVA = bool(config.getoption("--api-java", default=False))
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    """Baja el contenedor de pruebas del arnés si esta sesión lo levantó."""
+    if _PRUEBAS is not None:
+        _arnes().bajar_contenedores_pruebas()
 
 
 # ---------------------------------------------------------------------------------------------
@@ -131,7 +170,8 @@ def _a_respuesta(d: dict) -> Respuesta:
 
 def _compose_base() -> list[str]:
     assert RAIZ_REPO is not None
-    cmd = ["docker", "compose", "-f", str(RAIZ_REPO / "infra" / "docker-compose.yml")]
+    # Sin docker-compose.fotos.yml, como antes; con --api-java, el override de §5.
+    cmd = ["docker", "compose"] + _arnes().archivos_compose(RAIZ_REPO, _API_JAVA, con_fotos=False)
     env_file = RAIZ_REPO / "infra" / ".env"
     if env_file.exists():
         cmd += ["--env-file", str(env_file)]
@@ -139,6 +179,9 @@ def _compose_base() -> list[str]:
 
 
 def _ejecutar_en_api(peticiones: list[dict], hilos: int) -> list[dict]:
+    """Corre las peticiones desde el contenedor de pruebas de la red interna (el nombre se
+    conserva; CONTRATO-API-JAVA v1.9 §4.2)."""
+    global _PRUEBAS
     if RAIZ_REPO is None:
         pytest.fail("--integracion necesita el repositorio: correr desde el anfitrión")
     script = (
@@ -146,12 +189,10 @@ def _ejecutar_en_api(peticiones: list[dict], hilos: int) -> list[dict]:
         + "\nps = json.loads(sys.stdin.read())\n"
         + f"sys.stdout.write(json.dumps(ejecutar(ps, {int(hilos)})))\n"
     )
-    r = subprocess.run(
-        _compose_base() + ["exec", "-T", "api", "python", "-c", script],
-        input=json.dumps(peticiones), cwd=RAIZ_REPO, capture_output=True, text=True,
-        encoding="utf-8", errors="replace", timeout=900,
-    )
-    assert r.returncode == 0, f"No se pudo ejecutar las peticiones desde api:\n{r.stderr[-2000:]}"
+    if _PRUEBAS is None:
+        _PRUEBAS = _arnes().ContenedorPruebas(_compose_base(), RAIZ_REPO)
+    r = _PRUEBAS.python(script, entrada=json.dumps(peticiones), timeout=900)
+    assert r.returncode == 0, f"No se pudo ejecutar las peticiones desde la red interna:\n{r.stderr[-2000:]}"
     return json.loads(r.stdout)
 
 

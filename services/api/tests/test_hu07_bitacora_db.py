@@ -104,7 +104,8 @@ def test_el_dueno_tampoco_por_el_trigger(s, op):
 
 
 def test_base_recien_migrada(s):
-    """§1 'Base recién migrada' (v2): `run --rm api alembic upgrade head` con
+    """§1 'Base recién migrada' (v2): `run --rm api alembic upgrade head` (contra Java,
+    `run --rm api migrar`, CONTRATO-API-JAVA §3.6) con
     MIGRACION_DATABASE_URL apuntando a una base vacía deja la tabla, los permisos y los
     triggers listos."""
     env = leer_env(s.env_base)
@@ -116,7 +117,7 @@ def test_base_recien_migrada(s):
     assert s.psql(f"create database {nueva};\n").returncode == 0
     try:
         r = s.compose("run", "--rm", "--no-deps", "-T", "-e", f"MIGRACION_DATABASE_URL={url}",
-                      "api", "alembic", "upgrade", "head", timeout=600)
+                      "api", *s.comando("migrar_esquema"), timeout=600)
         assert r.returncode == 0, f"la migración falló:\n{r.stdout[-1500:]}\n{r.stderr[-1500:]}"
         clave_url = base_url.rsplit("@", 1)[0].rsplit(":", 1)[-1]
         if len(clave_url) >= 6:

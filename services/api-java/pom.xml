@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  API Movil Buscador en Java 21 + Spring Boot 4.1.x (ADR-0021, CONTRATO-API-JAVA).
+  Versiones fijas: las de las dependencias salen del BOM de Spring Boot 4.1.3 (sin rangos).
+  Solo datos sinteticos.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.1.3</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>pe.prototipo.movilbuscador</groupId>
+    <artifactId>movil-buscador-api</artifactId>
+    <!-- Version que informa GET /v1/salud (CONTRATO-API-JAVA 1.17, decision 6). -->
+    <version>0.2.0</version>
+    <name>movil-buscador-api</name>
+    <description>API del prototipo Movil Buscador (MININTER). Solo datos sinteticos.</description>
+
+    <properties>
+        <java.version>21</java.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- Contrato publicado que la API sirve tal cual en /openapi.json (ADR-0021 punto 2). -->
+        <contrato.api.dir>${project.basedir}/../../contratos/api</contrato.api.dir>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <!-- NimbusJwtDecoder con llave simetrica (ADR-0021 punto 3). Sin la autoconfiguracion del
+             resource server: el token se valida en Acceso, despues de resolver la ruta. -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-oauth2-jose</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+        </dependency>
+        <!-- Migraciones V1 a V4 (ADR-0021 punto 4, D2). Se corren desde el comando migrar, no con
+             la autoconfiguracion de Spring Boot. -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+        </dependency>
+
+        <!-- Pruebas unitarias propias de DEV-B (no cuentan para el veredicto, contrato §10). -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>api</finalName>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>false</filtering>
+                <excludes>
+                    <exclude>version.properties</exclude>
+                </excludes>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+                <includes>
+                    <include>version.properties</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>${contrato.api.dir}</directory>
+                <targetPath>contrato</targetPath>
+                <filtering>false</filtering>
+                <includes>
+                    <include>openapi.json</include>
+                </includes>
+            </resource>
+        </resources>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>

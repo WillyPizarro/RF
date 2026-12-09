@@ -1,0 +1,25 @@
+# Contenedor de pruebas del arnés (CONTRATO-API-JAVA v1.8 §4.2 y §10; ENCARGO-API-JAVA M-6).
+#
+# Los pedidos a la red interna (http://api:8000, simuladores, motor-doble) salen de aquí y no de
+# dentro de `api`: la API en Java no tiene `python`. Es un proyecto de compose APARTE
+# (`movil-buscador-pruebas`) unido a la red `interna` del proyecto como red externa, así que no
+# cambia lo que devuelve `docker compose config` del proyecto (test_red, test_compose_vps).
+#
+# Lo levanta y lo baja el arnés (`arnes_api.ContenedorPruebas`), que pasa RED_INTERNA con el
+# nombre real de la red (sale de `docker compose config` del proyecto). Sin puertos publicados,
+# sin volúmenes, sistema de archivos de solo lectura. Misma imagen que `motor-doble`.
+name: movil-buscador-pruebas
+
+services:
+  pruebas:
+    image: python:3.12.8-slim
+    command: ["python", "-c", "import signal; signal.pause()"]
+    init: true
+    read_only: true
+    stop_grace_period: 2s
+    networks: [interna]
+
+networks:
+  interna:
+    external: true
+    name: ${RED_INTERNA:?falta RED_INTERNA (la pone el arnés)}
