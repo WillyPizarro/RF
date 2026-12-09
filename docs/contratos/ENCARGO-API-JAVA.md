@@ -354,3 +354,9 @@ Lectura del LEAD:
    - Si no sale ningún 401, también es un dato.
 
 Con esa evidencia arbitro. Si es el reloj, vuelve al humano la decisión de la M-13. Si es otra cosa, se arbitra de nuevo.
+
+**Adenda M-14 (9-dic): condición del PM para el log.** **Reemplaza** el punto 1 de DEV-B en lo que se registra:
+- **Qué registra:** solo el **motivo** (el código fijo) y, si hace falta, los tiempos `iat`, `nbf` y "ahora" con milisegundos. **Sin `sid`**, y **nunca** el token (completo o en parte), la clave ni el secreto.
+- **Apagado por defecto:** el log sale solo con una variable de entorno o un nivel de logger que DEV-B elige y me informa. Sin esa variable, la API en Java no registra nada nuevo.
+- **Cómo se enciende en este turno:** con un archivo extra sin versionar en mi scratchpad, que solo agrega la variable a `api`. Ningún archivo versionado la enciende.
+- **Antes del corte:** el log se quita o queda apagado, y eso se revisa en el veredicto.
