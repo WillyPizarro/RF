@@ -370,3 +370,22 @@ Con esa evidencia arbitro. Si es el reloj, vuelve al humano la decisión de la M
   - Al restaurar, `up --build` desde `-hu05` reconstruye la etiqueta con Python.
 - **Control positivo:** sin token, `rechazo_401` con `motivo=sin_bearer`; con un token roto, `motivo=token_malformado`. En el log hay 0 líneas con `eyJ`.
 - **Aviso al TESTER:** punto 2 de la M-14.
+
+### M-15 (2026-12-09): cierre del diagnóstico de los 401; escala al humano
+
+**Reemplaza:** la suspensión de la escala de la M-14.
+
+**Dato (TESTER `1defda0`, informe §6.5):**
+- **Suite de api con `--api-java`, repetida con el log de diagnóstico: 352/0/23.** Es igual al gate prueba por prueba.
+- El log se siguió en 16 contenedores (el inicial y 15 recreaciones) sin huecos.
+- Hubo 21 rechazos 401, **todos de pruebas que esperan 401**: `iat_futuro` 0, `nbf_futuro` 0. En el log, 0 líneas con `eyJ`.
+- El medidor registró 41 saltos atrás del reloj, uno cada ~29,6 s, de 106 a 390 ms. Son más chicos que los de la primera corrida.
+
+**Arbitraje (vuelta 2 cerrada):** los 3 rojos del primer intento **no se repitieron**. **Nadie se apartó del contrato**: el código Java valida igual que Python y las pruebas son correctas. La causa queda **NO VERIFICADA**. La hipótesis más probable es el salto atrás del reloj de la VM, por tres indicios:
+- los rojos cayeron en fase con los saltos;
+- en la base de Python quedó una sesión con `ultima_actividad` 28 ms antes de `creada_en`;
+- `iat` no tiene margen, ni en Java ni en Python.
+
+Ninguna de las dos vueltas lo atrapó con el log encendido. Por la regla de las dos vueltas, **se escala al humano vía PM** con las opciones de la M-13 (A margen de 5 s en `iat`/`nbf` solo en Java; B en Java y en Python; C sin código, con el riesgo NO VERIFICADO para el veredicto).
+
+**Hasta la decisión:** DEV-B y el TESTER sin encargo. El log de diagnóstico se queda en el código, apagado por defecto.
