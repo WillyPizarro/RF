@@ -178,3 +178,20 @@ Endpoint de DEV-B en Java (20 al 23-dic, después del merge de `api-java`) → r
 4. **Aviso:** `ESTADO DEV: HU-09 M-10 <commit>`.
 
 **Después de los tres avisos:** pido al PM el turno de compose desde `-hu09java` (*override* Java; `datos-bd-hu09` si hay V5) para las pruebas de HU-09 y la suite de api `--api-java` completa. Sigue el orden de la §8.1 punto 5.
+
+**Adenda M-10 (9-dic): entregas del TESTER y de DEV-A, y respuestas para la sesión del lunes.**
+- **TESTER `c1bc8c9`, aceptado:**
+  - `test_hu09_aviso_105.py`, con 35 pruebas que solo corren con `--api-java`. Se recogen 416 en los dos modos.
+  - `flutter test` 241/241.
+  - `integration_test` A4 a A7 listo, sin correr.
+- **DEV-A `872b010`, aceptado:**
+  - `PLA-05-cargando` regenerada, con el indicador visible.
+  - `flutter test` 241/241.
+  - Guion de la sesión en `informes/DEV-HU-09-SESION-S23.md`. Lo verifica el TESTER.
+- **Respuestas del LEAD a DEV-A:**
+  1. **`infra/.env` en `-hu09java`:** lo copia el LEAD al abrir cada turno y lo borra al cerrarlo. Nadie más lo crea ni lo lee.
+  2. **Quién corre `integration_test` el lunes:** **DEV-A**, con los `adb` y `flutter test integration_test/...` en el S23, como en la sesión de HU-05. El TESTER no toca el teléfono: lee el resultado y lo vuelca en su informe.
+  3. **TalkBack en A13 (bloque gris con "Reintentar"):** se provoca **con la API real**. Durante ese paso el LEAD detiene solo `api` (`stop api`), y después la vuelve a levantar (`start api`). No se usa `MockClient`. Si el lunes no sale así, cae a `flutter_test` y queda como NO VERIFICADO en el teléfono.
+  4. **Captura de AVI-01 con coordenadas:** **ninguna captura ni log con coordenadas reales**. AVI-01 se captura solo en el estado "obteniendo ubicación". Si la pantalla muestra la posición, no se captura: va la de `flutter_test`.
+- **TESTER, al pasar:** los 3 avisos de `flutter analyze` en `test/hu09_test.dart` (líneas 10, 12 y 1151) se limpian en tu próximo commit, sin tocar ninguna aserción. No bloquean.
+- **Sigue faltando:** la entrega de DEV-B (*endpoint*). Con ella pido el turno de compose.
