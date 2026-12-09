@@ -138,7 +138,13 @@ async def personas(request: Request):
             return _json(["no", "es", "objeto"])
         if pid == "p-prof":
             return Response(b"[" * 20000 + b"]" * 20000, media_type="application/json")
-        return _json({"foto_ids": ["f-1", "f-2"], "persona_id": pid})
+        # Esquema Persona completo (sintetico) para el aviso al 105 (HU-09). La foto de referencia solo lee
+        # foto_ids, asi que los campos de mas no cambian el diferencial de rostro.
+        return _json({"foto_ids": ["f-1", "f-2"], "persona_id": pid, "nombres": "Nombre " + pid,
+                      "apellidos": "Apellido Sintetico", "documento": "SIM-00000000",
+                      "requisitoria": {"codigo": "SIM-RQP-" + pid, "motivo": "Simulada", "autoridad": "Simulada",
+                                       "fecha_emision": "2023-01-01"},
+                      "es_sintetico": True})
     tipo = {"p-png": "image/png", "p-txt": "text/plain"}.get(pid, "image/jpeg")
     return Response(b"\xff\xd8\xffREFERENCIA-SINTETICA " + crudo.encode("latin-1"), media_type=tipo)
 

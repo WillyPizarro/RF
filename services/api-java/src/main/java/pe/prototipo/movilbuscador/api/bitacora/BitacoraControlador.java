@@ -58,7 +58,7 @@ public class BitacoraControlador {
     static final Set<String> TIPOS = Set.of("LOGIN_OK", "LOGIN_FALLIDO", "CUENTA_BLOQUEADA", "LOGOUT",
             "SESION_VENCIDA", "ACCESO_DENEGADO", "CONSULTA_PLACA", "CONSULTA_ROSTRO", "CAPTURA_RECHAZADA",
             "DECISION_REVISION", "REVISION_VENCIDA", "CAPTURA_ELIMINADA", "ERROR_FUENTE", "CONSULTA_BITACORA",
-            "CAPTURA_VISTA");
+            "CAPTURA_VISTA", "AVISO_105_SIMULADO");
 
     private static final String SELECT = """
             SELECT b.id, b.ocurrido_en, p.usuario, b.rol, b.tipo_evento, b.motivo, b.parametros::text AS parametros,

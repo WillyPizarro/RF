@@ -58,6 +58,64 @@ public class FuentePersonas {
     private record Respuesta(int estado, byte[] contenido, List<String> tipos) {
     }
 
+    /**
+     * Lo que usa el aviso simulado al 105 (CONTRATO-HU-09 v1.4 §1.1): el codigo de la requisitoria y los
+     * nombres y apellidos sinteticos de la persona. Nada mas de la fuente sale de la API.
+     */
+    public record Persona(String codigoRequisitoria, String nombre) {
+    }
+
+    /** La fuente respondio 2xx, pero fuera de su contrato (502 FUENTE_RESPUESTA_INVALIDA, regla 7). */
+    public static final class FueraDeContrato extends Exception {
+        FueraDeContrato(String detalle) {
+            super(detalle, null, false, false);
+        }
+    }
+
+    /**
+     * {@code GET /personas/{persona_id}} (contratos/fuentes/requisitorias-personas.yaml), sin reintento.
+     * Transporte, tiempo agotado o un estado que no es 2xx (incluido 404 PERSONA_NO_REGISTRADA): {@link Falla}.
+     * Un cuerpo fuera del esquema {@code Persona}: {@link FueraDeContrato}. Nunca devuelve datos a medias.
+     */
+    public Persona persona(String personaId) throws Falla, FueraDeContrato {
+        Respuesta r = get(config.fuenteRequisitoriasUrl() + "/personas/" + personaId, true);
+        return interpretarPersona(personaId, r.contenido());
+    }
+
+    /** Valida lo que el aviso usa del esquema Persona, en modo estricto. */
+    static Persona interpretarPersona(String personaId, byte[] cuerpo) throws FueraDeContrato {
+        Object datos;
+        try {
+            datos = JsonPython.leer(cuerpo);
+        } catch (JsonPython.ErrorSintaxis | JsonPython.ErrorCodificacion | JsonPython.ErrorValor
+                | JsonPython.ErrorProfundidad e) {
+            throw new FueraDeContrato("json");
+        }
+        if (!(datos instanceof Map<?, ?> m)) {
+            throw new FueraDeContrato("no es un objeto");
+        }
+        if (!(m.get("persona_id") instanceof String id) || !id.equals(personaId)) {
+            throw new FueraDeContrato("persona_id");
+        }
+        String nombres = textoConContenido(m.get("nombres"), "nombres");
+        String apellidos = textoConContenido(m.get("apellidos"), "apellidos");
+        if (!(m.get("requisitoria") instanceof Map<?, ?> req)) {
+            throw new FueraDeContrato("requisitoria");
+        }
+        String codigo = textoConContenido(req.get("codigo"), "requisitoria.codigo");
+        if (!Boolean.TRUE.equals(m.get("es_sintetico"))) { // regla 8: solo datos sinteticos
+            throw new FueraDeContrato("es_sintetico");
+        }
+        return new Persona(codigo, nombres + " " + apellidos);
+    }
+
+    private static String textoConContenido(Object valor, String campo) throws FueraDeContrato {
+        if (valor instanceof String s && !Py.strip(s).isEmpty()) {
+            return s;
+        }
+        throw new FueraDeContrato(campo);
+    }
+
     private final Config config;
     private final HttpClient cliente;
     private final Duration tope;

@@ -39,6 +39,10 @@ public final class Rutas {
             ruta("/v1/revisiones/{id}/decision", "POST"),
             ruta("/v1/consultas", "GET"),
             ruta("/v1/consultas/{id}", "GET"),
+            // HU-09 (CONTRATO-HU-09 v1.4): la API en Python no la tiene. Como en FastAPI con @get y @post,
+            // son dos rutas: un metodo que no esta da 405 con el Allow de la primera (GET).
+            ruta("/v1/consultas/{id}/aviso-105", "GET"),
+            ruta("/v1/consultas/{id}/aviso-105", "POST"),
             ruta("/v1/bitacora", "GET"),
             ruta("/v1/bitacora/{registro}", "GET"));
 
