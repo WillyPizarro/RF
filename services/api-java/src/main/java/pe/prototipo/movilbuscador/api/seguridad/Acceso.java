@@ -69,6 +69,11 @@ public class Acceso {
      * curso. El error se lanza despues de confirmar (la sesion vencida y su evento quedan guardados).
      */
     public Control controlarSesion(HttpServletRequest request, String filtro, String valor) {
+        return controlarSesion(request, filtro, valor, null);
+    }
+
+    /** Igual, con el iat del token (segundos) solo para el log de diagnostico de la M-14. */
+    Control controlarSesion(HttpServletRequest request, String filtro, String valor, Long iat) {
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("valor", valor);
         params.put("inactividad", (double) config.sesionInactividadS());
@@ -86,20 +91,24 @@ public class Acceso {
                     return f;
                 }).optional();
         if (encontrada.isEmpty() || "cerrada".equals(encontrada.get().get("estado"))) {
+            diagnostico(encontrada.isEmpty() ? Diagnostico401.SESION_NO_ENCONTRADA : Diagnostico401.SESION_CERRADA, iat);
             return new Control(null, ErrorApi.noAutenticado());
         }
         Map<String, Object> f = encontrada.get();
         String sesionId = (String) f.get("sesion_id");
         if ("vencida".equals(f.get("estado"))) {
+            diagnostico(Diagnostico401.SESION_VENCIDA, iat);
             return new Control(null, ErrorApi.sesionVencida());
         }
         if (Boolean.TRUE.equals(f.get("inactiva"))) {
+            diagnostico(Diagnostico401.SESION_INACTIVA, iat);
             jdbc.sql("UPDATE sesion SET estado = 'vencida' WHERE id = CAST(:id AS uuid)").param("id", sesionId).update();
             bitacora.evento(request, "SESION_VENCIDA").usuario(f.get("usuario_id"), (String) f.get("rol"))
                     .parametros(Map.of("sesion_id", sesionId)).registrar();
             return new Control(null, ErrorApi.sesionVencida());
         }
         if (!Boolean.TRUE.equals(f.get("activo"))) {
+            diagnostico(Diagnostico401.USUARIO_INACTIVO, iat);
             jdbc.sql("UPDATE sesion SET estado = 'cerrada' WHERE id = CAST(:id AS uuid)").param("id", sesionId).update();
             return new Control(null, ErrorApi.noAutenticado());
         }
@@ -112,12 +121,13 @@ public class Acceso {
     public UsuarioSesion usuarioActual(HttpServletRequest request) {
         Optional<String> credencial = bearer(request.getHeader("Authorization"));
         if (credencial.isEmpty()) {
+            Diagnostico401.motivo(Diagnostico401.SIN_BEARER);
             throw ErrorApi.noAutenticado();
         }
         Tokens.Datos datos = tokens.validar(credencial.get()).orElseThrow(ErrorApi::noAutenticado);
         Control control;
         try {
-            control = transacciones.execute(estado -> controlarSesion(request, POR_ID, datos.sesionId()));
+            control = transacciones.execute(estado -> controlarSesion(request, POR_ID, datos.sesionId(), datos.iat()));
         } catch (ErrorApi e) {
             throw e;
         } catch (RuntimeException e) { // cualquier falla de la base: 503 (como `except Exception`)
@@ -129,6 +139,7 @@ public class Acceso {
         }
         UsuarioSesion usuario = control.usuario();
         if (!usuario.id().equals(datos.sub())) {
+            diagnostico(Diagnostico401.SUB_DISTINTO, datos.iat());
             throw ErrorApi.noAutenticado();
         }
         SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
@@ -156,6 +167,15 @@ public class Acceso {
             throw ErrorApi.servicioNoDisponible();
         }
         throw ErrorApi.sinPermiso();
+    }
+
+    /** Log de diagnostico de la M-14 (apagado por defecto): motivo, iat del token y ahora, en ms. */
+    private static void diagnostico(String motivo, Long iat) {
+        if (iat == null) {
+            Diagnostico401.motivo(motivo);
+        } else {
+            Diagnostico401.motivo(motivo, iat * 1000, null, System.currentTimeMillis());
+        }
     }
 
     public static Map<String, Object> rutaYMetodo(HttpServletRequest request) {

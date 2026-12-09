@@ -18,14 +18,17 @@ import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.crypto.MACSigner;
+import com.nimbusds.jose.proc.BadJWSException;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import com.nimbusds.jwt.proc.BadJWTException;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtException;
+import org.springframework.security.oauth2.jwt.JwtValidationException;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.stereotype.Component;
 
@@ -120,7 +123,20 @@ public class Tokens {
     }
 
     /** Lo que se lee de un token valido: usuario y sesion (en forma canonica). */
-    public record Datos(String sub, String sesionId) {
+    public record Datos(String sub, String sesionId, Long iat) {
+    }
+
+    /** Motivo de un rechazo de Nimbus, antes de ComoPyJwt (solo para el log de diagnostico). */
+    private static String motivoDe(RuntimeException e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof BadJWSException) {
+                return Diagnostico401.FIRMA;
+            }
+            if (t instanceof BadJWTException) {
+                return Diagnostico401.CLAIMS_NIMBUS;
+            }
+        }
+        return Diagnostico401.TOKEN_MALFORMADO;
     }
 
     /**
@@ -133,12 +149,19 @@ public class Tokens {
         Jwt jwt;
         try {
             jwt = decodificador.decode(token);
+        } catch (JwtValidationException e) { // ComoPyJwt ya registro el motivo
+            return Optional.empty();
         } catch (JwtException | IllegalArgumentException e) {
+            Diagnostico401.motivo(motivoDe(e));
             return Optional.empty();
         }
         Object sid = jwt.getClaims().get("sid");
         Optional<String> sesion = Py.uuid(textoPython(sid));
-        return sesion.map(s -> new Datos((String) jwt.getClaims().get("sub"), s));
+        if (sesion.isEmpty()) {
+            Diagnostico401.motivo(Diagnostico401.SID_INVALIDO);
+        }
+        Long iat = ComoPyJwt.segundos(jwt.getClaims().get("iat")).orElse(null);
+        return sesion.map(s -> new Datos((String) jwt.getClaims().get("sub"), s, iat));
     }
 
     /** {@code str(valor)} de Python para los tipos que llegan de un JSON. */
@@ -157,43 +180,64 @@ public class Tokens {
         private static final OAuth2TokenValidatorResult FALLA =
                 OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token"));
 
+        /** FALLA, y el motivo en el log de diagnostico (apagado por defecto). */
+        private static OAuth2TokenValidatorResult falla(String motivo, Optional<Long> iat, Optional<Long> nbf, long ahoraMs) {
+            Diagnostico401.motivo(motivo, iat.map(s -> s * 1000).orElse(null), nbf.map(s -> s * 1000).orElse(null), ahoraMs);
+            return FALLA;
+        }
+
+        private static OAuth2TokenValidatorResult falla(String motivo) {
+            Diagnostico401.motivo(motivo);
+            return FALLA;
+        }
+
         @Override
         public OAuth2TokenValidatorResult validate(Jwt jwt) {
             Map<String, Object> c = jwt.getClaims();
             for (String requerido : new String[] {"exp", "iat", "iss", "sub", "sid"}) {
                 if (c.get(requerido) == null) {
-                    return FALLA;
+                    return falla(Diagnostico401.CLAIM_FALTANTE);
                 }
             }
-            double ahora = Instant.now().toEpochMilli() / 1000.0;
+            long ahoraMs = Instant.now().toEpochMilli();
+            double ahora = ahoraMs / 1000.0;
             Optional<Long> iat = segundos(c.get("iat"));
-            if (iat.isEmpty() || iat.get() > ahora) {
-                return FALLA;
+            if (iat.isEmpty()) {
+                return falla(Diagnostico401.CLAIM_INVALIDO);
+            }
+            if (iat.get() > ahora) {
+                return falla(Diagnostico401.IAT_FUTURO, iat, Optional.empty(), ahoraMs);
             }
             if (c.containsKey("nbf")) {
                 Optional<Long> nbf = segundos(c.get("nbf"));
-                if (nbf.isEmpty() || nbf.get() > ahora) {
-                    return FALLA;
+                if (nbf.isEmpty()) {
+                    return falla(Diagnostico401.CLAIM_INVALIDO);
+                }
+                if (nbf.get() > ahora) {
+                    return falla(Diagnostico401.NBF_FUTURO, iat, nbf, ahoraMs);
                 }
             }
             Optional<Long> exp = segundos(c.get("exp"));
-            if (exp.isEmpty() || exp.get() <= ahora) {
-                return FALLA;
+            if (exp.isEmpty()) {
+                return falla(Diagnostico401.CLAIM_INVALIDO);
+            }
+            if (exp.get() <= ahora) {
+                return falla(Diagnostico401.EXP, iat, Optional.empty(), ahoraMs);
             }
             if (!(c.get("iss") instanceof String iss) || !iss.equals(EMISOR)) {
-                return FALLA;
+                return falla(Diagnostico401.CLAIM_INVALIDO);
             }
             if (!(c.get("sub") instanceof String)) {
-                return FALLA;
+                return falla(Diagnostico401.CLAIM_INVALIDO);
             }
             if (c.containsKey("jti") && !(c.get("jti") instanceof String)) {
-                return FALLA;
+                return falla(Diagnostico401.CLAIM_INVALIDO);
             }
             return OAuth2TokenValidatorResult.success();
         }
 
         /** {@code int(valor)} de un instante o un numero. */
-        private static Optional<Long> segundos(Object valor) {
+        static Optional<Long> segundos(Object valor) {
             if (valor instanceof Instant i) {
                 return Optional.of(i.getEpochSecond());
             }

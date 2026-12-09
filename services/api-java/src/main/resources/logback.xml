@@ -13,6 +13,10 @@
     <logger name="com.zaxxer.hikari" level="WARN"/>
     <logger name="org.springframework.security" level="WARN"/>
     <logger name="org.apache.catalina.core.ContainerBase" level="WARN"/>
+    <!-- Diagnostico del motivo de cada 401 (ENCARGO-API-JAVA M-14): APAGADO por defecto. Se enciende con
+         LOGGING_LEVEL_API_DIAGNOSTICO=DEBUG (Spring Boot). Solo codigo fijo e instantes; nada de token,
+         sid, clave ni datos personales. Se quita o queda apagado antes del corte. -->
+    <logger name="api.diagnostico" level="OFF"/>
     <root level="INFO">
         <appender-ref ref="stdout"/>
     </root>

@@ -529,3 +529,70 @@ Se hizo sin cambiar código ni compose. Las consultas a `datos-bd-java` fueron d
   - En paralelo, el medidor de saltos: `docker run --rm --network none --entrypoint bash eclipse-temurin:21.0.13.1_2-jre-noble`, con un bucle de `date +%s%N` cada 20 ms que avisa si el valor baja.
   - Si la causa es esta, los dos dan 401 a una tasa cercana al 1 %, y cada 401 cae dentro del ~0,6 s siguiente a un salto.
   - Con el reloj estable no debería salir ninguno.
+
+## M-14: log de diagnóstico del motivo del 401 (vuelta 2)
+
+### Qué hay
+
+- **`seguridad/Diagnostico401.java`:** una línea `rechazo_401` en el logger `api.diagnostico`, con nivel DEBUG. Lleva **solo** `motivo` (código fijo) y, cuando sirve, `iat_ms`, `nbf_ms` y `ahora_ms`. El `id_traza` lo agrega el formato JSON desde el MDC, como en todo log de la API. **Sin `sid`** (adenda M-14), y nunca el token, la firma, la clave, un secreto ni datos personales.
+- **Códigos fijos:**
+
+  | Origen | Código | Valores |
+  |---|---|---|
+  | `Acceso.usuarioActual` | `sin_bearer` | — |
+  | Nimbus, antes del validador (`Tokens.validar`) | `token_malformado` | — |
+  |  | `firma` | — |
+  |  | `claims_nimbus` | — |
+  | `Tokens.ComoPyJwt` | `claim_faltante` | — |
+  |  | `claim_invalido` | — |
+  |  | `iat_futuro` | `iat_ms`, `ahora_ms` |
+  |  | `nbf_futuro` | `iat_ms`, `nbf_ms`, `ahora_ms` |
+  |  | `exp` | `iat_ms`, `ahora_ms` |
+  | `Tokens.validar` | `sid_invalido` | — |
+  | `Acceso.controlarSesion` | `sesion_no_encontrada` | `iat_ms`, `ahora_ms`, cuando viene de `usuarioActual` |
+  |  | `sesion_cerrada` | ídem |
+  |  | `sesion_vencida` | ídem |
+  |  | `sesion_inactiva` | ídem |
+  |  | `usuario_inactivo` | ídem |
+  | `Acceso.usuarioActual` | `sub_distinto` | `iat_ms`, `ahora_ms` |
+
+  Son los de la M-14 más cinco que separan casos que la lista juntaba: `token_malformado`, `claims_nimbus`, `claim_invalido`, `sid_invalido` y `sesion_inactiva`. La renovación (`/v1/auth/refresh`) pasa por la misma `controlarSesion` y registra el mismo motivo, sin instantes.
+- **APAGADO por defecto:** `<logger name="api.diagnostico" level="OFF"/>` en `logback.xml`. **Se enciende con la variable de entorno `LOGGING_LEVEL_API_DIAGNOSTICO=DEBUG`**, el nivel de logger de Spring Boot. No es una variable propia ni pasa por `Config`. Va en el `environment` de `api` de un *override* sin versionar. Antes del corte se quita, o queda en OFF.
+- **Nada cambia en la respuesta HTTP ni en la bitácora:** las condiciones son las mismas, y solo se separó cada `||` en ramas con el mismo resultado. Ningún secreto llega al log.
+
+### Punto 2: ¿el login puede responder antes del commit de la sesión? No.
+
+`AuthControlador.login` llama a `transacciones.execute(...)`. Ahí van el `INSERT` de la `sesion` y el `LOGIN_OK` en la bitácora, y `TransactionTemplate` confirma antes de volver. Recién después se arman la respuesta y el token: `respuestaSesion` → `crearAcceso`. No hay `@Transactional` en controladores, ni respuesta en flujo, ni escritura anticipada. Así que el `iat` siempre es posterior al commit, y el pedido siguiente, en otra conexión con READ COMMITTED, ve la sesión.
+
+### Comprobación (compose aislado `devb`, nunca el del proyecto)
+
+- `mvn test`: verde (5/0/0).
+- **Referencia Python:** `movil-buscador-api:latest` hoy es la imagen de Java del turno. Por eso construí `devb-api-py:ref` desde `services/api`, que es igual a `main` `5a03648` porque el diff está vacío. La usé con un *override* del scratchpad. El tag del proyecto no se tocó.
+- **Con el log APAGADO**, imagen `c9c83c250740`:
+  - rostro 139/139; humo HU-01 Java = Python;
+  - rutas 94/96: las 2 distintas son el orden de `Allow` en `/openapi.json` (`HEAD, GET` en Python contra `GET, HEAD` en Java), conocido desde el bloque 3 y fuera del contrato;
+  - **escritura 100/109: 9 distintos.** Los 9 `GET /v1/consultas/placa;…` con el token de `agente1` dieron 401 `NO_AUTENTICADO` en Java y 404 en Python. Es justo el síntoma de T2. Hubo 0 líneas `rechazo_401`, lo que confirma que el log quedó apagado.
+- **Con el log ENCENDIDO** (*override* propio): escritura 109/109. Después, 125 corridas más de escritura, 25 y luego 100, todas 109/109 y sin ningún 401 inesperado en el log. **No se volvió a reproducir.**
+- **Control positivo del log** (`/v1/me`): válido 200, sin registro; sin `Bearer` → `sin_bearer`; `abc.def` → `token_malformado`; firma alterada → `firma`; después de un logout → `sesion_cerrada` con `iat_ms` y `ahora_ms`. Hubo 0 líneas con `eyJ`, el comienzo de un token.
+
+### Lo que dejó la corrida con 9 distintos (evidencia para el arbitraje)
+
+En `devb`, `api` y `apipy` comparten la base. En `escritura.py`, cada API pide su token de `agente1` una sola vez. Lo usa primero en `nueva_revision` y después, al final de cada bloque de variantes, en el `GET`. Corren primero todos los casos de Python y después todos los de Java, en una ráfaga de ~0,3 s.
+
+| Sesión | API | creada_en | ultima_actividad |
+|---|---|---|---|
+| `54bff515…` | Python | 21:37:10.748773 | **21:37:10.720660**, 28 ms **antes** de crearse |
+| `1dd43a53…` | Java | 21:37:10.960250 | 21:37:11.125945, un solo uso: `nueva_revision` |
+
+- **La sesión de Python** tiene una última actividad anterior a su creación. Un pedido posterior a un login solo puede llevar un `now()` menor si **el reloj retrocedió** entre medio.
+- **La sesión de Java** no volvió a registrar actividad después de `nueva_revision`. Los 9 GET con ese mismo token no llegaron a la sesión: el 401 salió antes, en `Tokens.validar`, igual que en T2. La sesión siguió `activa`, y no hubo `LOGOUT` ni `SESION_VENCIDA` en la bitácora.
+- **Lectura:** el token de Java se emitió justo antes de un salto del reloj hacia atrás. Su `iat` quedó por delante del "ahora" de toda la ráfaga de Java. Los pedidos de Python, en ese mismo lapso, tenían un `iat` del segundo anterior, por eso no fallaron. Es lo que predice la hipótesis de la M-12.
+- **Límite de la evidencia:** el log estaba apagado en esa corrida, así que no hay una línea `iat_futuro` que lo confirme. Lo que sostiene la hipótesis es la base (la `ultima_actividad` < `creada_en` de Python) y el patrón de los 9 GET.
+
+**Medidor en paralelo con las 100 corridas** (contenedor sin red, 360 s): 10 retrocesos, ahora de a uno, cada ~29,5 s y de 386 a 512 ms. Varios cruzan un segundo entero, por ejemplo de `…466124` a `…465631` ms. Un token emitido en ese segundo, en los ~0,12 s anteriores al salto y usado justo después, da `iat_futuro`. La ventana es angosta: por eso sale poco y no salió en 125 corridas.
+
+### Para la corrida con logs (TESTER, con el aviso del LEAD)
+
+- **Encender:** `LOGGING_LEVEL_API_DIAGNOSTICO: DEBUG` en el `environment` de `api` (*override* sin versionar).
+- **Buscar** `"mensaje":"rechazo_401"` y cruzar por `id_traza` con el 401 inesperado de la prueba. Si el motivo es `iat_futuro`, `iat_ms - ahora_ms` da cuánto quedó el reloj por detrás, y la hora cae junto a un retroceso del medidor.
+- **No reconstruí el compose del proyecto.** Los logs de `devb` y las salidas quedaron en mi scratchpad, fuera del repo.
