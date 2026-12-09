@@ -250,3 +250,34 @@ Rutas y commits, como en la M-6 y la M-10: prefijo, `git add` o `git commit --` 
   - motor `listo` con 20 personas y `demo-nocal-2026-11-26`;
   - `api` con `/tmp` en `tmpfs`.
 - **Humo de T1 (DEV-B):** el script puede leer **solo** `CLAVE_USUARIOS_PRUEBA` de `-java/infra/.env` y guardarla en una variable, sin imprimirla ni escribirla en ningún lado. No lee ninguna otra variable.
+
+### M-12 (2026-12-09): diagnóstico de los 3 rojos de T2 (401 intermitente con token recién emitido, solo en Java)
+
+**Reemplaza:** nada. T2 queda parada: motor y simuladores no se corrieron, y T3 sigue esperando.
+
+**Dato (TESTER, sin commit; log y `junitxml` en el scratchpad del TESTER, `m11/java_api.*`):**
+- **tmpfs VERIFICADO.** La marca en `/tmp` se dejó con `sh` por `docker exec`, sin `python`. El auxiliar no la ve antes, sí la ve con la marca puesta y deja de verla después de borrarla.
+- **api `--api-java`:** 349 verdes, **3 ROJOS** y 23 omitidas. El gate con Python dio 352/0/23.
+  1. `test_hu03_placa::test_resultados_y_registro[ZZA-101-con_requisitoria]`: 401 `NO_AUTENTICADO` con un token de agente recién emitido. `id_traza` `973421a5-3228-44f0-9aa9-0e531d7200b0`, `sid` `5231a366-8bc8-4a2e-83c5-8d5ef00be557`. Los otros dos casos de la misma prueba salieron verdes.
+  2. `test_hu05_rostro::test_motor_falla_sin_reintento[503]`: 401 en vez de 503 `MOTOR_NO_DISPONIBLE`. `sid` `a1c8ee7f-c26b-490c-aa5f-f8412d3b2cde`. Los casos `[500]` y `[cortar]` salieron verdes.
+  3. `test_hu03_placa::test_formato_configurable_sin_tocar_codigo`: `GET /v1/motivos` sin `formato_placa` (probablemente otro 401). Corrió justo después de `test_usuario_inactivo_identico`, con la `api` recreada con la configuración `FORMATO_ALTERNO`.
+- Los logs de la `api` de esa corrida se perdieron: el arnés recreó el contenedor al restaurar la configuración.
+
+**Arbitraje provisional:** el arnés pide un login nuevo en cada prueba y salió igual dos veces contra Python. Por eso, en principio, **se apartó el código**: un token válido y recién emitido recibe 401 en Java y 200 en Python. Es la **vuelta 1** de este desacuerdo. Antes de corregir hace falta la causa con evidencia.
+
+**DEV-B (diagnóstico, sin cambiar código ni compose):**
+1. Consultas **de solo lectura** a la base de `datos-bd-java`, por `docker exec` en `db` con `psql`, sin imprimir secretos:
+   - las filas de `sesion` de los dos `sid`: estado, creación, `ultima_actividad`, usuario;
+   - las otras sesiones de `agente1` en ese rango de tiempo;
+   - lo que la bitácora tenga del `id_traza` y de esos `sid`;
+   - el estado `activo` de `agente1` a lo largo de la corrida, si queda rastro.
+2. Comparar `Acceso.controlarSesion`, `usuarioActual` y `Tokens.validar` con `dependencias.py` y lo que use de Python. Revisar en especial:
+   - qué cierra o vence las sesiones de un usuario (login nuevo, `test_usuario_inactivo_identico`, la recreación de la `api`);
+   - precisión de las marcas de tiempo (segundos frente a milisegundos), `iat`/`exp`/`nbf` y su tolerancia;
+   - visibilidad de la transacción del login frente al pedido siguiente;
+   - caché, si la hay.
+3. Me mandas la **causa con la evidencia** y el **arreglo propuesto, sin aplicarlo**. Si la causa no queda clara, me propones cómo reproducirlo: eso lo corre el TESTER, no tú.
+
+No toques el compose ni ninguna prueba. **Aviso:** `ESTADO DEV-B: M-12 <causa en una línea>`, con los detalles en tu informe (commit `[DEV-B]`).
+
+**TESTER:** esperas. No corres nada hasta mi aviso.
