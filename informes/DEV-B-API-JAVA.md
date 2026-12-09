@@ -1,6 +1,6 @@
-# DEV-B — API en Java 21 + Spring Boot 4.1.x (avance)
+# DEV-B — API en Java 21 + Spring Boot 4.1.x (ENTREGA DEV-B, M-11)
 
-Contrato: `docs/contratos/CONTRATO-API-JAVA.md` v1.5 (api-java 13d2aea). Encargo: `ENCARGO-API-JAVA.md` (M-2 c68f05a, M-3 fe4950d).
+Contrato: `docs/contratos/CONTRATO-API-JAVA.md` **v1.10**. Encargo: `ENCARGO-API-JAVA.md`, M-2 a M-11 (la entrega está en la última sección, "ENTREGA DEV-B (M-11)").
 Rama `api-java`, solo `services/api-java/` y este informe. Sin push.
 
 ## Bloque 1 (M-2): base, Flyway V1 a V4 y sesión
@@ -349,3 +349,91 @@ En el humo de HU-01, la comparación se hace sin `id_traza` ni la hora de `bloqu
 - clave buena después de una mala → 200, con los intentos de nuevo en 0.
 
 Las filas de `control_acceso` y de `bitacora` (tipo, código, usuario, rol y parámetros) son las mismas en Java y en Python, antes y después.
+
+## ENTREGA DEV-B (M-11, 9-dic)
+
+Base: `api-java` `412d875`. Todo se comprobó en el compose aislado `devb` (`diferencial/README.md` §3), nunca en el del proyecto. Al terminar quedó bajado (`down` sin `-v`). El compose del proyecto no se tocó: siguió detenido toda la sesión.
+
+### Punto 1: diff vacío
+
+`git diff --name-only 89c7808 5a03648 -- services/api infra services/motor services/simuladores` no da ningún archivo. No hay nada que portar desde HU-05/06.
+
+### Punto 2: comprobación de cierre
+
+Imagen Java construida desde HEAD (`devb-api-java:dev` `3e5e34ffa338`). Referencia Python: `movil-buscador-api:latest` `084ed37db2b0`, la del `main` `5a03648` que el LEAD reconstruyó el 6-dic. `control_acceso` se vació antes de cada corrida.
+
+| Comprobación | Resultado |
+|---|---|
+| `mvn test` (JUnit propio: utilidades, fuente, referencia y cuerpos) | 5 corridas, 0 fallas, 0 errores, **BUILD SUCCESS** |
+| `diferencial/escritura.py` | **109 iguales, 0 distintos** |
+| `diferencial/rostro.py` | **139 iguales, 0 distintos** |
+| `diferencial/rutas.sh` | **96 iguales, 0 distintos** |
+| Humo HU-01 (los 10 casos de la M-9), Java contra Python | Respuestas, `control_acceso` y bitácora iguales. La comparación se hace sin `id_traza` ni la hora de `bloqueado_hasta` |
+
+Lo mismo que en la M-9: el código no cambió desde `897571f`, que es el `0d76531` rebasado.
+
+### *Override* `docker-compose.java.yml`, listo para el turno
+
+El único cambio de esta entrega es el **healthcheck explícito** en el *override*. Es el mismo `curl` del `HEALTHCHECK` del Dockerfile, con `start_period` de 60 s. Lo pide la §5, y el `proxy` espera a `api` con `service_healthy`. Así no depende de lo que diga el compose base.
+
+Se renderizó con `docker compose config`, los tres archivos del turno (base, fotos y Java) y un `.env` con valores ficticios. No se levantó nada ni se expandió ningún secreto:
+
+| Servicio y clave | Valor |
+|---|---|
+| `api.build.context` | `services/api-java` |
+| `api.environment.JAVA_TOOL_OPTIONS` (C3) | `-Xmx512m -XX:+ExitOnOutOfMemoryError` |
+| `api.tmpfs` (C4) | `['/tmp']` |
+| `api.volumes` (C5) | ninguno |
+| `api.healthcheck` | `curl -fsS … http://127.0.0.1:8000/openapi.json`, cada 10 s, 3 s de plazo, 3 reintentos, `start_period` 1 min |
+| `db.volumes` | `datos-bd-java` (Flyway nunca toca `datos-bd`, §5) |
+| `proxy.depends_on.api` | `service_healthy` |
+
+**Para el turno (LEAD).** Con el *override*, `db` usa `movil-buscador_datos-bd-java`, que todavía no existe en el proyecto `movil-buscador`. Hoy solo están `datos-bd`, `fotos-galeria` y `proxy-certs`.
+- En el primer `up`, `auth-preparar` y GoTrue la preparan, y la API en Java la migra (Flyway V1 a V4).
+- **Faltan los usuarios de prueba.** Hay que cargarlos una vez con `docker compose <los tres -f> --env-file infra/.env run --rm api cargar-usuarios`, que equivale a `python -m app.cargar_usuarios` (§3.6). Usa `CLAVE_USUARIOS_PRUEBA` y `AUTH_JWT_SECRETO` del entorno y no imprime claves.
+- `datos-bd` (la base de Python, con la evidencia del bloque) no se monta en ningún servicio durante el turno. El respaldo del 9-dic queda como precaución.
+
+### C1 a C7 sobre la imagen nueva
+
+Medido en `devb` con `3e5e34ffa338`:
+
+| Criterio | Resultado |
+|---|---|
+| C1 imagen | `uid=10001(api)`; sin `python` ni `python3`; en `/app` solo `api.jar` |
+| C2 healthcheck | `healthy` con `curl` (de la imagen y del *override*) |
+| C3 memoria | `JAVA_TOOL_OPTIONS=-Xmx512m -XX:+ExitOnOutOfMemoryError`; el log dice `Picked up JAVA_TOOL_OPTIONS` |
+| C4 temporal | `/tmp` es `tmpfs` (`df` y `HostConfig.Tmpfs`); `-Djava.io.tmpdir=/tmp` |
+| C5 sin montaje de pruebas | 0 montajes en el contenedor; `volumes: None` en el *override* |
+| C6 migraciones | Flyway V1 a V4 (sin cambios desde el bloque 1); `cargar-usuarios` crea los 5 usuarios |
+| C7 Spring | `/actuator`, `/actuator/health`, `/actuator/env` y `/error` dan 404; sin banner en el log |
+
+### Versiones
+
+Sin cambios desde el bloque 1: la tabla "Versiones fijas" de arriba sigue vigente. Spring Boot 4.1.3, Flyway 12.4.0, PostgreSQL JDBC 42.7.14, `eclipse-temurin:21.0.13.1_2-jre-noble`, todas sin rangos.
+
+### `JWT_SECRETO`
+
+- El del `infra/.env` del proyecto medía **64 bytes**, según la medición del 2-dic. Hoy no lo leí: la M-11 reserva ese archivo al LEAD y a las pruebas.
+- El del `.env` de `devb` mide 54 bytes, dentro del contenedor y sin imprimir el valor.
+
+### Diferencias frente a Python y V22 a V26
+
+| Punto | Estado |
+|---|---|
+| V18 (Content-Type no JSON) | Se copió el `strict_content_type` de FastAPI 0.165 (bloque 1, contrato v1.2) |
+| V22 y V23 (dos 500 de la bitácora) | Se conservan, en Java y en Python. Son deuda para después del corte |
+| V24 (HTTP mal formado) | 400 `SOLICITUD_INVALIDA`, como uvicorn |
+| V25 (`HTTP/9.9`) | 500 `ERROR_INTERNO`. Tomcat lo rechaza con 505 antes de la app. Aprobada así |
+| V26 (`%00` o `%XX` inválido en un parámetro) | 400 `SOLICITUD_INVALIDA`. Aprobada |
+| Orden de `Allow` en `/openapi.json` | Java siempre da `GET, HEAD`; Python cambia según el proceso. Queda fuera del contrato |
+| Hallazgo 1 (`placa;x`, `rostro;x`) | Corregido en `9cb533d` y medido (escritura 109/109) |
+
+No apareció ninguna diferencia nueva en esta entrega.
+
+### Arnés del TESTER
+
+Esta entrega no lo desactualiza. Lo único que cambia es el healthcheck explícito del *override*, que es el mismo de la imagen, y no hay ningún cambio observable de la API. No leí ni corrí las pruebas del TESTER.
+
+### Pendiente
+
+- **T1 (M-11 punto 3):** `docker stats` en reposo y después de un humo corto por HTTPS. Solo con el aviso del LEAD de que el compose está arriba.
