@@ -137,3 +137,56 @@ Se usó el perfil declarado arriba: rampa de 1 a 10 agentes en 5 minutos, 1 minu
 | `LOGIN_OK` de `revisor1` (solo leyó la cola) | 2 |
 
 **Lectura (dato, no un veredicto):** con 10 agentes simultáneos en la PC, los p95 quedan muy por debajo de los supuestos (placa 0,07 s contra 2 s; rostro 0,14 s contra 5 s). Esto **no** dice nada del VPS, de la red ni de más agentes. PA #4 sigue abierta.
+
+## Corrida con la API en Java (ENCARGO-API-JAVA M-11 T3, M-13 y su adenda; 2026-12-09 de 21:47:15 a 21:53:17 UTC)
+
+**Es una medición previa, no la carga del corte** (contrato API-JAVA §7 punto 4, que se corre después). Mismo perfil que la corrida medida del 2-dic: rampa de 1 a 10 agentes en 5 min, 1 min de meseta, de 1 a 3 s entre operaciones. **Terminó por tiempo y el freno no se activó.**
+
+**Entorno:** compose del proyecto `movil-buscador` levantado por el LEAD desde `-java`, con base + fotos + `services/api-java/docker-compose.java.yml` (api en Java, imagen de `b5030b2`; base en `datos-bd-java`). Sin otros compose en la máquina: el `devb` de DEV-B se bajó antes (`4e3541b`), por la contención de CPU. Locust en la misma PC contra `https://localhost:8443`. CSV, HTML, resumen JSON, `docker stats` y el estado de antes y de después en `PRUEBAS_ROSTROS_DIR\carga\medida-java-2026-12-09\`, fuera del repositorio.
+
+**Freno:** con `--tolerar-401-consulta` (adenda M-13, `b6e2e77`): un 401 en una consulta se cuenta con su hora y la carga sigue; un 401 o 423 en el login, un 423 en cualquier lado o más del 5 % de 401 en consultas frenan.
+
+### Tiempos por operación (Locust; ms)
+
+| Operación | Pedidos | Errores | p50 | p95 | p99 | Máx | Pedidos/s | p95 del 2-dic (Python) |
+|---|---|---|---|---|---|---|---|---|
+| Consulta de placa | 569 | 0 | 52 | 58 | 60 | 67 | 1,58 | 71 |
+| Consulta de rostro | 356 | 0 | 73 | 120 | 130 | 147 | 0,99 | 140 |
+| Login | 173 | 0 | 160 | 180 | 240 | 302 | 0,48 | 190 |
+| **Total** | **1 098** | **0** | 58 | 170 | 180 | 302 | **3,05** | 180 |
+
+Los p95 quedan muy por debajo de los supuestos de PA #4 (placa 2 s, rostro 5 s). La comparación con el 2-dic es solo un dato: es otro día, con otra base y la misma PC.
+
+### Errores, 401 y regla 7
+
+- **Todos los pedidos dieron 200** (resumen del script: login 174, placa 571 y rostro 356). No hubo 4xx, 5xx, tiempos agotados ni errores de conexión.
+- **401 en consultas: 0 de 927 (tasa 0,0 %).** No hay horas que reportar. Ningún login fallido.
+- **Regla 7: 0 violaciones y 0 candidatos.** Placas: `con_requisitoria` 163, `sin_requisitoria` 220 y `placa_no_registrada` 188, cada una igual a la de calma. Rostros: `no_concluyente` 205, `sin_coincidencia` 134 y `captura_rechazada` 17.
+- **17 discrepancias, todas de `carga_026`** (`captura_rechazada` donde el manifiesto espera `sin_coincidencia`). Es la misma cara del 2-dic: el motor la rechaza por `exposicion` en `/calidad`. La corrección de `preparar_rostros_carga.py` está hecha, pero las caras no se volvieron a preparar, así que `carga_026` sigue en el manifiesto. No es un resultado negativo y la regla 7 se cumple.
+
+### Memoria (`docker stats --no-stream` de los 6 servicios, 29 muestras cada ~10 s, de 21:47:15 a 21:53:05 UTC)
+
+| Servicio | Al empezar (21:47:15) | **Pico de la suma (21:52:52, meseta con 10 agentes)** |
+|---|---|---|
+| api (Java) | 354,9 MiB | 373,2 MiB |
+| motor | 173,3 MiB | 198,0 MiB |
+| simuladores | 57,6 MiB | 68,6 MiB |
+| db | 54,1 MiB | 56,1 MiB |
+| proxy | 21,4 MiB | 21,7 MiB |
+| auth | 15,7 MiB | 16,9 MiB |
+| **Suma** | **677,0 MiB** | **734,5 MiB** |
+
+El pico está muy por debajo del aviso de ~3 GB de la M-11. El límite que muestra `docker stats` (29,78 GiB) es el de la VM de Docker Desktop: ningún servicio tiene tope propio de memoria. El tope de la JVM (`JAVA_TOOL_OPTIONS`) está en el informe de DEV-B (T1).
+
+### Estado del compose (antes 21:47:02 y después 21:53:31 UTC)
+
+- `motor/salud` igual a la línea base antes y después: 20 personas, `g-99503df178596f0b`, `opencv-5.1.0.95+yunet-2026may+sface-2021dec` y `demo-nocal-2026-11-26`; estado `listo`.
+- `/v1/salud`: 200.
+- **Revisiones pendientes: 6 antes y 6 después.** Las dejaron las suites del turno; la carga no agregó ninguna.
+- Ningún contenedor se recreó: los instantes de creación no cambiaron.
+
+**Hallazgo (anotado por orden del LEAD, no se toca ahora):** `pruebas/carga/estado_carga.py` lee `motor/salud` con `docker exec api python`, y la api en Java no tiene `python` (ni `curl` ni `wget`). Para este turno se usó una copia en el scratchpad que hace la misma lectura desde el contenedor del motor (`http://localhost:8002/salud`); el resto es igual. **Hay que adaptarlo antes del corte.**
+
+### Filas que dejó la corrida (ventana para excluirla)
+
+**Ventana: 2026-12-09 de 21:47:02 a 21:53:31 UTC**, en `datos-bd-java`. Agentes `agente1` y `agente2`; además, 2 `LOGIN_OK` de `revisor1` (de la lectura del estado, en los bordes; solo leyó la cola). Consultas: placa 574 (3 en calma y 571 en la carga) y rostro 356, entre ellas 17 `captura_rechazada`.
