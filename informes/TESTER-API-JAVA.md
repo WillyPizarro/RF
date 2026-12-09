@@ -155,3 +155,47 @@ Comparado **prueba por prueba** con los `junitxml` (estado pasa / rojo / omitida
 | `_arnes_hoy_5a03648/` (corrida 1) | 2026-12-06 06:34:08Z | 2026-12-06 07:01:49Z (antes de la corrida 2) | igual; `git status` limpio después |
 
 No tiene imágenes ni datos: solo el código de las pruebas de `main`.
+
+## 6. Turno con la API en Java (M-11, M-13 y M-14; 9-dic)
+
+**Compose:** lo levantó el LEAD desde `-java`, proyecto `movil-buscador`, con base + fotos + `services/api-java/docker-compose.java.yml` y `--env-file infra/.env` (adenda M-11, `8e3c7f9`: base en `datos-bd-java`). No lo recreé ni lo toqué; `infra/.env` no lo leí (lo lee el arnés). Venv `C:\Willy\Trabajo\MININTER\venv-pruebas`. Logs, `junitxml` y scripts en el scratchpad de la sesión (`m11/`), sin imágenes.
+
+### 6.1 Paso 1 (M-11): `test_aislamiento.py`
+
+Commit `06af7d2`, solo ese archivo: el proxy lee todos los archivos de `infra/nginx/` (incluidos `templates/`; falla si la carpeta no existe o está vacía) y la app recorre `apps/movil/lib/`. Mismas aserciones; nombres de las funciones sin cambio, para emparejar los IDs con el gate. 2 verdes sin compose. Aceptado por el LEAD.
+
+### 6.2 Control de `tmpfs` (T2 a), fuera de la suite: **VERIFICADO**
+
+`api` = `java -Djava.io.tmpdir=/tmp -jar /app/api.jar` (`docker top`), `HostConfig.Tmpfs = {"/tmp": ""}`, `mount`: `tmpfs on /tmp`. Marca única aleatoria escrita con `sh` por `docker exec` (sin `python`) en `/tmp/marca-tester-m11.txt` y buscada con `arnes_api.buscar_marcas` (el mismo `comando_auxiliar` sobre `/proc/1/root`, exclusiones `/proc`, `/sys`, `/dev`, `/app/tests`):
+
+| Hora (UTC, 9-dic) | Momento | Hallada en |
+|---|---|---|
+| 20:59:19 | antes de escribirla | — |
+| 20:59:22 | con la marca | `/tmp/marca-tester-m11.txt` |
+| 20:59:23 | después de `rm -f` | — |
+
+El auxiliar ve el `tmpfs` de `api`. Sale de "NO VERIFICADO" de §5.2. Aceptado por el LEAD.
+
+### 6.3 Corridas `--api-java` (T2 b)
+
+Mismo comando que §5.3 con `--api-java`.
+
+| Suite | Gate contra Python (§5) | Java | Comparación prueba por prueba |
+|---|---|---|---|
+| `services/api/tests` (20:59:38Z-21:17:35Z) | 352 / 0 / 23 | **349 / 3 / 23** | 3 rojos (abajo); la corrida se detuvo aquí, como pide la M-11 |
+| `services/motor/tests` (21:33:08Z-21:33:50Z) | 13 / 0 / 0 | **13 / 0 / 0** | igual |
+| `services/simuladores/tests` (21:33:50Z-21:43:06Z) | 134 / 2 / 11 | **136 / 0 / 11** | igual salvo los 2 de `test_aislamiento`, rojo → verde por el paso 1 (referencia de la M-11: 136/0/11) |
+
+**Rojos de api (los tres, 401 `NO_AUTENTICADO` con un token de agente recién emitido; solo en Java):**
+1. `test_hu03_placa::test_resultados_y_registro[ZZA-101-con_requisitoria]`: 401 (`id_traza` `973421a5-3228-44f0-9aa9-0e531d7200b0`). Los otros dos parámetros, verdes.
+2. `test_hu05_rostro::test_motor_falla_sin_reintento[503]`: 401 en vez de 503 `MOTOR_NO_DISPONIBLE`. `[500]` y `[cortar]`, verdes.
+3. `test_hu03_placa::test_formato_configurable_sin_tocar_codigo`: `GET /v1/motivos` sin `formato_placa` (`KeyError`); el cuerpo no quedó en el log, probablemente otro 401. Corre después de recrear `api` con otra configuración.
+
+**Arbitraje:** M-13 (`b4172e7`): nadie se apartó del contrato; hipótesis de DEV-B (`e963ad8`): salto atrás del reloj de la VM con `iat` sin margen, igual en Python. M-14 (`1f47066`): la causa queda **NO VERIFICADA** (§6.4). Ninguna prueba se tocó. La suite de api se repite con logs de diagnóstico (M-14, punto 2).
+
+### 6.4 Reproducción de la hipótesis (M-13 punto 1): **NO reproducida**
+
+Receta de DEV-B (su informe §M-12), solo lectura sobre el compose, solo contra Java (Python no estaba arriba):
+- **Bucle:** 2000 pares `POST /v1/auth/login` (`agente1`) → `GET /v1/me`, desde la red interna con el contenedor de pruebas del arnés, en un solo proceso (~60 ms entre login y uso, ~0,126 s por par), 21:28:29Z-21:32:41Z. **2000/2000 con 200**, 0 logins fallidos, **0 rojos**.
+- **Medidor:** `eclipse-temurin:21.0.13.1_2-jre-noble` sin red, `date +%s%N` cada 20 ms. **18 retrocesos** en ~4 min, en pares cada ~28,9 s: uno de 434-636 ms y, ~0,45 s después, otro de 425-456 ms (el primero, 21:28:30Z).
+- **Lectura:** el reloj de la VM retrocede como dijo DEV-B (**confirmado**), pero con ~9 pares de saltos durante el bucle no salió ningún 401 (la hipótesis esperaba ~1 %). La causa de los 3 rojos queda **NO VERIFICADA**.
