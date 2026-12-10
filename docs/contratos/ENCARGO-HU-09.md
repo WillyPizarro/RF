@@ -319,3 +319,8 @@ En total, unos 45 min antes de empezar.
 3. La revisión vence a las 24 h (HU-05, decisión 9): R2 a R4 se hacen **en la misma sesión**.
 4. `revisor1` elige la tarjeta **por el `V-xxxx` o la hora**, no "la primera": la cola va de la más antigua a la más nueva y en `datos-bd-java` hay pendientes de las suites.
 5. Si hace falta, el `V-xxxx` lo saca el TESTER desde la API con `GET /v1/consultas` de `agente1`, filtrando por hora y por resultado candidato.
+
+**Adenda 3 M-11 (10-dic):**
+- **DEV-A `900e1a1`, aceptado.** Confirmó leyendo su código que `CARPETA_ROSTROS` solo cambia de dónde sale la foto: ML Kit, el recorte y el envío son los reales. No toca la ubicación, AVI-00, el manifiesto, la red ni HU-09. El guion lleva R1.0 a R1.4 en la §3, entre IT.1d e IT.2, con todas las precondiciones de la adenda 2.
+- R1 se queda con el caso de `integration_test`, que aprobó el humano: `--plain-name 'R2 · tres resultados con el recorte y el motor reales'`.
+- **Plan B, solo si R1 falla en la sesión:** el TESTER crea la consulta con candidato desde la PC, con `POST /v1/consultas/rostro` como `agente1` y `r2_candidato.jpg`, y da el `V-xxxx`. Se anota como desvío.
