@@ -333,3 +333,11 @@ En total, unos 45 min antes de empezar.
   - El TESTER prepara **ahora** el script, **fuera del repo** y sin contenedores. El script usa el arnés: `POST /v1/consultas/rostro` como `agente1` desde el contenedor de pruebas y el `V-xxxx` por `GET /v1/consultas`.
   - Para bajar el riesgo de que el motor no dé candidato con la imagen entera, el script manda `r2_candidato.jpg` **con el mismo recorte de la app**. Ya lo usaba el TESTER: es el script de procesado de `49c26b0`, con margen de 0,35 × el lado mayor, lado mayor de 720 y JPEG de hasta 1 MB. Si igual no da candidato, NO HECHO.
   - El compose se usa **solo durante la sesión**, dentro del turno que abre el LEAD, y solo si R1 falla.
+
+**Adenda 5 M-11 (10-dic): guion cerrado para la sesión.**
+- DEV-A `e95b6d9` (`--no-uninstall` en IT.1a a IT.1d), verificado por el TESTER sin observaciones. **Guion final:** `900e1a1` + `3fc909b` + `e95b6d9`.
+- **Plan B de R1, listo** (TESTER, fuera del repo, en el scratchpad `planb`):
+  - **Imagen:** `r2_candidato.jpg` con el recorte de la app (606x720, JPEG q90, 46 KB, sin EXIF). Queda marcada "recorte al borde" (YuNet; la caja de ML Kit sigue NO VERIFICADA).
+  - **Script:** usa el motor real y el token de `agente1` por el arnés. Imprime solo el estado, el resultado, el `V-xxxx` y la hora.
+  - **Uso:** solo en el turno de la sesión y solo si R1 falla. Se copia a `services/api/tests/`, se corre una vez con `--integracion --api-java` y se borra. Nunca se commitea.
+- **Pendiente:** el día y la hora (PM). El día de la sesión: turno de compose desde `-hu09java`, APK debug compilado por DEV-A con mi aviso, `adb devices` y 45 minutos de preparación.
