@@ -273,3 +273,34 @@ Endpoint de DEV-B en Java (20 al 23-dic, después del merge de `api-java`) → r
   2. Aprobación final del UX.
   3. Suite completa una sola vez sobre el commit definitivo.
   4. Veredicto de HU-09 y PR, sin push sin el OK del humano.
+
+### M-11 (2026-12-10): sesión del S23 sin P1/P2. R1 con la carpeta de rostros de prueba (opción A, aprobada por el humano vía PM)
+
+**Reemplaza:**
+- **Fecha:** lo antes posible, el **viernes 11-dic o el sábado 12-dic**, con el **domingo 13-dic** de reserva. El día y la hora los confirma el PM. Sigue siendo con el humano y el PM; DEV-A corre los `adb`; nada en el S26.
+- **Guion §6 R1:** **sin P1/P2 ni ninguna persona.**
+  - R1 se hace con el APK debug compilado con `--dart-define CARPETA_ROSTROS` (la opción c de la M-10 de HU-05: carpeta interna `files/rostros-prueba`, cargada por `/data/local/tmp` y `run-as cp`).
+  - La imagen es `r2_candidato.jpg`: un rostro sintético SFHQ de la galería, no una persona real.
+  - Esperado: ROS-05.
+  - Con eso se pierde solo la cámara en vivo, que está fuera del CONTRATO-HU-09 y ya se verificó en HU-05 H1. H5 de HU-06, A13, R3 y R4 quedan cubiertos igual.
+  - Sin rostros reales, no hay datos de P1/P2 que anotar en FR-10.
+
+**DEV-A, hoy 10-dic:**
+1. **Antes de compilar nada**, confirmas leyendo el código que `CARPETA_ROSTROS` **solo cambia la fuente de la imagen** de la captura. Nada de permisos, AVI-00, manifiesto, red ni HU-09. Si no es así, paras y me avisas.
+2. Ajustas el guion `informes/DEV-HU-09-SESION-S23.md`:
+   - R1 con la carpeta. Los pasos para cargar `r2_candidato.jpg` y borrarlo al final van en la limpieza.
+   - Quitas toda mención a P1/P2 y al consentimiento.
+   - Revisas si 0.6 (manifiesto) y PCAPdroid se hacen con este APK.
+   - Duración nueva.
+
+   Commit `[DEV]`. **El APK no se compila hasta mi aviso del día de la sesión.**
+3. **Aviso:** `ESTADO DEV: M-11 <commit>, CARPETA_ROSTROS solo imagen: sí/no`.
+
+**TESTER, después del aviso de DEV-A:** verificas el guion nuevo contra tu `integration_test` y el contrato. Tus IT no cambian. **Aviso:** `ESTADO TESTER: M-11 guion <commit o sin cambios>`.
+
+**El día de la sesión (LEAD):**
+1. Turno de compose desde `-hu09java`, ~10 min.
+2. Aviso a DEV-A para compilar el APK con su SHA, ~20 min.
+3. Verificación de `adb devices`, con el S23 conectado por el humano.
+
+En total, unos 45 min antes de empezar.
