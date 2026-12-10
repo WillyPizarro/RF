@@ -202,3 +202,39 @@ Ninguna aserción cambió. `flutter analyze test integration_test`: sin avisos. 
 - Suite api completa `--api-java --integracion`: 416 recogidas → **392 passed, 1 failed, 23 skipped**. Los 23 saltos son los del gate.
 
 **El rojo:** `test_contrato_openapi.py::test_contrato_rutas_vigentes`. `contratos/api/openapi.json` declara `/v1/consultas/{id}/aviso-105`, como manda CONTRATO-HU-09 §6. El LEAD lo arbitró en la adenda 5: **se apartó la prueba**. La arreglé agregando la ruta con `get` y `post` a `RUTAS_VIGENTES`, con la cita del contrato. No quité ninguna aserción. Repetí solo `test_contrato_openapi.py --api-java --integracion`: **4/4**. La suite completa se repite una vez, después de la sesión del S23 y de UX.
+
+## M-11 (10-dic): verificación del guion nuevo de DEV-A (`900e1a1`)
+
+Comparé el guion con el contrato v1.4, con mi `integration_test` (`c1bc8c9`) y con el caso R2 de `hu05_rostro_test.dart`. Ese caso no lo cambié.
+
+**Lo que está bien:**
+- R1.0 a R1.4: motor real con la galería, permiso de cámara, carpeta interna cargada con `run-as cp` y con `r2_candidato.jpg` y `r2_sin_coincidencia.jpg`.
+- En R1.2, `--plain-name "R2 · tres resultados con el recorte y el motor reales"`: el nombre es exacto y solo coincide con ese caso. Lleva `--no-uninstall`, sin `-v`.
+- R2 a R4 en la misma sesión, con la revisión antes de las 24 h.
+- `revisor1` elige la tarjeta por el `V-xxxx` o la hora.
+- R5 busca por los ID de la sesión.
+- e.3b borra la carpeta.
+- Las observaciones de la adenda M-10 están aplicadas.
+
+### BLOQUEA (hay que arreglarlo antes de la sesión): falta `--no-uninstall` en IT.1a a IT.1d
+
+`flutter test -h` de este SDK (3.50.1) dice: `--[no-]uninstall  Whether to uninstall the app after running integration tests … (defaults to on)`. O sea que, sin la opción, **cada archivo de IT.1 desinstala la app al terminar**, y con eso se cae toda la cadena:
+- Los `pm grant`, `pm revoke` y `set-permission-flags` de IT.1b, IT.1c e IT.1d fallan, porque el paquete no está instalado.
+- La siguiente corrida instala una app nueva, con el permiso sin pedir. Las precondiciones de IT.1b (`whileInUse`), IT.1c (`whileInUse`) e IT.1d (`deniedForever`) no se cumplen y los tres archivos quedan **NO HECHO**.
+- R1.0 (`pm grant CAMERA`) y R1.1 (`run-as`) también fallan sin la app.
+
+**El error fue mío.** El comando que di en la adenda M-10 (`b7b0eb7`) no llevaba `--no-uninstall`, y escribí "los permisos no cambian" sin contar la desinstalación. **Arreglo:** agregar `--no-uninstall` al comando de **IT.1a, IT.1b, IT.1c e IT.1d**, igual que en R1.2. IT.2 ya desinstala y reinstala el APK normal, así que la limpieza no cambia. Mis archivos de prueba no cambian.
+
+Comando corregido para cada archivo de IT.1: `flutter test integration_test/<archivo> -d <serie> --no-uninstall --dart-define=API_URL=https://localhost:8443 --dart-define=CLAVE_PRUEBAS=$env:CLAVE_USUARIOS_PRUEBA`, sin `-v`.
+
+### Plan B de R1.4: posible, con una condición
+
+Puedo crear la consulta de rostro desde la PC con el arnés de `services/api/tests`: un `POST /v1/consultas/rostro` como `agente1`, motivo "Operativo", enviado desde el contenedor de pruebas en la red interna, como en `test_hu05_rostro.py`. Desde la API saco el `V-xxxx` (`GET /v1/consultas`). Para eso hacen falta dos cosas:
+1. Que el LEAD me dé ese momento del turno de compose.
+2. Que yo prepare el script antes, en el scratchpad y fuera del repositorio. La imagen sale de `pruebas-rostros\dispositivo\` y la clave la lee el arnés, sin imprimirla.
+
+**Riesgo NO VERIFICADO:** la app manda el **recorte** del rostro que hace ML Kit ("con el recorte y el motor reales"). Desde la PC iría la imagen entera, y el motor puede dar otro resultado. Si no sale `candidato`, queda como dice el guion: R2 a R4 y R2b en **NO HECHO**.
+
+### Detalle menor
+
+En R2, las pendientes de las suites del 9-dic en `datos-bd-java` ya van a estar vencidas el viernes o el sábado (más de 24 h), así que no aparecen en REV-01. Igual se busca por el `V-xxxx`.
