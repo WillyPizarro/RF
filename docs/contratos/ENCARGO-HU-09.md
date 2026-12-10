@@ -304,3 +304,11 @@ Endpoint de DEV-B en Java (20 al 23-dic, después del merge de `api-java`) → r
 3. Verificación de `adb devices`, con el S23 conectado por el humano.
 
 En total, unos 45 min antes de empezar.
+
+**Adenda M-11 (10-dic): corrección del LEAD, el mecanismo de R1.** **Reemplaza** en la M-11 "APK debug compilado con `--dart-define CARPETA_ROSTROS`" y el punto 1 de DEV-A. `CARPETA_ROSTROS` **no existe en `apps/movil/lib/`**: la usan solo las `integration_test` de HU-05/06 (`soporte_hu05.dart`), que dan la imagen desde la carpeta. Una app manual no puede leerla. Error del LEAD.
+- **R1 nuevo, sin personas, con el mismo espíritu de la opción A que aprobó el humano:**
+  - DEV-A corre en el S23 **solo el caso R2** de `integration_test/hu05_rostro_test.dart` (`--plain-name`), con `CARPETA_ROSTROS`, `r2_candidato.jpg` cargada por la opción c y `--no-uninstall`, como en la sesión corta de HU-05. Ese caso deja en la API, para `agente1`, una consulta con candidato (ROS-05) pendiente de revisión, además de sus otras dos consultas, todas con imágenes SFHQ sintéticas.
+  - Después se instala el APK debug **normal** y la sesión sigue a mano, desde R2, con el `V-xxxx` de esa consulta: se busca en "Mis verificaciones" por hora, y si hace falta lo da el TESTER desde la API.
+  - **Lo que se pierde, además de la cámara en vivo:** ver ROS-05 sin botón (A2) en la app manual. Lo cubre `flutter_test`, y la propia `integration_test` comprueba ROS-05.
+- **DEV-A, hoy:** confirmas que el caso R2 corre solo y deja la consulta con candidato, y ajustas R1 del guion con estos pasos: carga de la carpeta, corrida, reinstalación del APK normal y borrado de la carpeta en la limpieza. Si ves una forma más simple sin personas, me la propones antes. **Aviso:** `ESTADO DEV: M-11 <commit>`.
+- **TESTER:** verificas el guion como dice la M-11. R2 de `hu05_rostro_test` es tuyo: confirma qué deja en la API, sin cambiarlo.
