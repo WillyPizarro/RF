@@ -149,3 +149,10 @@ Las fuentes son el guion `informes/DEV-HU-09-SESION-S23.md` (`900e1a1` + `3fc909
     - el evento `AVISO_105_SIMULADO` en la bitácora del supervisor.
   - Un 503 o 502 en el GET de rostro solo ocurre si la fuente de personas falla. Es el comportamiento esperado.
 - **Al aviso, el formato es** `herdr agent prompt w9:p2 "ESTADO DEV-B: ..."`.
+
+## ESTADO 10-dic (cierre)
+
+- Cargué el rol DEV-B en Codex en la rama `hu-09-java`. Revisé `AGENTS.md`, el playbook DEV, este traspaso y la adenda 7 de M-11. Apliqué la regla de un comando por llamada y envié al LEAD `LISTO DEV-B (Codex, reglas nuevas)`.
+- Últimos commits de DEV-B antes de este cierre: `7b22b1a` (traspaso a Codex), `ba1fb25` (aviso 105 en Java, aceptado) y, en `api-java`, `f2cee1c` (margen de 5 s para `iat` y `nbf`, aceptado).
+- Sin implementación a medias. El worktree estaba limpio al iniciar el cierre. Desde el traspaso no ejecuté pruebas ni hice operaciones de Docker. Sigue sin verificarse la causa de los 401 intermitentes y el log de diagnóstico queda desactivado por defecto.
+- El sábado 12-dic, con hora por confirmar por el PM y domingo 13 de reserva, quedo disponible para la sesión S23. El guion no me asigna pasos. Si el LEAD envía una M-n por un fallo de la API Java, revisaré el encargo vigente y haré el diagnóstico en `devb`. El LEAD coordina los turnos de Compose.
