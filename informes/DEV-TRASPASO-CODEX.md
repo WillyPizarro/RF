@@ -82,3 +82,10 @@ Lo de DEV-A, en el orden del guion:
 6. **§7 UX** (TalkBack, símbolos) y **§8 limpieza** (siempre, aunque algo salga ROJO).
 
 Un ROJO se anota y se avisa al LEAD en el momento; no se arregla en la sesión. Registro y capturas fuera del repo (§5). Al final: resultados en `informes/DEV-HU-09.md` y `ESTADO DEV` al LEAD.
+
+## ESTADO 10-dic (cierre)
+
+- **Desde el traspaso.** Cargué el rol DEV-A con `init-agent` y releí `AGENTS.md`, el playbook DEV, el traspaso, las adendas de la M-11 y el guion del S23. En el sandbox con red local ejecuté, en orden, `adb version` (OK, 37.0.3), `adb start-server` (OK), `adb devices` (OK, lista vacía), `flutter --version` (OK, SDK 3.50.1) y `flutter analyze` en `apps/movil` (OK, `No issues found!`). Ningún comando pidió aprobación. Envié `LISTO DEV-A` al LEAD en `w9:p2`.
+- **Últimos commits DEV-A anteriores a este cierre.** `54f0ba9` dejó el traspaso inicial. El guion final aceptado reúne `900e1a1` (R1 con rostros sintéticos por `integration_test`), `3fc909b` (nombre exacto del caso y plan B) y `e95b6d9` (`--no-uninstall` en IT.1a a IT.1d).
+- **Pendientes.** Nada a medias. La comprobación de hoy se hizo sin teléfono ni compilación. Queda pendiente la verificación en el S23. El APK debug se compila cuando el LEAD dé el aviso de la sesión.
+- **Sábado 12-dic, hora por confirmar por el PM.** Al aviso del LEAD, compilar el APK debug, comunicar su SHA-256, verificar el S23 con `adb devices` y hacer la preparación del guion §2. Con el humano y el PM, ejecutar IT.1, R1 con rostros sintéticos e IT.2, y seguir los pasos de placa, ubicación, revisión y UX. El LEAD maneja el turno de Compose y los cambios del simulador para A13. Registrar los resultados según el guion, hacer la limpieza del §8 y ejecutar `flutter clean` en `apps/movil` según la adenda 7. Volcar el resultado en `informes/DEV-HU-09.md` y avisar al LEAD.
