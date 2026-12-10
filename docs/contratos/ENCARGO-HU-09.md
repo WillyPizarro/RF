@@ -343,3 +343,14 @@ En total, unos 45 min antes de empezar.
 - **Pendiente:** el día y la hora (PM). El día de la sesión: turno de compose desde `-hu09java`, APK debug compilado por DEV-A con mi aviso, `adb devices` y 45 minutos de preparación.
 
 **Adenda 6 M-11 (10-dic): fecha.** La sesión del S23 es el **sábado 12-dic**, con el domingo 13 de reserva. El PM confirma la hora. DEV-A, el TESTER y DEV-B no hacen nada de HU-09 hasta mi aviso de ese día. El LEAD empieza a preparar unos 45 minutos antes: compose, APK y `adb devices`.
+
+**Adenda 7 M-11 (10-dic): DEV-A, DEV-B y el TESTER pasan a Codex (decisión del humano vía PM).**
+- **Traspasos** en sus rutas: DEV-A `54f0ba9`, DEV-B `7b22b1a`, TESTER `26d3efd`, sin secretos.
+- **Paneles:** Codex `dev-b` en `w9:p6`, `tester` en `w9:p7` y `dev-a` en `w9:p8`. Los tres confirmaron que están listos: guion OK, venv, `pytest`, `adb` y `flutter` funcionan **fuera del sandbox de Codex**.
+- **Regla de Codex:** un comando por llamada. Las tuberías del guion (0.6 y 0.10) DEV-A las resuelve con un comando por llamada, con el mismo resultado.
+- **`CLAVE_PRUEBAS` como `--dart-define` en los artefactos del build de `integration_test` (decisión del LEAD):**
+  - Se permite, como en HU-05. Es la clave sintética de los usuarios de prueba.
+  - `apps/movil/build/` está en `.gitignore` (verificado), así que **nunca se versiona ni se copia fuera del worktree**.
+  - Al terminar la sesión: IT.2 desinstala la app del teléfono y DEV-A corre `flutter clean` en `apps/movil`, que borra el build con la clave. Va al registro de la sesión.
+  - Sigue valiendo **nunca `-v`**.
+- **Pendiente, decide el humano:** dentro del sandbox de Codex, `flutter` no devuelve salida y `adb devices` no llega al servidor de adb. El sábado, DEV-A necesita los dos.
