@@ -260,3 +260,16 @@ Endpoint de DEV-B en Java (20 al 23-dic, después del merge de `api-java`) → r
 
   **La suite completa no se repite ahora.** Corre una sola vez, sobre el commit definitivo, después del S23 y de la aprobación final del UX (contrato §7).
 - Después el LEAD restaura `-hu05`, lo detiene y borra `-hu09java/infra/.env`.
+
+**Cierre del turno (9-dic):**
+- **TESTER `6a9232b`, aceptado:** una sola línea en `RUTAS_VIGENTES`, con la cita. Ninguna aserción quitada. `test_contrato_openapi.py` 4/4 en verde contra Java.
+- **Restaurado:**
+  - se borró `-hu09java/infra/.env`;
+  - `-hu05` `up -d --build --force-recreate`: `api` en Python, `/v1/salud` 200, `db` sobre `datos-bd`;
+  - `stop`: 0 contenedores arriba.
+  - Se conservan los volúmenes (`datos-bd-java` con los avisos sintéticos del turno) y los respaldos.
+- **Lo que sigue:**
+  1. Sesión en el S23 el **lunes 14-dic**, unas 2 h 15 min. Guion `9904ad3` + `d247a37`. Turno de compose desde `-hu09java`. Antes de la sesión, el APK debug se compila con mi aviso.
+  2. Aprobación final del UX.
+  3. Suite completa una sola vez sobre el commit definitivo.
+  4. Veredicto de HU-09 y PR, sin push sin el OK del humano.
