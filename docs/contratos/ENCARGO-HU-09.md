@@ -312,3 +312,10 @@ En total, unos 45 min antes de empezar.
   - **Lo que se pierde, además de la cámara en vivo:** ver ROS-05 sin botón (A2) en la app manual. Lo cubre `flutter_test`, y la propia `integration_test` comprueba ROS-05.
 - **DEV-A, hoy:** confirmas que el caso R2 corre solo y deja la consulta con candidato, y ajustas R1 del guion con estos pasos: carga de la carpeta, corrida, reinstalación del APK normal y borrado de la carpeta en la limpieza. Si ves una forma más simple sin personas, me la propones antes. **Aviso:** `ESTADO DEV: M-11 <commit>`.
 - **TESTER:** verificas el guion como dice la M-11. R2 de `hu05_rostro_test` es tuyo: confirma qué deja en la API, sin cambiarlo.
+
+**Adenda 2 M-11 (10-dic): precondiciones de R1, a partir de lo que leyó el TESTER en el caso R2, sin cambiarlo.** El PM aprobó la corrección de R1 y la pérdida de A2 a mano, que cubren `flutter_test` y la `integration_test`. Esto va en el guion. Para DEV-A:
+1. **La carpeta lleva `r2_candidato.jpg` y también `r2_sin_coincidencia.jpg`.** Si falta el segundo, la consulta con candidato igual queda hecha, pero la prueba da rojo en (c). `r2_no_concluyente.jpg` es opcional. Todas son SFHQ sintéticas.
+2. **Motor real** con la galería, en un compose con `docker-compose.fotos.yml`. No el doble.
+3. La revisión vence a las 24 h (HU-05, decisión 9): R2 a R4 se hacen **en la misma sesión**.
+4. `revisor1` elige la tarjeta **por el `V-xxxx` o la hora**, no "la primera": la cola va de la más antigua a la más nueva y en `datos-bd-java` hay pendientes de las suites.
+5. Si hace falta, el `V-xxxx` lo saca el TESTER desde la API con `GET /v1/consultas` de `agente1`, filtrando por hora y por resultado candidato.
