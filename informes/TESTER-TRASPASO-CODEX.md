@@ -119,3 +119,10 @@ El guion vigente es `informes/DEV-HU-09-SESION-S23.md` (`900e1a1` + `3fc909b` + 
   4. Pasar todo a `informes/TESTER-HU-09.md`. Nunca coordenadas ni valores de ubicación: solo sí/no, ± N m sí/no, horas y conteos.
 - **Después del S23 y de UX**, con el aviso del LEAD: la suite api completa `--api-java` (§6.1), una vez.
 - **Avisos al LEAD** (herdr `w9:p2`): `herdr agent prompt w9:p2 "ESTADO TESTER: …"`. El LEAD reporta al PM. **Cualquier rojo o diferencia: se para y se avisa.** No se arregla solo.
+
+## ESTADO 10-dic (cierre)
+
+- Tras el relanzamiento de Codex, cargué el rol TESTER con `init-agent` en `hu-09-java` y releí `AGENTS.md`, el playbook, el traspaso `26d3efd` y las adendas de la M-11. Con las reglas nuevas, dentro del sandbox y con un comando por llamada, el Python del venv devolvió `pytest 9.2.0` y `--collect-only -q services/api/tests/test_hu09_aviso_105.py` recogió 35 pruebas sin ejecutarlas. Ambos comandos terminaron con código 0. Avisé al LEAD en `w9:p2`. La adenda 8 registra el resultado en `ab6d8c1`.
+- Últimos commits del TESTER antes de este cierre: `26d3efd` (traspaso), `238e338` (revisión del guion M-11, con la corrección del DEV-A verificada en `e95b6d9`) y `6a9232b` (prueba del contrato OpenAPI, 4/4 contra Java).
+- Nada a medias. Las pruebas de integración A4 a A7 siguen pendientes de la sesión del S23. La suite completa de API contra Java se correrá una sola vez después de la aprobación final del UX, con el aviso del LEAD.
+- **Sábado 12-dic, hora por confirmar por el PM** (domingo 13 de reserva). Tras el aviso del LEAD, revisar los resultados de IT.1a a IT.1d y las líneas `[HU-09 interior]` que pase DEV-A. Dar el `V-xxxx` desde la API si hace falta. Si R1 no deja la consulta con candidato, ejecutar el plan B (§6.3) dentro del turno del LEAD y retirar la copia temporal del script. Registrar en `informes/TESTER-HU-09.md` los resultados y desvíos sin coordenadas ni secretos. Ante cualquier rojo o diferencia, parar y avisar al LEAD. DEV-A opera el teléfono y el LEAD maneja el turno de compose.
