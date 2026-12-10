@@ -324,3 +324,12 @@ En total, unos 45 min antes de empezar.
 - **DEV-A `900e1a1`, aceptado.** Confirmó leyendo su código que `CARPETA_ROSTROS` solo cambia de dónde sale la foto: ML Kit, el recorte y el envío son los reales. No toca la ubicación, AVI-00, el manifiesto, la red ni HU-09. El guion lleva R1.0 a R1.4 en la §3, entre IT.1d e IT.2, con todas las precondiciones de la adenda 2.
 - R1 se queda con el caso de `integration_test`, que aprobó el humano: `--plain-name 'R2 · tres resultados con el recorte y el motor reales'`.
 - **Plan B, solo si R1 falla en la sesión:** el TESTER crea la consulta con candidato desde la PC, con `POST /v1/consultas/rostro` como `agente1` y `r2_candidato.jpg`, y da el `V-xxxx`. Se anota como desvío.
+
+**Adenda 4 M-11 (10-dic): verificación del guion por el TESTER (`238e338`).**
+- **BLOQUEA, arbitrado como "se apartó el guion" (vuelta 1).** En IT.1a a IT.1d falta `--no-uninstall`. En `flutter` 3.50.1, `--[no-]uninstall` viene encendido por defecto, así que cada archivo desinstala la app al terminar. Entonces caen los `pm grant/revoke/set-permission-flags` de IT.1b a IT.1d, y también R1.0 y R1.1. El comando venía del TESTER (`b7b0eb7`); el guion es de DEV-A.
+- **DEV-A:** agrega `--no-uninstall` a los 4 comandos de IT.1, igual que en R1.2. IT.2 sigue desinstalando. Commit `[DEV]`.
+- El resto del guion queda verificado sin observaciones.
+- **Plan B de R1.4, aprobado:**
+  - El TESTER prepara **ahora** el script, **fuera del repo** y sin contenedores. El script usa el arnés: `POST /v1/consultas/rostro` como `agente1` desde el contenedor de pruebas y el `V-xxxx` por `GET /v1/consultas`.
+  - Para bajar el riesgo de que el motor no dé candidato con la imagen entera, el script manda `r2_candidato.jpg` **con el mismo recorte de la app**. Ya lo usaba el TESTER: es el script de procesado de `49c26b0`, con margen de 0,35 × el lado mayor, lado mayor de 720 y JPEG de hasta 1 MB. Si igual no da candidato, NO HECHO.
+  - El compose se usa **solo durante la sesión**, dentro del turno que abre el LEAD, y solo si R1 falla.
