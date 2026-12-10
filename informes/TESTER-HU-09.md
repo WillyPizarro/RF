@@ -185,3 +185,20 @@ Comando de cada uno, sin `-v`: `flutter test integration_test/<archivo> -d <seri
 - Línea 1151: cambié `if (tipo != null) 'tipo': tipo` por `'tipo': ?tipo`. Arma el mismo mapa de la respuesta falsa; no es una aserción.
 
 Ninguna aserción cambió. `flutter analyze test integration_test`: sin avisos. `flutter test test/hu09_test.dart`: 68/68.
+
+## Turno de compose (9-dic, `-hu09java`, Java, `datos-bd-java`)
+
+**Control previo de A13** (adenda 3; aceptado en la adenda 4). Consulta de rostro de `agente1`, confirmada por `revisor1`. Los tiempos son de punta a punta desde el arnés; un pedido normal tarda ~0,6 s.
+
+| Fuente `requisitorias-personas` | Detalle de la consulta | `aviso-105` |
+|---|---|---|
+| normal | 200 (0,60 s) | 200, habilitado (0,69 s) |
+| `error_500` | 200 (0,59 s) | 503 `FUENTE_NO_DISPONIBLE` (0,61 s) |
+| `latencia` 5000 ms | 200 (0,59 s) | 503 `FUENTE_NO_DISPONIBLE` en **3,60 s** (~3 s en el servidor: `FUENTE_TIMEOUT_S`) |
+| normal otra vez | — | 200, habilitado (0,72 s) |
+
+**Corridas**, en segundo plano, sin cortar y sin `-l`:
+- `test_hu09_aviso_105.py --api-java --integracion`: **35/35**.
+- Suite api completa `--api-java --integracion`: 416 recogidas → **392 passed, 1 failed, 23 skipped**. Los 23 saltos son los del gate.
+
+**El rojo:** `test_contrato_openapi.py::test_contrato_rutas_vigentes`. `contratos/api/openapi.json` declara `/v1/consultas/{id}/aviso-105`, como manda CONTRATO-HU-09 §6. El LEAD lo arbitró en la adenda 5: **se apartó la prueba**. La arreglé agregando la ruta con `get` y `post` a `RUTAS_VIGENTES`, con la cita del contrato. No quité ninguna aserción. Repetí solo `test_contrato_openapi.py --api-java --integracion`: **4/4**. La suite completa se repite una vez, después de la sesión del S23 y de UX.
