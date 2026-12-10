@@ -247,3 +247,16 @@ Endpoint de DEV-B en Java (20 al 23-dic, después del merge de `api-java`) → r
 **Arbitraje:** el "~6-7 s" de la adenda 3 era una estimación, y la aceptó el LEAD. Lo que se ve, ~3 s, es lo que corresponde con `FUENTE_TIMEOUT_S` = 3: el corte llega a los 3 s. Nadie se apartó. Para el S23 alcanza: "Comprobando…" queda visible ~3 s. **Reemplaza** en la adenda 3 "503 en ~6-7 s" por "503 en ~3 s".
 - **DEV-A:** en el guion, A13.3b pasa a ~3 s (va en el commit del guion final).
 - **TESTER:** sigue con el punto 2 (test_hu09 y la suite de 416).
+
+**Adenda 5 M-10 (9-dic): resultado del turno y arbitraje de 1 rojo.**
+- TESTER, con `--api-java --integracion`, sin cortar y sin `-l`:
+  - `test_hu09_aviso_105.py`: **35/35**;
+  - suite de api: **416 recogidas, 392 verdes, 1 rojo y 23 omitidas**. Se esperaba 393/0/23.
+- **Rojo:** `test_contrato_openapi.py::test_contrato_rutas_vigentes`. El `openapi.json` trae `/v1/consultas/{id}/aviso-105` (get, post), que `RUTAS_VIGENTES` no tiene.
+- **Arbitraje: se apartó la prueba.** La §6 del contrato manda a DEV-A agregar esas dos operaciones, y la prueba no se actualizó en la M-10. Es la vuelta 1.
+- **TESTER:**
+  - agrega `'/v1/consultas/{id}/aviso-105': {'get', 'post'}` a `RUTAS_VIGENTES`, citando el CONTRATO-HU-09 §6. No quita ninguna aserción. Commit `[TESTER]`;
+  - repite **solo** `test_contrato_openapi.py` con `--api-java --integracion`.
+
+  **La suite completa no se repite ahora.** Corre una sola vez, sobre el commit definitivo, después del S23 y de la aprobación final del UX (contrato §7).
+- Después el LEAD restaura `-hu05`, lo detiene y borra `-hu09java/infra/.env`.
