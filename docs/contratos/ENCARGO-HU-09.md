@@ -354,3 +354,11 @@ En total, unos 45 min antes de empezar.
   - Al terminar la sesión: IT.2 desinstala la app del teléfono y DEV-A corre `flutter clean` en `apps/movil`, que borra el build con la clave. Va al registro de la sesión.
   - Sigue valiendo **nunca `-v`**.
 - **Pendiente, decide el humano:** dentro del sandbox de Codex, `flutter` no devuelve salida y `adb devices` no llega al servidor de adb. El sábado, DEV-A necesita los dos.
+
+**Adenda 8 M-11 (10-dic): opción A del humano verificada.**
+- **Reglas de Codex:** `~/.codex/rules/default.rules`, del PM. Los tres Codex se relanzaron sin `--focus` para tomarlas: `dev-b` en `w9:p9`, `tester` en `w9:pA` y `dev-a` en `w9:pB`. `dev-a` usa `-c sandbox_workspace_write.network_access=true`.
+- **Prueba sin teléfono, dentro del sandbox y sin pedir aprobación:**
+  - **DEV-A:** `adb version` (37.0.3), `adb start-server`, `adb devices` (lista vacía), `flutter --version` (3.50.1) y `flutter analyze` (sin problemas). Todo OK.
+  - **TESTER:** `pytest` 9.2.0 del venv, que recoge 35 pruebas. OK.
+- **Codex se queda en 0.174.0** hasta después de la sesión del sábado (PM).
+- **Regla para los tres:** un comando por llamada. Si no, las reglas no aplican.
