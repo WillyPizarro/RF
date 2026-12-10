@@ -341,3 +341,5 @@ En total, unos 45 min antes de empezar.
   - **Script:** usa el motor real y el token de `agente1` por el arnés. Imprime solo el estado, el resultado, el `V-xxxx` y la hora.
   - **Uso:** solo en el turno de la sesión y solo si R1 falla. Se copia a `services/api/tests/`, se corre una vez con `--integracion --api-java` y se borra. Nunca se commitea.
 - **Pendiente:** el día y la hora (PM). El día de la sesión: turno de compose desde `-hu09java`, APK debug compilado por DEV-A con mi aviso, `adb devices` y 45 minutos de preparación.
+
+**Adenda 6 M-11 (10-dic): fecha.** La sesión del S23 es el **sábado 12-dic**, con el domingo 13 de reserva. El PM confirma la hora. DEV-A, el TESTER y DEV-B no hacen nada de HU-09 hasta mi aviso de ese día. El LEAD empieza a preparar unos 45 minutos antes: compose, APK y `adb devices`.
