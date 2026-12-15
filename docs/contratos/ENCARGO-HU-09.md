@@ -501,3 +501,5 @@ En total, unos 45 min antes de empezar.
 **2. O4, pendiente desde HU-05 (M-37).** En MANUAL-DESPLIEGUE, preparación de los teléfonos: apagar "Precisión de la ubicación de Google", la búsqueda de Wi-Fi y la de Bluetooth, y dejar **encendida** la ubicación del teléfono; en producción, por MDM. Fuente: `informes/DEV-HU-09.md` §6, sin afirmar más de lo que midió. En la guía, una línea: esos ajustes los deja listos el responsable del demo, y bajo techo la lectura puede tardar o no llegar.
 
 **Aviso:** un commit `[DEV]` sin coautor y sin push; `ENTREGA DEV: M-15 <commit>`.
+
+**Dato para la adenda 6 de la M-12 (15-dic, humano vía PM):** las fotos de la sesión fueron **solo de placas; ninguna cara**. El punto "si el humano apuntó la cámara a una cara" sale de la lista de NO VERIFICADO: no hay nada que sumar a FR-10. Es lo que dijo el humano, y cuadra con la bitácora (ninguna consulta de rostro a mano).
