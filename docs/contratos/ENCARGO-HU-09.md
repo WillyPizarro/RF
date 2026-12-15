@@ -428,3 +428,26 @@ En total, unos 45 min antes de empezar.
 - **Para el ARCH, por el PM:** la subida automática de la telemetría ocurre y puede coincidir con un aviso (ADR-0017 punto 3, brecha 10).
 - **Explicación probable del envío, no prueba** (dato del humano): estuvo probando con fotos en la app. Cuadra con las lecturas de placa (OCR) de la cola: los cuatro grupos de eventos vistos hasta las 11:33 van segundos antes de las cuatro consultas de placa hechas a mano hasta esa hora.
 - **Rostros a mano (solo lectura, hacia las 11:40):** ninguna consulta de rostro desde las 11:08. Las únicas dos de hoy son las de R1.2 (11:06:01 y 11:06:04, SFHQ sintéticas). Sin archivos nuevos en la galería del teléfono ni imágenes en la carpeta de la app. La API no ve un intento de rostro que la app rechace antes de enviarlo: se confirma con el humano.
+
+**Adenda 6 M-12 (15-dic): cierre de los pasos manuales de la sesión del S23.**
+
+| Paso | Resultado |
+|---|---|
+| IT.1a | ROJO de la prueba, arbitrado (adenda 1). A4, A5 y el aviso, comprobados. Corregida en `d74f597`; **no se repitió** |
+| IT.1b, IT.1c | VERDE |
+| IT.1d | NO HECHO dos veces: precondición mal escrita (corregida en `f38d7bd`) y ubicación apagada. Causa del apagado de las 11:04:44, no determinada |
+| R1 | VERDE: `V-bf93`, SFHQ sintética |
+| P0 a P8 | OK. P1 se repitió a las 11:33. Avisos `C-9650` (11:17:35, sin ubicación) y `C-2f9d` (11:29:20, con ubicación). `C-9e11` sin aviso |
+| P9 | ROJO con la v1.5, OK con la v1.7 (adendas 4 y 5) |
+| F2 | NO HECHO |
+| R2, R3, R4 | OK. Decisión 11:40:35; aviso de `V-bf93` 11:44:55, con ubicación; un solo aviso por consulta |
+| A13 visible | OK. "Reintentar" baja 99 px = **33 dp** durante "Comprobando…" (lo decide el UX) |
+| R5, U4 | OK |
+
+**Desvíos:** el PM hizo por `adb`, por pedido del humano, los ingresos y parte de los toques (A13, R4 y R5). El motivo fue "Intervención policial". La sesión entera fue en el puesto de la PC.
+
+**NO VERIFICADO, para el veredicto:** TalkBack (A13, A15, ⓘ y ←); permiso denegado y fijado (A6, `deniedForever`); GPS encendido sin respuesta en 10 s e interior profundo (A7); que la telemetría no lleve ubicación; red fuera de la ventana de P7; parada de PCAPdroid después del registro; Google Play services por FUSED y proveedor de la lectura (F2); si el humano apuntó la cámara a una cara (sin respuesta expresa; ninguna consulta de rostro a mano en la API).
+
+**Observación para el UX:** BIT-01 muestra la etiqueta interna "PA 24" en Filtros. Está en sus wireframes (HU-07) y no es de HU-09. Quitarla toca `pantalla_bitacora.dart` y quizá pruebas de HU-07: si el humano la quiere fuera antes de la demo, se hace **antes** de la suite completa.
+
+**Sigue:** limpieza e informe de DEV-A → informe del TESTER → UX → suite completa una sola vez, con M-n → veredicto.
