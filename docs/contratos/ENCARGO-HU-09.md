@@ -404,3 +404,18 @@ En total, unos 45 min antes de empezar.
 - **Qué pasó:** la precondición espera `LocationPermission.deniedForever` de `Geolocator.checkPermission()`. En `geolocator_android` 5.2.1, la versión fijada, `checkPermissionStatus` devuelve `denied` para todo permiso no concedido; `deniedForever` sale solo del resultado de **pedir** el permiso. La precondición no se puede cumplir en ningún teléfono. El S23 **sí** aceptó `set-permission-flags` (USER_SET y USER_FIXED confirmados por `adb`).
 - **TESTER, ya:** en `hu09_a6_sin_permiso_test.dart`, las dos comprobaciones de `precondicionPermiso` esperan `LocationPermission.denied`. Que el permiso está fijado lo confirma DEV-A por `adb`, antes y después. Ninguna otra aserción cambia. `flutter analyze` limpio y commit `[TESTER]`. Aviso: `ESTADO TESTER: IT.1d <commit>`.
 - **DEV-A:** R1 sigue como está. **Después de R1.2 y antes de IT.2**, con el commit del TESTER aceptado por mí, repite las precondiciones de IT.1d y la corre **una sola vez**. Si vuelve a fallar, se anota y vale lo de P3 y P4.
+
+**Adenda 4 M-12 (15-dic, en sesión): P9 ROJO, arbitrado como "el contrato no lo decía". PENDIENTE de decisión del humano.**
+- **Qué falló:** el contrato v1.5 §4.1 punto 2 espera ningún destino de la app fuera de la API durante el aviso. En la ventana de P7 la app habló con `firebaselogging.googleapis.com`. Es la telemetría de ML Kit aceptada en la PA #31 (opción A), pero ni la §4 ni la §4.1 la nombran como excepción. No hay otro destino: solo una consulta DNS de resolución (`_dns.resolver.arpa`).
+- **Lo que cuadra con la cola de ML Kit** (leído por el LEAD en el teléfono, solo lectura, sin valores; copias borradas):
+  - Hora: el job `JobInfoSchedulerService` de `datatransport` de la app corrió a las 11:29:19 y duró 0,34 s. El flujo TLS va de 11:29:19,34 a 11:29:19,64.
+  - Tamaño: la app envió 1536 B de carga TCP (saludo TLS incluido; el bloque mayor, 844 B) y recibió 1381 B.
+  - Cola: cada lectura de placa (OCR) deja 5 eventos, uno de ellos en otro contexto de envío. Faltan justo los de ese contexto: id 2, 7 y 12. El 12 está entre dos eventos de las 11:20:28, o sea, antes de que se diera el permiso de ubicación en P5 (después de las 11:20:35) y 8 min antes de la lectura GPS de P7 (11:29:00 a 11:29:05).
+  - Los 17 eventos que había en la cola, incluido uno del mismo contexto que el enviado, no tienen palabras de ubicación, textos con forma de coordenada ni números en el rango de Lima. Las lecturas GPS de P5 a P7 no dejaron ningún evento en la cola.
+- **Lo que NO se puede afirmar:** el contenido enviado va cifrado y **no se miró**. SQLite puede reutilizar el último id, así que la cola sola no descarta un evento creado después de las 11:20:28 y enviado a las 11:29:19. "No lleva ubicación" queda **muy probable, NO VERIFICADO**.
+- **Dato nuevo para el ARCH (ADR-0017 punto 3, brecha 10):** la subida **automática** ocurre, sin forzar el job, y puede coincidir con un aviso. Estaba NO VERIFICADA.
+- **Opciones para el humano:**
+  - **A.** Aceptar con esta evidencia, contenido NO VERIFICADO. Sin costo.
+  - **B (recomendada).** En R3, que ya incluye un aviso con GPS, DEV-A copia la cola antes de pulsar y después de registrar, y compara cuántos eventos nuevos hay y qué contienen. Unos 5 min de DEV-A, nada más para el humano, sin CA ni proxy. Muestra lo que entra a la cola, no lo que viaja.
+  - **C.** Nivel 2 con mitmproxy durante un aviso: se lee lo que viaja. Entre 30 y 45 min, con el humano instalando y quitando una CA. Cambia su decisión de hoy de no hacer nivel 2.
+- **Mientras tanto:** el pcap no se borra, ni en el teléfono ni en la PC. P8 sigue.
