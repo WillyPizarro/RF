@@ -524,3 +524,7 @@ M-16 **aceptada** (`3bc96e3`, `44e1b54`, `11511db` con visto del UX). Último ca
 - **DEV-A** (después): corrige el texto en la app. Si la función de `comunes.dart` (línea 398) tiene el mismo defecto en otra pantalla, una sola fuente para las dos. `flutter test` completo y `analyze` limpio. Sin captura nueva: es una tilde y la cubre la prueba; el UX ya dijo que su visto no cambia.
 
 **Avisos:** `ENTREGA TESTER: M-17 <commit>, total Flutter <n>` · `ENTREGA DEV: M-17 <commit>`. Sin push. **Después de esta entrega no entra ningún otro cambio antes de la suite.**
+
+### M-18 (2026-12-15): suite completa de HU-09, una sola vez (la corre el LEAD)
+
+M-17 **aceptada** (`d002df0`, `2060596`). Commit de código bajo prueba: **`2060596`**. Turno de compose aprobado por el PM (delegación), desde `-hu09java`, con `datos-bd-java`; no se tocan volúmenes ni respaldos. Comandos y orden: los de `informes/TESTER-HU-09.md`. Esperado: API Java 416 (393 verdes, 23 omitidas) · simuladores 147 (136 y 11) · motor 13 · Flutter 264 · `analyze` 0 incidencias. Un rojo o un total distinto se arbitra antes de seguir. **TESTER, DEV-A y UX: nada en el worktree hasta que el LEAD avise.** Al terminar: compose restaurado a `-hu05` y detenido, `infra/.env` borrado de `-hu09java`.
