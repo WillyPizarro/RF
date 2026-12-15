@@ -177,6 +177,7 @@ El PM efectuó los ingresos y algunos pasos por ADB a pedido del humano. Para UX
 
 - **P9** fue ROJO con v1.5 y quedó **OK con v1.7**, por decisión del humano. Un solo flujo TLS fuera de la API, hacia `firebaselogging.googleapis.com`, cuadra con telemetría de ML Kit procedente de las lecturas de placa. El pcap tuvo 17 paquetes y 4245 bytes. El último paquete fue a las 11:29:19.635341 y el servidor registró `C-2f9d` a las 11:29:20.99 (Lima). Quedó sin confirmar si se detuvo PCAPdroid después de AVI-02.
 - **NO VERIFICADO**. Si la telemetría cifrada lleva ubicación, la red fuera de P7, el contenido del tráfico, la actividad de red de Google Play services por FUSED, TalkBack en el S23, interior profundo y tiempo agotado con GPS encendido. **F2 NO HECHO**, porque el primer filtro no devolvió un proveedor atribuible a P7. El envío automático de telemetría se observó durante el aviso y queda para el ARCH en la brecha 10.
+- La ruta **Ajustes › Aplicaciones › Movil Buscador › Permisos › Ubicación** de la guía de probadores queda por comprobar en el S23.
 
 ### Limpieza verificada
 

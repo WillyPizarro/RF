@@ -115,7 +115,7 @@ Este aviso es una prueba. **No llama al 105 ni avisa a nadie.**
 - Para cambiar el permiso, vaya a **Ajustes › Aplicaciones › Movil Buscador › Permisos › Ubicación**.
   Permita el acceso mientras usa la app y active la ubicación precisa. Si Android deja de pedir
   permiso, tendrá que cambiarlo desde Ajustes. Los nombres de los menús pueden variar según el
-  celular. Esta ruta de Ajustes queda por comprobar en el S23.
+  celular.
 
 El responsable del demo prepara los ajustes de ubicación. Bajo techo, la lectura puede tardar o
 no llegar. Si la pantalla muestra una lectura, es la ubicación real del celular. **No comparta
@@ -176,9 +176,11 @@ Fuentes: <https://developers.google.com/ml-kit/android-data-disclosure> (modific
 
 ## 9. Datos ficticios y ubicación real
 
-Las placas (`ZZ…`), las personas, las requisitorias y los usuarios son de prueba. Use solo los
-datos que le dé el responsable del demo. La ubicación que aparece en el aviso simulado corresponde
-al celular que está usando. El servidor del proyecto recibe únicamente si estaba disponible.
+Las placas (`ZZ…`), las personas, las requisitorias y los usuarios son de prueba. Nada corresponde
+a ciudadanos ni vehículos reales. No escriba datos reales en la app.
+
+La ubicación que aparece en el aviso simulado corresponde al celular que está usando. El servidor
+del proyecto recibe únicamente si estaba disponible.
 
 ## 10. Desinstalar la app
 
