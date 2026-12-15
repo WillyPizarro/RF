@@ -31,7 +31,7 @@ def test_campos_de_cada_evento(config_defecto, clave):
     config_defecto.login("agente1", clave_mala())
     filas = config_defecto.sql_json(
         "select * from bitacora where tipo_evento in ("
-        + ",".join(f"'{t}'" for t in TIPOS) + ") order by id desc limit 500")
+        + ",".join(f"'{t}'" for t in TIPOS) + ") order by ocurrido_en desc limit 500")
     assert filas, "no hay eventos de HU-01 en la bitácora"
     for f in filas:
         faltan = [c for c in CAMPOS_EVENTO if c not in f]
