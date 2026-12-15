@@ -399,3 +399,8 @@ En total, unos 45 min antes de empezar.
 - **Reemplaza** el lugar de IT.1b ("adentro, lejos de ventanas"), P5 ("adentro") y P7 ("afuera"). Los tres se hacen en el puesto donde IT.1a obtuvo lectura. No hace falta el aviso "adentro".
 - **En el registro:** "IT.1b y P5 en el puesto de la PC, no lejos de ventanas; interior profundo NO VERIFICADO; A7 se cubre con GPS apagado (IT.1c y P8)". Se anota además si en alguna apertura se agotaron los 10 s con el GPS encendido. Si no pasó en ninguna, ese caso de A7 queda NO VERIFICADO en el teléfono.
 - TESTER: `d74f597` aceptado, `flutter analyze` limpio.
+
+**Adenda 3 M-12 (15-dic, en sesión): IT.1d NO HECHO, arbitrado como "se apartó la prueba" (vuelta 1).**
+- **Qué pasó:** la precondición espera `LocationPermission.deniedForever` de `Geolocator.checkPermission()`. En `geolocator_android` 5.2.1, la versión fijada, `checkPermissionStatus` devuelve `denied` para todo permiso no concedido; `deniedForever` sale solo del resultado de **pedir** el permiso. La precondición no se puede cumplir en ningún teléfono. El S23 **sí** aceptó `set-permission-flags` (USER_SET y USER_FIXED confirmados por `adb`).
+- **TESTER, ya:** en `hu09_a6_sin_permiso_test.dart`, las dos comprobaciones de `precondicionPermiso` esperan `LocationPermission.denied`. Que el permiso está fijado lo confirma DEV-A por `adb`, antes y después. Ninguna otra aserción cambia. `flutter analyze` limpio y commit `[TESTER]`. Aviso: `ESTADO TESTER: IT.1d <commit>`.
+- **DEV-A:** R1 sigue como está. **Después de R1.2 y antes de IT.2**, con el commit del TESTER aceptado por mí, repite las precondiciones de IT.1d y la corre **una sola vez**. Si vuelve a fallar, se anota y vale lo de P3 y P4.
