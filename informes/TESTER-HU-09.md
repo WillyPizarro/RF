@@ -256,11 +256,18 @@ La evidencia de las pruebas en el teléfono, los pasos manuales y la limpieza es
 ### Pendientes para el veredicto
 
 - **TalkBack** en el S23 para A13, A15, ⓘ y ←. Para A13 y A15 se conserva la evidencia de `flutter_test`.
-- **A6.** Permiso denegado y fijado, por IT.1d **NO HECHO**. El permiso «Aproximada» (`ACCESS_COARSE_LOCATION` solo) también queda **NO VERIFICADO**. La adenda 1 de la M-13 lo registra como vacío del contrato que debe decidir el humano vía PM.
+- **A6.** Permiso denegado y fijado, por IT.1d **NO HECHO**. El humano resolvió el permiso «Aproximada» en la adenda 2 de la M-13. CONTRATO-HU-09 v1.8 §4.1 punto 6 lo acepta como concedido. Su comportamiento en el S23 sigue **NO VERIFICADO**.
 - **A7.** Interior profundo y GPS encendido sin respuesta en 10 s, ambos **NO VERIFICADO**. La adenda 2, conforme a v1.6, trasladó IT.1b, P5 y P7 al puesto de la PC. El caso de GPS apagado tiene cobertura en IT.1c y P8.
 - **Red.** Contenido del tráfico cifrado, incluida la ausencia de ubicación en la telemetría de ML Kit, y red fuera de la ventana de P7, **NO VERIFICADO**. La parada de PCAPdroid después de AVI-02 y la cobertura del final del aviso quedaron sin confirmar.
 - **FUSED.** Tráfico de Google Play services **NO VERIFICADO** (F1 fuera del alcance). Proveedor usado en P7 **NO VERIFICADO** (F2 **NO HECHO**).
-- **Cámara.** Sin confirmación de si el humano apuntó a una cara. El control de la API solo cubre las consultas que llegaron al servidor.
+
+El humano confirmó vía PM que las fotos tomadas durante la sesión fueron solo de placas. El pendiente sobre uso de la cámara con una cara queda cerrado, según la actualización de la adenda 6 de la M-12.
+
+### M-16 (CONTRATO-HU-07 v9)
+
+En `hu03_hu07_test.dart`, ocho casos de etiquetas recorren BIT-01 y BIT-02 por separado. Cubren los seis valores nuevos, `no_concluyente` en ambos tipos de evento y el valor desconocido. Cada caso exige el texto visible y comprueba que no aparezca el código de resultado. Otros dos casos comprueban la ausencia de resultado y las cuatro opciones del filtro. Se agregó a la prueba existente de BIT-02 la comprobación del rótulo «Código de error».
+
+Corrida del archivo antes del cambio de DEV-A: **52 verdes y 16 rojos esperados**, todos en las etiquetas de resultado de la v9. Pasaron las comprobaciones de resultado nulo, filtro y código de error. El total previsto de Flutter es **259 casos**.
 
 ### Suite completa pendiente, una sola vez
 
@@ -271,10 +278,10 @@ Ejecutar en orden, sobre el commit definitivo de `hu-09-java`, tras el aviso exp
 | 1 | API Java | 416 (393 / 0 / 23) | `infra/docker-compose.yml` + `infra/docker-compose.fotos.yml` + `services/api-java/docker-compose.java.yml`, con `infra/.env`, NGINX en `https://localhost:8443`, motor con galería sintética y BD en `datos-bd-java`. |
 | 2 | Simuladores | 147 (136 / 0 / 11) | Mismo turno. Necesita el simulador en la red interna; su arnés usa base + override Java para las llamadas al compose y omite el de fotos en esas llamadas. Mantener el servicio levantado por el LEAD. |
 | 3 | Motor (aplica al turno con motor real) | 13 (13 / 0 / 0) | Mismo turno, con los tres archivos del paso 1 y la galería sintética del motor. |
-| 4 | Flutter, pruebas | 241 (241 / 0 / 0) | Ninguno. Ejecutar en `apps/movil`, sin teléfono. |
+| 4 | Flutter, pruebas | 259 (259 / 0 / 0) | Ninguno. Ejecutar en `apps/movil`, sin teléfono. |
 | 5 | Flutter, análisis | 0 incidencias | Ninguno. Ejecutar en `apps/movil`. |
 
-Las referencias de conteo son la corrida de HU-09 del 9-dic y la comprobación de OpenAPI en `6a9232b` para la API, [TESTER-API-JAVA §6.3](TESTER-API-JAVA.md#63-corridas---api-java-t2-b) para simuladores y motor, y la corrida de 241 casos documentada arriba para Flutter. M-14 cambia una expectativa existente.
+Las referencias de conteo son la corrida de HU-09 del 9-dic y la comprobación de OpenAPI en `6a9232b` para la API, [TESTER-API-JAVA §6.3](TESTER-API-JAVA.md#63-corridas---api-java-t2-b) para simuladores y motor, y los 241 casos de Flutter documentados arriba más los 18 de M-16. M-14 cambia una expectativa existente.
 
 Comandos para PowerShell. Definir `PROXY_DISPONIBLE` en el entorno de la misma sesión de PowerShell que ejecutará pytest. Ejecutar una línea por llamada, en el directorio de trabajo indicado.
 

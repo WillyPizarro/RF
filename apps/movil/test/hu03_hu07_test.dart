@@ -4,6 +4,7 @@
 // indicador "Cargando" de la §1.2.
 import 'dart:async';
 
+import 'package:flutter/widgets.dart' show Text, Wrap;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -394,6 +395,16 @@ void main() {
     'placa_no_registrada': 'Placa no registrada',
     'error': 'Error',
   };
+  const resultadosRostro = [
+    ('CONSULTA_ROSTRO', 'candidato', 'Posible coincidencia — requiere revisión'),
+    ('CONSULTA_ROSTRO', 'no_concluyente', 'No concluyente — verifique por otros medios'),
+    ('CONSULTA_ROSTRO', 'sin_coincidencia', 'Sin coincidencia en la lista consultada'),
+    ('CAPTURA_RECHAZADA', 'captura_rechazada', 'Captura rechazada'),
+    ('DECISION_REVISION', 'confirmar', 'Coincidencia confirmada por el revisor'),
+    ('DECISION_REVISION', 'descartar', 'Coincidencia descartada por el revisor'),
+    ('DECISION_REVISION', 'no_concluyente', 'No concluyente — verifique por otros medios'),
+    ('CONSULTA_ROSTRO', 'resultado_futuro', 'Resultado no reconocido'),
+  ];
 
   Resp pagina(List<Map<String, Object?>> regs, [String? cursor]) =>
       Resp(200, {'registros': regs, 'siguiente_cursor': cursor});
@@ -485,6 +496,55 @@ void main() {
       }
     });
 
+    for (final (tipo, codigo, texto) in resultadosRostro) {
+      final evento = registro(1, tipo, {
+        'resultado': codigo,
+        if (tipo == 'DECISION_REVISION') ...{
+          'usuario': 'revisor1',
+          'rol': 'revisor',
+          'parametros': {'decision': codigo},
+        },
+      });
+      final etiquetaTipo = etiquetasTipo[tipo]!;
+      final etiquetaResultado = find.textContaining(
+        RegExp(r'^(Resultado: )?' '${RegExp.escape(texto)}' r'$'),
+        findRichText: true,
+      );
+
+      testWidgets('BIT-01 (HU-07 v9): $tipo/$codigo muestra su etiqueta de resultado', (t) async {
+        await abrirBitacora(t, (_) => pagina([evento]));
+        await esperarTexto(t, etiquetaTipo);
+        // Tipo y resultado tienen el mismo texto para una captura rechazada.
+        expect(etiquetaResultado, findsNWidgets(etiquetaTipo == texto ? 2 : 1));
+        expect(arbol(t), isNot(contains(codigo)));
+      });
+
+      testWidgets('BIT-02 (HU-07 v9): $tipo/$codigo muestra su etiqueta de resultado', (t) async {
+        await abrirBitacora(t, (_) => pagina([evento]));
+        await esperarTexto(t, etiquetaTipo);
+        await tocar(t, etiquetaTipo);
+        await esperar(t, find.textContaining('Registro #'));
+        final resultado = RegExp(r'^Resultado:?\s+' '${RegExp.escape(texto)}' r'$', multiLine: true);
+        expect(arbol(t), matches(resultado));
+        expect(arbol(t), isNot(contains(codigo)));
+      });
+    }
+
+    testWidgets('BIT-01 y BIT-02 (HU-07 v9): un resultado nulo no añade una línea', (t) async {
+      const tipo = 'CONSULTA_ROSTRO';
+      final etiquetaTipo = etiquetasTipo[tipo]!;
+      await abrirBitacora(t, (_) => pagina([registro(1, tipo)]));
+      await esperarTexto(t, etiquetaTipo);
+      final textoDeResultado = RegExp(
+        'Resultado:|${etiquetasResultado.values.join('|')}|'
+        '${resultadosRostro.map((caso) => RegExp.escape(caso.$3)).toSet().join('|')}',
+      );
+      expect(arbol(t), isNot(matches(textoDeResultado)));
+      await tocar(t, etiquetaTipo);
+      await esperar(t, find.textContaining('Registro #'));
+      expect(find.textContaining(RegExp(r'^Resultado\b')), findsNothing);
+    });
+
     testWidgets('BIT-01: "Cargar más" pide la página siguiente con el cursor y la agrega', (t) async {
       await abrirBitacora(t, (ll) => ll.consulta['cursor'] == 'CUR-2'
           ? pagina([registro(1, 'LOGOUT')])
@@ -518,6 +578,7 @@ void main() {
       expect(find.text(T.soloLectura), findsOneWidget);
       expect(find.textContaining(T.origen), findsWidgets);
       final todo = arbol(t);
+      expect(todo, contains('Código de error'));
       expect(todo, contains('FUENTE_NO_DISPONIBLE'));
       expect(todo, contains('agente1'));
       expect(todo, isNot(matches(RegExp('ID de captura|Score'))));
@@ -580,6 +641,18 @@ void main() {
       // La ayuda "dd/mm/aaaa" en "Desde" y en "Hasta" (texto a la vista o ayuda del campo).
       final ayudas = find.textContaining(T.ayudaFecha).evaluate().length;
       expect(ayudas, greaterThanOrEqualTo(2));
+    });
+
+    testWidgets('BIT-01 (HU-07 v9): el filtro Resultado conserva solo sus cuatro opciones', (t) async {
+      await abrirBitacora(t, (_) => pagina([registro(1, 'LOGIN_OK')]));
+      await desplegarFiltros(t);
+      final selector = find.ancestor(
+        of: find.text(etiquetasResultado['error']!),
+        matching: find.byType(Wrap),
+      );
+      final textos = find.descendant(of: selector, matching: find.byType(Text));
+      expect(t.widgetList<Text>(textos).map((texto) => texto.data),
+          unorderedEquals(etiquetasResultado.values));
     });
 
     for (final fecha in ['2026-11-19', '19-11-2026', '32/13/2026', 'ayer']) {
