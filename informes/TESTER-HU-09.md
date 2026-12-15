@@ -269,6 +269,12 @@ En `hu03_hu07_test.dart`, ocho casos de etiquetas recorren BIT-01 y BIT-02 por s
 
 Corrida del archivo antes del cambio de DEV-A: **52 verdes y 16 rojos esperados**, todos en las etiquetas de resultado de la v9. Pasaron las comprobaciones de resultado nulo, filtro y código de error. El total previsto de Flutter es **259 casos**.
 
+### M-17 (CONTRATO-HU-07 v10)
+
+Cinco casos en `hu03_hu07_test.dart` comprueban el texto exacto de los motivos del catálogo en BIT-02, incluido «Intervención policial» y el formato «Otro: <texto>». El total previsto de Flutter pasa a **264 casos**.
+
+Corrida del archivo antes del cambio de DEV-A: **72 verdes y 1 rojo esperado**, en la comprobación de «Intervención policial». Los otros cuatro motivos pasaron.
+
 ### Suite completa pendiente, una sola vez
 
 Ejecutar en orden, sobre el commit definitivo de `hu-09-java`, tras el aviso expreso del LEAD en una M-n. Las tres tandas de pytest se ejecutan desde la raíz de `Movil_Buscador-hu09java`, en segundo plano y sin cortar la corrida. El LEAD prepara y restaura el turno. El arnés usa la red interna y, durante el turno autorizado, aplica las configuraciones de prueba propias de las suites. Guardar los XML fuera del repositorio. Si hay un rojo o un conteo distinto al esperado, informar al LEAD antes de avanzar a la tanda siguiente.
@@ -278,10 +284,10 @@ Ejecutar en orden, sobre el commit definitivo de `hu-09-java`, tras el aviso exp
 | 1 | API Java | 416 (393 / 0 / 23) | `infra/docker-compose.yml` + `infra/docker-compose.fotos.yml` + `services/api-java/docker-compose.java.yml`, con `infra/.env`, NGINX en `https://localhost:8443`, motor con galería sintética y BD en `datos-bd-java`. |
 | 2 | Simuladores | 147 (136 / 0 / 11) | Mismo turno. Necesita el simulador en la red interna; su arnés usa base + override Java para las llamadas al compose y omite el de fotos en esas llamadas. Mantener el servicio levantado por el LEAD. |
 | 3 | Motor (aplica al turno con motor real) | 13 (13 / 0 / 0) | Mismo turno, con los tres archivos del paso 1 y la galería sintética del motor. |
-| 4 | Flutter, pruebas | 259 (259 / 0 / 0) | Ninguno. Ejecutar en `apps/movil`, sin teléfono. |
+| 4 | Flutter, pruebas | 264 (264 / 0 / 0) | Ninguno. Ejecutar en `apps/movil`, sin teléfono. |
 | 5 | Flutter, análisis | 0 incidencias | Ninguno. Ejecutar en `apps/movil`. |
 
-Las referencias de conteo son la corrida de HU-09 del 9-dic y la comprobación de OpenAPI en `6a9232b` para la API, [TESTER-API-JAVA §6.3](TESTER-API-JAVA.md#63-corridas---api-java-t2-b) para simuladores y motor, y los 241 casos de Flutter documentados arriba más los 18 de M-16. M-14 cambia una expectativa existente.
+Las referencias de conteo son la corrida de HU-09 del 9-dic y la comprobación de OpenAPI en `6a9232b` para la API, [TESTER-API-JAVA §6.3](TESTER-API-JAVA.md#63-corridas---api-java-t2-b) para simuladores y motor, y los 241 casos de Flutter documentados arriba más los 18 de M-16 y los cinco de M-17. M-14 cambia una expectativa existente.
 
 Comandos para PowerShell. Definir `PROXY_DISPONIBLE` en el entorno de la misma sesión de PowerShell que ejecutará pytest. Ejecutar una línea por llamada, en el directorio de trabajo indicado.
 

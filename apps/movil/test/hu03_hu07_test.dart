@@ -584,6 +584,25 @@ void main() {
       expect(todo, isNot(matches(RegExp('ID de captura|Score'))));
     });
 
+    for (final motivo in motivos) {
+      final codigo = motivo['codigo']!;
+      final descripcion = motivo['descripcion']!;
+      testWidgets('BIT-02 (HU-07 v10): motivo $codigo con el texto del catálogo', (t) async {
+        const detalle = 'Verificación solicitada para la prueba';
+        final evento = registro(1, 'CONSULTA_PLACA', {
+          'motivo': codigo == 'otro' ? 'otro: $detalle' : codigo,
+          'resultado': 'con_requisitoria',
+          'parametros': {'placa': 'ZZA-101'},
+        });
+        await abrirBitacora(t, (_) => pagina([evento]));
+        await esperarTexto(t, etiquetasTipo['CONSULTA_PLACA']!);
+        await tocar(t, etiquetasTipo['CONSULTA_PLACA']!);
+        await esperar(t, find.textContaining('Registro #'));
+        final esperado = codigo == 'otro' ? '$descripcion: $detalle' : descripcion;
+        expect(find.text('Motivo: $esperado', findRichText: true), findsOneWidget);
+      });
+    }
+
     for (final tipo in etiquetasBloque) {
       testWidgets('BIT-02 (HU-07 v7): $tipo se muestra como "${etiquetasTipo[tipo]}" y sin Score', (t) async {
         final r = registro(0x55000000 + etiquetasBloque.indexOf(tipo), tipo, {
