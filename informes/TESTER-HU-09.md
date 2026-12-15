@@ -238,3 +238,56 @@ Puedo crear la consulta de rostro desde la PC con el arnés de `services/api/tes
 ### Detalle menor
 
 En R2, las pendientes de las suites del 9-dic en `datos-bd-java` ya van a estar vencidas el viernes o el sábado (más de 24 h), así que no aparecen en REV-01. Igual se busca por el `V-xxxx`.
+
+## Sesión del S23 (15-dic-2026, M-12 a M-14)
+
+La evidencia de las pruebas en el teléfono, los pasos manuales y la limpieza está en el [informe de DEV-A, §8](DEV-HU-09.md#8-sesión-del-s23-15-dic-2026-m-12) (`0a2902f`). El alcance y los arbitrajes se registraron en las adendas 1 a 6 de la M-12 y la adenda 1 de la M-13 del [encargo HU-09](../docs/contratos/ENCARGO-HU-09.md).
+
+| Cambio en pruebas | Arbitraje y estado |
+|---|---|
+| `d74f597` · `unAviso` valida `ocurrido_en` como fecha y hora ISO y aplica la misma expresión de coordenadas al resto del evento. | IT.1a quedó **ROJO de la prueba**. El LEAD arbitró «se apartó la prueba» porque el filtro confundió los segundos fraccionarios con una coordenada. La revisión de la bitácora confirmó el cumplimiento de §2. El cambio fue aceptado en la adenda 2 y el análisis quedó limpio. **IT.1a no se repitió tras la corrección**. P3, P5 y P7 aportan la comprobación manual acordada. |
+| `f38d7bd` · Las dos comprobaciones de permiso de IT.1d esperan `denied`, que es lo que devuelve `Geolocator.checkPermission()` ante un permiso no concedido en la versión fijada. Las marcas del permiso fijado se comprueban por ADB. | El LEAD arbitró «se apartó la prueba» por la precondición original. El análisis quedó limpio. **IT.1d quedó NO HECHO** porque, tras corregir la precondición de permiso, la única repetición se detuvo con el servicio de ubicación apagado. La causa del apagado quedó sin determinar. P3/P4 cubren la negativa manual. El caso de permiso denegado y fijado sigue **NO VERIFICADO**. |
+| `fa92157` · BIT-01 exige la ausencia de «PA 24» y conserva las comprobaciones del título «Filtros» y sus cuatro filtros (M-14, CONTRATO-HU-07 v8). | Entrega TESTER aceptada por el LEAD. En la corrida aislada de `hu03_hu07_test.dart`, 49 pruebas pasaron. El único rojo fue el esperado, por la etiqueta aún visible antes del cambio de DEV-A. |
+
+**P9.** El LEAD arbitró el rojo con v1.5 como «el contrato no lo decía». La excepción por telemetría de ML Kit se aprobó mediante la opción A del humano y P9 quedó **OK con v1.7**. Se conserva el rojo contra v1.5 en el registro. La evidencia de red está en el informe de DEV-A. La subida automática observada durante el aviso queda para el ARCH (ADR-0017, brecha 10).
+
+**UX.** El LEAD aceptó la revisión `61eb49b` con cero bloqueos y la medición de 33 dp durante «Comprobando…». La observación de PLA-05 sobre la posición de «Nueva consulta» quedó registrada como mejora estimada para otro cierre.
+
+### Pendientes para el veredicto
+
+- **TalkBack** en el S23 para A13, A15, ⓘ y ←. Para A13 y A15 se conserva la evidencia de `flutter_test`.
+- **A6.** Permiso denegado y fijado, por IT.1d **NO HECHO**. El permiso «Aproximada» (`ACCESS_COARSE_LOCATION` solo) también queda **NO VERIFICADO**. La adenda 1 de la M-13 lo registra como vacío del contrato que debe decidir el humano vía PM.
+- **A7.** Interior profundo y GPS encendido sin respuesta en 10 s, ambos **NO VERIFICADO**. La adenda 2, conforme a v1.6, trasladó IT.1b, P5 y P7 al puesto de la PC. El caso de GPS apagado tiene cobertura en IT.1c y P8.
+- **Red.** Contenido del tráfico cifrado, incluida la ausencia de ubicación en la telemetría de ML Kit, y red fuera de la ventana de P7, **NO VERIFICADO**. La parada de PCAPdroid después de AVI-02 y la cobertura del final del aviso quedaron sin confirmar.
+- **FUSED.** Tráfico de Google Play services **NO VERIFICADO** (F1 fuera del alcance). Proveedor usado en P7 **NO VERIFICADO** (F2 **NO HECHO**).
+- **Cámara.** Sin confirmación de si el humano apuntó a una cara. El control de la API solo cubre las consultas que llegaron al servidor.
+
+### Suite completa pendiente, una sola vez
+
+Ejecutar en orden, sobre el commit definitivo de `hu-09-java`, tras el aviso expreso del LEAD en una M-n. Las tres tandas de pytest se ejecutan desde la raíz de `Movil_Buscador-hu09java`, en segundo plano y sin cortar la corrida. El LEAD prepara y restaura el turno. El arnés usa la red interna y, durante el turno autorizado, aplica las configuraciones de prueba propias de las suites. Guardar los XML fuera del repositorio. Si hay un rojo o un conteo distinto al esperado, informar al LEAD antes de avanzar a la tanda siguiente.
+
+| Orden | Suite | Total esperado (verdes / rojos / omitidas) | Compose necesario |
+|---|---|---|---|
+| 1 | API Java | 416 (393 / 0 / 23) | `infra/docker-compose.yml` + `infra/docker-compose.fotos.yml` + `services/api-java/docker-compose.java.yml`, con `infra/.env`, NGINX en `https://localhost:8443`, motor con galería sintética y BD en `datos-bd-java`. |
+| 2 | Simuladores | 147 (136 / 0 / 11) | Mismo turno. Necesita el simulador en la red interna; su arnés usa base + override Java para las llamadas al compose y omite el de fotos en esas llamadas. Mantener el servicio levantado por el LEAD. |
+| 3 | Motor (aplica al turno con motor real) | 13 (13 / 0 / 0) | Mismo turno, con los tres archivos del paso 1 y la galería sintética del motor. |
+| 4 | Flutter, pruebas | 241 (241 / 0 / 0) | Ninguno. Ejecutar en `apps/movil`, sin teléfono. |
+| 5 | Flutter, análisis | 0 incidencias | Ninguno. Ejecutar en `apps/movil`. |
+
+Las referencias de conteo son la corrida de HU-09 del 9-dic y la comprobación de OpenAPI en `6a9232b` para la API, [TESTER-API-JAVA §6.3](TESTER-API-JAVA.md#63-corridas---api-java-t2-b) para simuladores y motor, y la corrida de 241 casos documentada arriba para Flutter. M-14 cambia una expectativa existente.
+
+Comandos para PowerShell. Definir `PROXY_DISPONIBLE` en el entorno de la misma sesión de PowerShell que ejecutará pytest. Ejecutar una línea por llamada, en el directorio de trabajo indicado.
+
+```powershell
+$env:PROXY_DISPONIBLE = '1'
+C:/Willy/Trabajo/MININTER/venv-pruebas/Scripts/python.exe -m pytest services/api/tests --integracion --api-java --url-base https://localhost:8443 -p no:cacheprovider -q -rfEs --junitxml="$env:TEMP/hu09-suite-api-java.xml"
+C:/Willy/Trabajo/MININTER/venv-pruebas/Scripts/python.exe -m pytest services/simuladores/tests --integracion --api-java -p no:cacheprovider -q -rfEs --junitxml="$env:TEMP/hu09-suite-simuladores.xml"
+C:/Willy/Trabajo/MININTER/venv-pruebas/Scripts/python.exe -m pytest services/motor/tests --integracion --api-java -p no:cacheprovider -q -rfEs --junitxml="$env:TEMP/hu09-suite-motor.xml"
+```
+
+En `apps/movil`, con el SDK 3.50.1:
+
+```powershell
+C:/Programas_Portables/flutter_3.50.1/flutter/bin/flutter.bat test
+C:/Programas_Portables/flutter_3.50.1/flutter/bin/flutter.bat analyze
+```
