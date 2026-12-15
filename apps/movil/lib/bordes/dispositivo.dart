@@ -5,6 +5,7 @@ import 'package:camera/camera.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:geolocator/geolocator.dart';
 import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -18,10 +19,11 @@ import 'package:permission_handler/permission_handler.dart';
 import 'almacen_seguro.dart';
 import 'camara_rostro.dart';
 import 'lector_placa.dart';
+import 'ubicacion.dart';
 
 /// Implementaciones reales de los bordes, solo para `lib/main.dart` (CONTRATO-MIGRACION-FLUTTER
-/// §2, ADR-0017 regla 1). Es el ÚNICO lugar de la app que importa la cámara, ML Kit, los permisos
-/// y el almacenamiento seguro. Las pruebas no lo usan: pasan dobles.
+/// §2, ADR-0017 regla 1). Es el ÚNICO lugar de la app que importa la cámara, ML Kit, los permisos,
+/// el almacenamiento seguro y la ubicación (`geolocator`). Las pruebas no lo usan: pasan dobles.
 
 /// Tokens de la sesión en el almacenamiento seguro de Android (ADR-0013).
 class AlmacenSeguroDispositivo implements AlmacenSeguro {
@@ -366,4 +368,52 @@ Uint8List? _recortar(Uint8List jpeg, double x, double y, double ancho, double al
     if (salida.length <= _recorteMaxBytes) return salida;
   }
   throw StateError('El recorte no cabe en 1 MB');
+}
+
+/// Ubicación del aviso simulado al 105 (CONTRATO-HU-09 v1.1 §3.1; ADR-0016, ADR-0017).
+///
+/// - `geolocator` con `forceLocationManager: true`: el `LocationManager` de Android, no el
+///   `FusedLocationProviderClient` de Google Play services.
+/// - Solo permiso en primer plano, y solo cuando la app lo pide al pulsar el botón (A4).
+/// - UNA lectura nueva por llamada, con tiempo máximo; nunca la última ubicación conocida (A5, A7).
+/// - Nada se guarda ni se escribe en logs: la lectura vuelve en memoria y nada más (A14).
+class UbicacionAvisoDispositivo implements UbicacionAviso {
+  @override
+  Future<PermisoUbicacion> asegurarPermisoUbicacion() async {
+    final actual = await Geolocator.checkPermission();
+    if (_concedido(actual)) return PermisoUbicacion.concedido;
+    if (actual == LocationPermission.deniedForever ||
+        actual == LocationPermission.unableToDetermine) {
+      return PermisoUbicacion.denegado;
+    }
+    final pedido = await Geolocator.requestPermission();
+    return _concedido(pedido) ? PermisoUbicacion.concedido : PermisoUbicacion.denegado;
+  }
+
+  @override
+  Future<LecturaUbicacion?> leerUnaVez({required Duration tiempoMaximo}) async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) return null;
+      final posicion = await Geolocator.getCurrentPosition(
+        locationSettings: AndroidSettings(
+          forceLocationManager: true,
+          accuracy: LocationAccuracy.best,
+          timeLimit: tiempoMaximo,
+        ),
+      ).timeout(tiempoMaximo);
+      return LecturaUbicacion(
+        latitud: posicion.latitude,
+        longitud: posicion.longitude,
+        precisionM: posicion.accuracy,
+        hora: posicion.timestamp,
+      );
+    } catch (_) {
+      // GPS apagado, sin respuesta a tiempo, permiso retirado o error del sistema: no disponible.
+      // Sin registrar el error (podría llevar datos de la ubicación).
+      return null;
+    }
+  }
+
+  static bool _concedido(LocationPermission p) =>
+      p == LocationPermission.whileInUse || p == LocationPermission.always;
 }

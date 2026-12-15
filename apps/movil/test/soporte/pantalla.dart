@@ -58,7 +58,6 @@ abstract final class T {
   static const nueva = 'Nueva consulta';
   // HU-07
   static const sintetico = 'SINTÉTICO';
-  static const pa24 = 'PA 24';
   static const sistema = 'sistema';
   static const cargarMas = 'Cargar más';
   static const soloLectura = 'Registro de solo lectura';

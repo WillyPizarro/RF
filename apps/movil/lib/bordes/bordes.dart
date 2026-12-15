@@ -8,3 +8,4 @@ export 'almacen_seguro.dart';
 export 'camara_rostro.dart';
 export 'dependencias.dart';
 export 'lector_placa.dart';
+export 'ubicacion.dart';

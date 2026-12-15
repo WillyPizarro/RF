@@ -105,7 +105,7 @@ Siga `DOMINIO.md`. Antes de levantar el `proxy`, el subdominio tiene que resolve
    - **Clave de la base:** guárdela en su gestor de claves; es la del rol `postgres`.
    - **Plan:** el gratuito alcanza para preparar; antes del demo pase a **Pro**, porque el gratuito se pausa tras unos días sin uso y entonces la API responde `503`.
 2. **Conexión a la base: Session pooler.** Entre a **Connect › Session pooler**.
-   - **Por qué este:** es IPv4 y usa el puerto 5432, y la API (asyncpg) no funciona con el pooler en modo transacción. La conexión directa puede ser solo IPv6.
+   - **Por qué este:** admite IPv4, usa el puerto 5432 y ofrece el modo sesión para Flyway. La conexión directa puede ser solo IPv6.
    - **Qué anotar:** el host (`aws-…pooler.supabase.com`) y la referencia del proyecto (`<ref>`).
 3. **Auth.**
    - **Registro abierto:** en **Authentication › Sign In / Providers**, desactive **Allow new users to sign up**. Los usuarios los crea la carga.
@@ -163,7 +163,7 @@ El script entra por SSH y, en el VPS, hace esto:
 
 1. `git fetch` y deja la carpeta en esa rama o commit, desde `origin`.
 2. Construye las imágenes.
-3. Aplica las migraciones con el servicio `herramientas` (rol dueño). Crea las tablas, el rol `api_app` con su clave y el trigger de solo inserción. No toca el esquema `auth` de Supabase.
+3. Aplica las migraciones con Flyway mediante `herramientas migrar` (rol dueño). Crea las tablas, el rol `api_app` con su clave y el trigger de solo inserción. No toca el esquema `auth` de Supabase.
 4. Con `-CargarUsuarios`: crea o actualiza `agente1`, `agente2`, `revisor1`, `supervisor1` e `inactivo1`, y **pide la credencial de administración** por teclado (no se muestra ni se guarda).
 5. `up -d --build` de `api`, `simuladores`, `proxy` y `certbot`.
 6. **La primera vez**, pide el certificado de Let's Encrypt con `certbot` (§6.2) y recarga NGINX.
@@ -174,11 +174,15 @@ migraciones y la carga de usuarios son idempotentes.
 
 **A mano en el VPS** (equivalente, como `deploy`, en `/opt/movil-buscador`):
 
+Ejecute siempre `herramientas migrar` **antes de levantar `api`**. Si queda una migración
+pendiente, la API del VPS no empieza a servir con el rol `api_app`.
+
 ```
 C="docker compose -f infra/docker-compose.yml -f infra/docker-compose.vps.yml --env-file infra/.env"
-$C --profile herramientas run --rm herramientas python -m app.migrar
+$C --profile herramientas build herramientas
+$C --profile herramientas run --rm herramientas migrar
 read -r -s AUTH_ADMIN_CLAVE && export AUTH_ADMIN_CLAVE
-$C --profile herramientas run --rm herramientas python -m app.cargar_usuarios
+$C --profile herramientas run --rm herramientas cargar-usuarios
 unset AUTH_ADMIN_CLAVE
 $C up -d --build
 ```
@@ -251,6 +255,22 @@ Esa CA se instala como **CA de usuario** en el teléfono; solo la confía el APK
 (`<debug-overrides>`), nunca el de release. La ruta de descarga en local sirve
 `DESCARGA_APK_DIR/movil-buscador.apk` (por defecto `..\..\movil-buscador-descargas`, fuera del
 repositorio), con la credencial del `infra/.env` local.
+
+### 6.4 Preparar la ubicación de los teléfonos (O4)
+
+Antes del demo, el responsable prepara cada teléfono de prueba. En **Ajustes › Ubicación**,
+deje **encendida** la ubicación del teléfono. En **Servicios de ubicación**, apague estas tres
+opciones:
+
+- **Precisión de la ubicación de Google**.
+- **Búsqueda de Wi-Fi**.
+- **Búsqueda de Bluetooth**.
+
+En producción, aplique estos ajustes mediante la gestión de dispositivos móviles (MDM).
+La comprobación de O4 en el S23 mostró que `network` quedó deshabilitado, `fused` siguió
+habilitado y la ubicación del teléfono quedó encendida (`location_mode=3`). Esa comprobación
+midió el estado de los proveedores. El tráfico de ubicación queda pendiente de verificación.
+[Informe DEV de HU-09, §6](../../informes/DEV-HU-09.md#6-m-37-proveedores-de-ubicación-del-s23-antes-y-después-de-o4-dumpsys-location-filtrado)
 
 ## 7. Comprobar
 

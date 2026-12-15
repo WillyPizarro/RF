@@ -108,7 +108,8 @@ def decidir(s, token, rid, decision="descartar", motivo=MOTIVO_OK, **kw) -> Resp
 
 
 def en_paralelo(s, peticiones: list[dict]) -> list[RespuestaApi]:
-    """Como `Sistema.lote`, pero todas a la vez (un hilo por petición, dentro de `api`)."""
+    """Como `Sistema.lote`, pero todas a la vez (un hilo por petición, desde el contenedor de
+    pruebas de la red interna; CONTRATO-API-JAVA §4.2)."""
     ps = []
     for p in peticiones:
         q = dict(p)
@@ -118,7 +119,7 @@ def en_paralelo(s, peticiones: list[dict]) -> list[RespuestaApi]:
         "[una(p) for p in ps]",
         "list(__import__('concurrent.futures').futures.ThreadPoolExecutor(len(ps)).map(una, ps))")
     assert script != _TRABAJADOR, "no se pudo armar el trabajador en paralelo"
-    r = s.compose("exec", "-T", "api", "python", "-c", script, entrada=json.dumps(ps), timeout=300)
+    r = s.en_red(script, entrada=json.dumps(ps), timeout=300)
     assert r.returncode == 0, r.stderr[-2000:]
     return [RespuestaApi(d) for d in json.loads(r.stdout)]
 

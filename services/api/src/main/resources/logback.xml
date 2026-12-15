@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Logs en JSON a stdout, una linea por evento (ADR-0014, ADR-0021 punto 7, CONTRATO-API-JAVA 1.8).
+     Sin registro de acceso de Tomcat; Flyway y Hikari solo avisos (no imprimen URL de la base). -->
+<configuration>
+    <appender name="stdout" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="ch.qos.logback.core.encoder.LayoutWrappingEncoder">
+            <charset>UTF-8</charset>
+            <layout class="pe.prototipo.movilbuscador.api.util.FormatoJson"/>
+        </encoder>
+    </appender>
+    <logger name="org.springframework.web.servlet.PageNotFound" level="ERROR"/>
+    <logger name="org.flywaydb" level="WARN"/>
+    <logger name="com.zaxxer.hikari" level="WARN"/>
+    <logger name="org.springframework.security" level="WARN"/>
+    <logger name="org.apache.catalina.core.ContainerBase" level="WARN"/>
+    <root level="INFO">
+        <appender-ref ref="stdout"/>
+    </root>
+</configuration>

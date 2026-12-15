@@ -1,7 +1,8 @@
 # Movil Buscador — Guía para probadores
 
-Esta es una **app de prueba** (prototipo). **Todos los datos son ficticios**: placas, personas y
-requisitorias son inventados. Nada de lo que vea corresponde a personas o vehículos reales.
+Esta es una **app de prueba** (prototipo). Las placas, las personas y las requisitorias del demo
+son ficticias. Si permite la ubicación al abrir un aviso simulado, esa lectura es la ubicación
+real de su celular.
 
 Necesita un **celular Android** con internet (datos o Wi-Fi). En iPhone no funciona.
 
@@ -101,6 +102,26 @@ sola y tiene que volver a entrar.
 Si ve "No se pudo completar la consulta; intente nuevamente", espere unos segundos y toque
 **Reintentar**. Si sigue igual, avise al responsable del demo.
 
+### Avisar al 105 (simulado)
+
+Este aviso es una prueba. **No llama al 105 ni avisa a nadie.**
+
+- La primera vez que toque **Avisar al 105 (simulado)**, Android le pedirá permiso de ubicación.
+  Elija **Precisa** y **Mientras la app está en uso**.
+- Con **Aproximada**, el aviso también funciona y la lectura es menos exacta. Mire el margen
+  que aparece junto a la lectura, como **± N m**.
+- Si no concede el permiso o si la ubicación del celular está apagada, verá
+  **Ubicación no disponible.** Aun así puede tocar **Registrar aviso simulado**.
+- Para cambiar el permiso, vaya a **Ajustes › Aplicaciones › Movil Buscador › Permisos › Ubicación**.
+  Permita el acceso mientras usa la app y active la ubicación precisa. Si Android deja de pedir
+  permiso, tendrá que cambiarlo desde Ajustes. Los nombres de los menús pueden variar según el
+  celular.
+
+El responsable del demo prepara los ajustes de ubicación. Bajo techo, la lectura puede tardar o
+no llegar. Si la pantalla muestra una lectura, es la ubicación real del celular. **No comparta
+capturas de esa pantalla.** El servidor del proyecto solo registra si la ubicación estaba
+disponible.
+
 ## 7. Lo que trae esta versión
 
 - **Verificar un rostro** (HU-05), **Revisión** (revisor) y **Mis verificaciones** (agente)
@@ -153,10 +174,13 @@ Fuentes: <https://developers.google.com/ml-kit/android-data-disclosure> (modific
 
 **Si nota algo raro** (por ejemplo, que la app pide subir fotos o muestra la placa en otro lugar), anótelo en su informe de prueba con la fecha y la hora.
 
-## 9. Todos los datos son ficticios
+## 9. Datos ficticios y ubicación real
 
 Las placas (`ZZ…`), las personas, las requisitorias y los usuarios son de prueba. Nada corresponde
 a ciudadanos ni vehículos reales. No escriba datos reales en la app.
+
+La ubicación que aparece en el aviso simulado corresponde al celular que está usando. El servidor
+del proyecto recibe únicamente si estaba disponible.
 
 ## 10. Desinstalar la app
 

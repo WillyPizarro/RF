@@ -8,6 +8,7 @@ import '../bordes/bordes.dart';
 import '../placa/placa_leida.dart';
 import '../sesion/ambito.dart';
 import '../sesion/controlador_sesion.dart';
+import 'aviso_105.dart';
 import 'comunes.dart';
 import 'pantalla_ocr.dart';
 
@@ -49,6 +50,9 @@ class _EstadoPantallaPlaca extends State<PantallaPlaca> {
   PasoOcr _inicioOcr = PasoOcr.visor;
   String _placaConsultada = '';
   ResultadoPlaca? _resultado;
+
+  /// AVI-01 a AVI-03 abiertos sobre PLA-05 (HU-09): la vista previa y el permiso de ubicación.
+  (VistaAviso105, PermisoUbicacion?)? _aviso;
 
   final _placa = TextEditingController();
   final _motivoTexto = TextEditingController();
@@ -198,6 +202,7 @@ class _EstadoPantallaPlaca extends State<PantallaPlaca> {
         if (resultado != null) {
           setState(() {
             _resultado = resultado;
+            _aviso = null;
             _vista = _TipoVista.resultado;
           });
           return;
@@ -338,6 +343,14 @@ class _EstadoPantallaPlaca extends State<PantallaPlaca> {
         regex: catalogo.formato.regex,
         alUsar: _usarPlacaLeida,
         alSalir: _salirDeOcr,
+      );
+    }
+    final aviso = _aviso;
+    if (_vista == _TipoVista.resultado && _resultado != null && aviso != null) {
+      return PantallaAviso105(
+        vista: aviso.$1,
+        permiso: aviso.$2,
+        alVolver: () => setState(() => _aviso = null),
       );
     }
     if (_vista == _TipoVista.resultado && _resultado != null) return _vistaResultado(_resultado!);
@@ -540,6 +553,15 @@ class _EstadoPantallaPlaca extends State<PantallaPlaca> {
             const SizedBox(height: 6),
             Text('Consultado: ${fechaHora(r.consultadoEn)}', style: estiloDato),
             const SizedBox(height: 24),
+            // HU-09 A1: solo en PLA-05; la API dice si se muestra (`habilitado`).
+            if (con) ...[
+              SeccionAviso105(
+                key: ValueKey('aviso-105-${r.consultaId}'),
+                consultaId: r.consultaId,
+                alAbrir: (vista, permiso) => setState(() => _aviso = (vista, permiso)),
+              ),
+              const SizedBox(height: 12),
+            ],
             if (r.resultado == 'placa_no_registrada')
               Boton(texto: 'Volver', alTocar: _volverAlFormulario)
             else

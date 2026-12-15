@@ -94,7 +94,7 @@ unset CL
 ## 6. Usuarios cargados e idempotencia (§3 "Usuarios", §6 "Idempotente")
 
 ```bash
-$C --profile herramientas run --rm herramientas python -m app.cargar_usuarios   # dos veces seguidas
+$C --profile herramientas run --rm herramientas cargar-usuarios   # dos veces seguidas
 ```
 
 **Esperado:**

@@ -17,16 +17,19 @@ E1 y E2 se cumplen sobre todo en el backend: la bitácora solo admite insercione
 ```
 ┌──────────────────────────────┐
 │ Bitácora               [Salir│
-│ Rol: Supervisor      [PA 24] │
+│ Rol: Supervisor              │
 ├──────────────────────────────┤
 │ ┌ - - - - - - - - - - - - -┐ │
-│ │ Filtros ▾         [PA 24]│ │  ← plegados; un toque los abre
+│ │ Filtros ▾                │ │  ← plegados; un toque los abre
 │ └ - - - - - - - - - - - - -┘ │
 │ 18/11 11:10 · revisor1       │
-│  Revisión · V-0007 · Descart.│
+│  Decisión de revisión        │
+│  Coincidencia descartada por │
+│  el revisor                  │
 │ 18/11 10:51 · jperez         │
-│  Rostro · Motivo… · Posible  │
-│  coincidencia                │
+│  Verificación de rostro      │
+│  Posible coincidencia —      │
+│  requiere revisión           │
 │ 18/11 10:42 · jperez         │
 │  Placa ABC-123 · Motivo… ·   │
 │  Tiene requisitoria          │
@@ -50,11 +53,12 @@ E1 y E2 se cumplen sobre todo en el backend: la bitácora solo admite insercione
 - Tipos que se ven en el prototipo: inicio de sesión, intento fallido, cuenta bloqueada, consulta de placa, verificación de rostro, decisión de revisión, revisión vencida, captura eliminada (`CAPTURA_ELIMINADA`, ADR-0008, con su causa: decisión del revisor o vencimiento de 24 h), acceso denegado, error.
 - Las revisiones vencidas solo se ven aquí (HU-06 E4: salen de la cola del revisor). Llevan la marca PA 23.
 - Sin botones de editar, borrar ni exportar.
+- **Sin marcas internas en pantalla** (CONTRATO-HU-07 v8, decisión del humano del 2026-12-15): la app no muestra "PA 24". El PA 24 sigue abierto, solo en los documentos. La marca `[PA 23]` del dibujo es una nota de este documento; tampoco se ve en la app.
 
 ### BIT-01 · filtros desplegados (CONTRATO-HU-07 v3 y v4, 2026-11-19)
 ```
 │ ┌ - - - - - - - - - - - - -┐ │
-│ │ Filtros ▴         [PA 24]│ │
+│ │ Filtros ▴                │ │
 │ │ Usuario                  │ │
 │ │ [______________________] │ │
 │ │ Desde        Hasta       │ │
@@ -74,6 +78,28 @@ E1 y E2 se cumplen sobre todo en el backend: la bitácora solo admite insercione
 - "Desde" y "Hasta" usan el teclado numérico. El selector de fecha queda para cuando se resuelva el PA 24.
 - Con el panel plegado no se ve si hay filtros activos: el contador "Filtros (n)" no está en el contrato. Si el área usuaria lo pide al resolver el PA 24, hace falta una versión nueva del contrato.
 
+### Textos de "Resultado" en BIT-01 y BIT-02 (CONTRATO-HU-07 v9, 2026-12-15)
+
+| Valor de la API | Texto en pantalla |
+|---|---|
+| `con_requisitoria` | Tiene requisitoria |
+| `sin_requisitoria` | Sin requisitoria registrada |
+| `placa_no_registrada` | Placa no registrada |
+| `error` | Error |
+| `candidato` | Posible coincidencia — requiere revisión |
+| `no_concluyente` | No concluyente — verifique por otros medios |
+| `sin_coincidencia` | Sin coincidencia en la lista consultada |
+| `captura_rechazada` | Captura rechazada |
+| `confirmar` | Coincidencia confirmada por el revisor |
+| `descartar` | Coincidencia descartada por el revisor |
+| cualquier otro | Resultado no reconocido |
+
+- `no_concluyente` se lee igual en "Verificación de rostro" y en "Decisión de revisión": el tipo de evento, arriba, dice cuál es.
+- Nunca se muestra el valor de la API ni se convierte un valor desconocido en un resultado negativo (regla 7). Si el registro no trae resultado, no hay línea.
+- Las decisiones usan los textos de VER-02, no los de los botones del revisor. "Coincidencia confirmada por el revisor" sigue sujeta al PA 28.
+- El filtro "Resultado" ofrece solo los cuatro primeros. Filtrar por resultado de rostro o por decisión queda para cuando se resuelva el PA 24.
+- "Código de error" muestra el código de la API.
+
 ### BIT-02 — Detalle
 ```
 │ ←  Registro #000123          │
@@ -84,7 +110,8 @@ E1 y E2 se cumplen sobre todo en el backend: la bitácora solo admite insercione
 │ Tipo: Verificación de rostro │
 │ Motivo: <texto>              │
 │ Resultado: Posible           │
-│   coincidencia               │
+│   coincidencia — requiere    │
+│   revisión                   │
 │ ID de captura: CAP-7f3a…     │
 │ Score: 0.71                  │
 │ Imagen: no almacenada        │
@@ -99,7 +126,7 @@ E1 y E2 se cumplen sobre todo en el backend: la bitácora solo admite insercione
 
 ## Elementos no solicitados (aprobados el 2026-11-18)
 - Toda la pantalla de consulta: HU-07 define qué se registra, no quién lo consulta (PA 24). Se diseñó porque el encargo pide "bitácora" en el prototipo navegable.
-- Filtros (marcados PA 24).
+- Filtros (PA 24).
 
 ## Puntos abiertos que afectan el diseño
 - PA 24: quién la consulta, desde dónde y con qué filtros.

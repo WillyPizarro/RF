@@ -28,27 +28,39 @@ const etiquetaTipo = {
   'CAPTURA_VISTA': 'Captura vista por el revisor',
   'CAPTURA_ELIMINADA': 'Captura eliminada',
   'REVISION_VENCIDA': 'Revisión vencida',
+  // CONTRATO-HU-09 §2 (provisional, como las de v7).
+  'AVISO_105_SIMULADO': 'Aviso simulado al 105',
 };
 
-const etiquetaResultado = {
+const _opcionesFiltroResultado = {
   'con_requisitoria': 'Tiene requisitoria',
   'sin_requisitoria': 'Sin requisitoria registrada',
   'placa_no_registrada': 'Placa no registrada',
   'error': 'Error',
 };
 
+const etiquetaResultado = {
+  ..._opcionesFiltroResultado,
+  'candidato': 'Posible coincidencia — requiere revisión',
+  'no_concluyente': 'No concluyente — verifique por otros medios',
+  'sin_coincidencia': 'Sin coincidencia en la lista consultada',
+  'captura_rechazada': 'Captura rechazada',
+  'confirmar': 'Coincidencia confirmada por el revisor',
+  'descartar': 'Coincidencia descartada por el revisor',
+};
+
 const _mensajeError = 'No se pudo cargar la bitácora; intente nuevamente';
 const _mensajeVacio = 'No hay registros para estos filtros.';
 
 String _tipo(String tipo) => etiquetaTipo[tipo] ?? tipo;
-String _resultado(String resultado) => etiquetaResultado[resultado] ?? resultado;
+String _resultado(String resultado) => etiquetaResultado[resultado] ?? 'Resultado no reconocido';
 
 /// "control_vehicular" → "Control vehicular"; "otro: texto" → "Otro: texto".
 String _textoMotivo(String motivo) {
-  final partes = motivo.split(': ');
-  final legible = partes.first.replaceAll('_', ' ');
-  final inicial = legible.isEmpty ? legible : legible[0].toUpperCase() + legible.substring(1);
-  return partes.length > 1 ? '$inicial: ${partes.sublist(1).join(': ')}' : inicial;
+  final separador = motivo.indexOf(': ');
+  if (separador < 0) return motivoLegible(motivo, null);
+  final etiqueta = motivoLegible(motivo.substring(0, separador), null);
+  return '$etiqueta${motivo.substring(separador)}';
 }
 
 /// dd/mm/aaaa (fecha local) → ISO (UTC) del inicio de ese día (más `diasExtra`); null si no es
@@ -322,21 +334,6 @@ class _EstadoPantallaBitacora extends State<PantallaBitacora> {
                         ),
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Colores.neutroBorde),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: const Text(
-                        'PA 24',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Colores.tenue,
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -405,7 +402,7 @@ class _EstadoPantallaBitacora extends State<PantallaBitacora> {
             const Text('Resultado', style: estiloEtiqueta),
             const SizedBox(height: 4),
             _Chips(
-              opciones: etiquetaResultado,
+              opciones: _opcionesFiltroResultado,
               elegido: _resultadoElegido,
               alElegir: (v) => setState(() => _resultadoElegido = v),
             ),
@@ -578,7 +575,7 @@ class _Tarjeta extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text('Placa ${registro.placa}', style: estiloDetalle),
                   ],
-                  if (registro.resultado != null) ...[
+                  if (registro.resultado != null && registro.resultado!.isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(_resultado(registro.resultado!), style: estiloDetalle),
                   ],
@@ -657,6 +654,13 @@ class _DetalleRegistro extends StatelessWidget {
                   if (r.capturaId != null && r.capturaId!.isNotEmpty)
                     _Campo('ID de captura', r.capturaId!),
                   if (r.score != null) _Campo('Score', _numero(r.score!)),
+                  // HU-09 §2: solo si la ubicación estaba disponible; nunca coordenadas.
+                  if (r.tipoEvento == 'AVISO_105_SIMULADO' && r.ubicacionDisponible != null)
+                    _Campo('Ubicación disponible', r.ubicacionDisponible! ? 'sí' : 'no'),
+                  // HU-09 §2 (v1.2 y v1.3): el ID de la consulta del aviso; el prefijo sale de
+                  // `parametros.tipo`, nunca se supone.
+                  if (r.tipoEvento == 'AVISO_105_SIMULADO' && r.consultaId != null)
+                    _Campo('ID de la consulta', _idAviso(r.consultaId!, r.tipoConsulta)),
                   const SizedBox(height: 20),
                   const Text(
                     'Origen: datos sintéticos',
@@ -670,6 +674,17 @@ class _DetalleRegistro extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "C-…" (placa) o "V-…" (rostro) con los últimos 4 caracteres, como AVI-01 (A18). Sin `tipo`
+/// válido, el `consulta_id` completo, sin prefijo.
+String _idAviso(String consultaId, String? tipo) {
+  final corto = numeroCorto(consultaId).substring(2);
+  return switch (tipo) {
+    'placa' => 'C-$corto',
+    'rostro' => 'V-$corto',
+    _ => consultaId,
+  };
 }
 
 /// Como `String(numero)` en JavaScript: 1.0 → "1", 0.42 → "0.42".

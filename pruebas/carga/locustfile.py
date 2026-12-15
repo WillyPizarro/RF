@@ -18,10 +18,18 @@ Regla 7 (AGENTS.md) bajo carga: cada respuesta se compara con el resultado esper
 Freno (M-31 adenda 3): un 401 o un 423 en cualquier operación, un candidato o una violación de la regla 7 detienen
 la corrida sin reintentar (bloqueo de HU-01; un candidato deja revisión y captura). Las discrepancias solo se cuentan.
 
+Opción --tolerar-401-consulta (ENCARGO-API-JAVA adenda M-13; APAGADA por defecto: sin ella, el freno es el de arriba):
+  - un 401 en una consulta (placa o rostro) se cuenta con su hora y la carga sigue (salto atrás del reloj de la VM de
+    Docker: un token recién emitido puede traer iat > ahora);
+  - un 401 o un 423 en el login, y un 423 en cualquier operación, siguen frenando;
+  - si los 401 en consultas pasan del 5 % de las consultas respondidas hasta ese momento, frena igual (eso ya no es el
+    salto del reloj). Se evalúa con cada 401.
+  El resumen trae "consultas_401" (hora, operación, usuario), "n_consultas_401" y "tasa_401_consultas".
+
 Correr (desde la raíz del repositorio, con venv-pruebas):
   locust -f pruebas/carga/locustfile.py --headless --csv <dir fuera del repo>/carga --html <...>/carga.html \
       --rostros <PRUEBAS_ROSTROS_DIR>/carga/rostros --resumen <dir fuera del repo>/resumen.json
-  Humo: añadir --humo (2 usuarios, 30 s, sin rampa).
+  Humo: añadir --humo (2 usuarios, 30 s, sin rampa). Con la API en Java (M-13): añadir --tolerar-401-consulta.
 """
 from __future__ import annotations
 
@@ -52,7 +60,9 @@ ESTADO: dict = {
     "inicio_utc": None, "fin_utc": None, "agentes": list(comun.AGENTES),
     "codigos": {}, "violaciones_regla7": [], "discrepancias": [], "candidatos": [],
     "resultados": {}, "logins_fallidos": [], "esperado_placa": {}, "detenida": None,
+    "tolerar_401_consulta": False, "consultas_401": [],
 }
+TOPE_401_CONSULTAS = 0.05  # adenda M-13: más del 5 % de las consultas ya no es el salto del reloj
 ROSTROS: list[tuple[str, bytes, str]] = []
 ENTORNO: dict = {}
 
@@ -74,6 +84,7 @@ def _args(parser):
     parser.add_argument("--rampa-s", type=int, default=300)
     parser.add_argument("--meseta-s", type=int, default=60)
     parser.add_argument("--max-agentes", type=int, default=10)
+    parser.add_argument("--tolerar-401-consulta", action="store_true", default=False)
 
 
 def _anotar(op: str, codigo, cuerpo: dict | None) -> None:
@@ -106,6 +117,26 @@ def _regla7(op: str, clave: str, codigo, cuerpo: dict | None, esperado: str | No
         _detener(f"candidato con {clave} (consulta {cuerpo.get('consulta_id')}); no se decide, se deja vencer")
 
 
+def _n_consultas() -> int:
+    return sum(sum(ESTADO["codigos"].get(op, {}).values()) for op in ("placa", "rostro"))
+
+
+def _freno_consulta(op: str, codigo, usuario: str) -> None:
+    """Freno ante un 401 o un 423 en una consulta (después de _anotar)."""
+    if codigo == 423:
+        _detener(f"423 en una consulta de {usuario}: no se reintenta")
+    if codigo != 401:
+        return
+    if not ESTADO["tolerar_401_consulta"]:
+        _detener(f"401 en una consulta de {usuario}: no se reintenta")
+    with _lock:
+        ESTADO["consultas_401"].append({"op": op, "usuario": usuario,
+                                        "en": datetime.now(timezone.utc).isoformat()})
+        n401, total = len(ESTADO["consultas_401"]), _n_consultas()
+    if n401 > TOPE_401_CONSULTAS * total:
+        _detener(f"401 en consultas: {n401} de {total} (> 5 %); ya no es el salto del reloj")
+
+
 def _json(resp) -> dict | None:
     try:
         d = resp.json()
@@ -118,6 +149,7 @@ def _json(resp) -> dict | None:
 def _inicio(environment, **_):
     ENTORNO["env"] = environment
     o = environment.parsed_options
+    ESTADO["tolerar_401_consulta"] = bool(o.tolerar_401_consulta)
     carpeta = comun.fuera_del_repo(Path(o.rostros))
     with open(carpeta / "manifiesto.csv", encoding="utf-8") as fh:
         for f in csv.DictReader(fh):
@@ -153,6 +185,9 @@ def _fin(environment, **_):
     ESTADO["n_violaciones_regla7"] = len(ESTADO["violaciones_regla7"])
     ESTADO["n_discrepancias"] = len(ESTADO["discrepancias"])
     ESTADO["n_candidatos"] = len(ESTADO["candidatos"])
+    ESTADO["n_consultas_401"] = len(ESTADO["consultas_401"])
+    total = _n_consultas()
+    ESTADO["tasa_401_consultas"] = round(ESTADO["n_consultas_401"] / total, 5) if total else None
     txt = json.dumps(ESTADO, ensure_ascii=False, indent=2)
     if environment.parsed_options.resumen:
         dest = comun.fuera_del_repo(Path(environment.parsed_options.resumen))
@@ -204,8 +239,7 @@ class Agente(HttpUser):
             _anotar("placa", r.status_code, d)
             _regla7("placa", p, r.status_code, d, ESTADO["esperado_placa"].get(p))
             r.success() if r.status_code == 200 else r.failure(f"HTTP {r.status_code}")
-            if r.status_code in (401, 423):
-                _detener(f"{r.status_code} en una consulta de {self.usuario}: no se reintenta")
+            _freno_consulta("placa", r.status_code, self.usuario)
 
     @task(2)
     def rostro(self):
@@ -219,8 +253,7 @@ class Agente(HttpUser):
             _anotar("rostro", r.status_code, d)
             _regla7("rostro", nombre, r.status_code, d, esperado)
             r.success() if r.status_code == 200 else r.failure(f"HTTP {r.status_code}")
-            if r.status_code in (401, 423):
-                _detener(f"{r.status_code} en una consulta de {self.usuario}: no se reintenta")
+            _freno_consulta("rostro", r.status_code, self.usuario)
             if d and d.get("resultado") == "candidato":
                 with _lock:  # una cara que dio candidato sale del juego (no debería pasar)
                     ROSTROS[:] = [x for x in ROSTROS if x[0] != nombre] or ROSTROS

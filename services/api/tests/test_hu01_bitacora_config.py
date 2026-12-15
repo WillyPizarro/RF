@@ -31,7 +31,7 @@ def test_campos_de_cada_evento(config_defecto, clave):
     config_defecto.login("agente1", clave_mala())
     filas = config_defecto.sql_json(
         "select * from bitacora where tipo_evento in ("
-        + ",".join(f"'{t}'" for t in TIPOS) + ") order by id desc limit 500")
+        + ",".join(f"'{t}'" for t in TIPOS) + ") order by ocurrido_en desc limit 500")
     assert filas, "no hay eventos de HU-01 en la bitácora"
     for f in filas:
         faltan = [c for c in CAMPOS_EVENTO if c not in f]
@@ -136,8 +136,8 @@ def _ids(s, clave):
 
 
 def test_carga_de_usuarios_idempotente(config_intentos_alto, clave):
-    """§6 'Carga de usuarios' y 'Usuarios fijos': `python -m app.cargar_usuarios` en el
-    contenedor api corre dos veces sin error; después siguen los mismos usuarios (mismos id),
+    """§6 'Carga de usuarios' y 'Usuarios fijos': `cargar-usuarios` (CONTRATO-API-JAVA §3.6)
+    corre dos veces sin error; después siguen los mismos usuarios (mismos id),
     con su rol, e inactivo1 sigue inactivo. Veredicto A2: con BLOQUEO_INTENTOS=1000 (§6) el
     contador de inactivo1 no llega al bloqueo, sea cual sea su valor previo."""
     config_defecto = config_intentos_alto
@@ -146,7 +146,7 @@ def test_carga_de_usuarios_idempotente(config_intentos_alto, clave):
     antes = _ids(config_defecto, clave)
     for _ in range(2):
         r = config_defecto.compose("run", "--rm", "--no-deps", "-T", "api",
-                                   "python", "-m", "app.cargar_usuarios", timeout=600)
+                                   *config_defecto.comando("cargar_usuarios"), timeout=600)
         assert r.returncode == 0, f"cargar_usuarios falló:\n{r.stdout[-1500:]}\n{r.stderr[-1500:]}"
         assert clave not in r.stdout + r.stderr, "cargar_usuarios imprime la clave"
     assert _ids(config_defecto, clave) == antes

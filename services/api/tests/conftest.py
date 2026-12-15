@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import ssl
 import subprocess
 import time
@@ -95,6 +96,48 @@ def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line(
         "markers", "disruptiva: detiene y vuelve a levantar servicios del compose"
     )
+
+
+_NOMBRES_SECRETOS = {
+    "API_APP_CLAVE", "AUTH_ADMIN_CLAVE", "AUTH_DB_CLAVE", "AUTH_JWT_SECRETO",
+    "CAPTURA_LLAVE", "CLAVE_USUARIOS_PRUEBA", "DATABASE_URL", "DESCARGA_APK_CLAVE",
+    "JWT_SECRETO", "MIGRACION_DATABASE_URL", "POSTGRES_PASSWORD", "SIM_FOTOS_LLAVE",
+}
+_JWT = re.compile(r"\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b")
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(item, call):
+    """Protege los fallos y sus capturas antes de que lleguen a la consola o a JUnit."""
+    informe = yield
+    if not informe.failed and not informe.sections:
+        return informe
+
+    from red_interna import leer_env
+
+    local = leer_env(ENV_FILE) if ENV_FILE is not None else {}
+    valores = {
+        valor
+        for fuente in (os.environ, local)
+        for nombre in _NOMBRES_SECRETOS
+        if (valor := fuente.get(nombre))
+    }
+    variantes = valores | {repr(valor)[1:-1] for valor in valores}
+    variantes |= {json.dumps(valor)[1:-1] for valor in valores}
+    sustituciones = sorted(variantes, key=len, reverse=True)
+
+    def ocultar(texto: str) -> str:
+        texto = _JWT.sub("<oculto>", texto)
+        for valor in sustituciones:
+            texto = texto.replace(valor, "<oculto>")
+        return texto
+
+    original = informe.longreprtext
+    protegido = ocultar(original)
+    if protegido != original:
+        informe.longrepr = protegido
+    informe.sections = [(ocultar(titulo), ocultar(texto)) for titulo, texto in informe.sections]
+    return informe
 
 
 _ORDEN_CONFIG = {"config_defecto": 0, "config_corta": 1, "config_token_corto": 2,
@@ -217,14 +260,14 @@ def cliente(pytestconfig: pytest.Config, proxy_disponible: bool) -> ClienteHttp:
 class Compose:
     def __init__(self, espera_max: float) -> None:
         self.espera_max = espera_max
+        self._pruebas = None
 
     def _base(self) -> list[str]:
-        cmd = ["docker", "compose", "-f", str(COMPOSE_FILE)]
+        from arnes_api import archivos_compose
+
         # ENCARGO-HU-01-02 regla 7: siempre con el montaje de fotos, para no recrear
         # `simuladores` sin él (lección del veredicto de HU-08).
-        fotos = COMPOSE_FILE.parent / "docker-compose.fotos.yml"
-        if fotos.is_file():
-            cmd += ["-f", str(fotos)]
+        cmd = ["docker", "compose"] + archivos_compose(RAIZ_REPO)
         if ENV_FILE is not None and ENV_FILE.exists():
             cmd += ["--env-file", str(ENV_FILE)]
         return cmd
@@ -253,8 +296,13 @@ class Compose:
         r = self.correr("start", servicio)
         assert r.returncode == 0, f"No se pudo iniciar {servicio}:\n{r.stderr}"
 
-    def get_en_red(self, url: str, desde: str = "api") -> Respuesta:
-        """GET dentro de la red de Docker, ejecutado en el contenedor `desde` con su Python."""
+    def get_en_red(self, url: str) -> Respuesta:
+        """GET dentro de la red interna, desde el contenedor de pruebas del arnés
+        (CONTRATO-API-JAVA §4.2: nada corre `python` dentro de `api`)."""
+        from arnes_api import ContenedorPruebas
+
+        if self._pruebas is None:
+            self._pruebas = ContenedorPruebas(self._base(), RAIZ_REPO)
         script = (
             "import json,sys,urllib.request,urllib.error\n"
             "try:\n"
@@ -263,8 +311,8 @@ class Compose:
             "    s,h,b=e.code,dict(e.headers),e.read()\n"
             "sys.stdout.write(json.dumps({'s':s,'h':h,'b':b.decode('utf-8')}))\n"
         )
-        r = self.correr("exec", "-T", desde, "python", "-c", script)
-        assert r.returncode == 0, f"No se pudo hacer GET {url} desde {desde}:\n{r.stderr}"
+        r = self._pruebas.python(script, timeout=120)
+        assert r.returncode == 0, f"No se pudo hacer GET {url} desde la red interna:\n{r.stderr}"
         datos = json.loads(r.stdout)
         return Respuesta(datos["s"], datos["h"], datos["b"])
 
@@ -282,6 +330,13 @@ def compose(pytestconfig: pytest.Config) -> Compose:
             "correr desde el repositorio en el anfitrión"
         )
     return Compose(pytestconfig.getoption("--espera-max"))
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    """Baja el contenedor de pruebas del arnés si esta sesión lo levantó."""
+    from arnes_api import bajar_contenedores_pruebas
+
+    bajar_contenedores_pruebas()
 
 
 def esperar_salud_ok(cliente: ClienteHttp, espera_max: float) -> Respuesta:

@@ -24,18 +24,30 @@ def test_simuladores_sin_puerto_publicado(solo_anfitrion):
 
 
 def test_caddyfile_no_enruta_a_simuladores(raiz_repo):
-    """§8 'Ni el proxy': el Caddyfile no menciona simuladores ni 8001."""
-    texto = (raiz_repo / "infra" / "Caddyfile").read_text(encoding="utf-8")
-    assert "simuladores" not in texto.lower()
-    assert "8001" not in texto
+    """§8 'Ni el proxy': ningún archivo de la configuración del proxy (NGINX, `infra/nginx/`,
+    incluidos `templates/`) menciona simuladores ni 8001. El nombre de la prueba se conserva
+    de cuando el proxy era Caddy (M-11 del ENCARGO-API-JAVA)."""
+    carpeta = raiz_repo / "infra" / "nginx"
+    assert carpeta.is_dir(), "no existe infra/nginx/"
+    archivos = [f for f in carpeta.rglob("*") if f.is_file()]
+    assert archivos, "infra/nginx/ no tiene ningún archivo"
+    hallazgos = []
+    for f in archivos:
+        texto = f.read_text(encoding="utf-8", errors="ignore")
+        if "simuladores" in texto.lower():
+            hallazgos.append(f"{f.relative_to(raiz_repo)}: simuladores")
+        if "8001" in texto:
+            hallazgos.append(f"{f.relative_to(raiz_repo)}: 8001")
+    assert not hallazgos, hallazgos
 
 
 def test_app_no_conoce_el_simulador(raiz_repo):
-    """§8 'Ni la app' (v4 C7): apps/movil/src/ no contiene ninguno de los textos exactos
-    `//simuladores`, `simuladores:8001`, `:8001` ni `/placas/`. El campo `simuladores` de
-    GET /v1/salud está permitido."""
-    src = raiz_repo / "apps" / "movil" / "src"
-    assert src.is_dir(), "no existe apps/movil/src/"
+    """§8 'Ni la app' (v4 C7): el código de la app Flutter, apps/movil/lib/, no contiene
+    ninguno de los textos exactos `//simuladores`, `simuladores:8001`, `:8001` ni `/placas/`. El campo `simuladores` de
+    GET /v1/salud está permitido. Antes recorría apps/movil/src/ (Expo); M-11 del
+    ENCARGO-API-JAVA."""
+    src = raiz_repo / "apps" / "movil" / "lib"
+    assert src.is_dir(), "no existe apps/movil/lib/"
     hallazgos = []
     for f in src.rglob("*"):
         if f.is_file():

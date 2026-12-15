@@ -10,11 +10,15 @@ class AmbitoSesion extends InheritedNotifier<ControladorSesion> {
     required ControladorSesion controlador,
     required this.lectorPlaca,
     this.camaraRostro,
+    this.ubicacion,
     required super.child,
   }) : super(notifier: controlador);
 
   final LectorPlaca lectorPlaca;
   final CamaraRostro? camaraRostro;
+
+  /// Ubicación del aviso simulado al 105 (HU-09). null = "Ubicación no disponible." sin pedir permiso.
+  final UbicacionAviso? ubicacion;
 
   /// El controlador; la pantalla se reconstruye cuando cambia.
   static ControladorSesion de(BuildContext context) =>
@@ -29,4 +33,7 @@ class AmbitoSesion extends InheritedNotifier<ControladorSesion> {
 
   static CamaraRostro? camara(BuildContext context) =>
       context.getInheritedWidgetOfExactType<AmbitoSesion>()!.camaraRostro;
+
+  static UbicacionAviso? ubicacionAviso(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<AmbitoSesion>()!.ubicacion;
 }

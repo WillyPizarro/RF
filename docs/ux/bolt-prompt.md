@@ -93,7 +93,7 @@ Errores: vacío → "Indique el motivo de la consulta."; "Otro" con menos de 10 
 [REV-03] Validación: "Elija una decisión." y/o "Escriba el motivo de su decisión." No guarda.
 [REV-04] Check + "Decisión registrada", ID · decisión · hora, y "VOLVER A PENDIENTES". Registra "Decisión de revisión" y actualiza VER-02 del agente.
 
-[BIT-01] Inicio del "Supervisor": "Bitácora" (etiqueta "PA 24"). Barra de filtros punteada (Fecha, Usuario, Tipo) con etiqueta "PA 24" que filtra en memoria. Lista en orden cronológico inverso con tarjetas: fecha-hora, usuario, tipo, motivo y resultado, más la marca "SINTÉTICO". Sin editar, borrar ni exportar.
+[BIT-01] Inicio del "Supervisor": "Bitácora". Barra de filtros punteada (Fecha, Usuario, Tipo) que filtra en memoria. Lista en orden cronológico inverso con tarjetas: fecha-hora, usuario, tipo, motivo y resultado, más la marca "SINTÉTICO". Sin editar, borrar ni exportar. No mostrar "PA 24" (CONTRATO-HU-07 v8).
 [BIT-02] Detalle con un candado y "Registro de solo lectura": todos los campos. En rostro: "ID de captura", "Score" e "Imagen: no almacenada". "Origen: datos sintéticos".
 
 PANEL DE DEMO (herramienta del prototipo, no del producto)

@@ -83,9 +83,9 @@ void main() {
       expect(pubspec, contains('name: movil_buscador'));
     });
 
-    test('la cámara, ML Kit, los permisos y el almacenamiento seguro solo se importan en lib/bordes/', () {
+    test('la cámara, ML Kit, los permisos, el almacenamiento seguro y geolocator (HU-09 §3.1) solo se importan en lib/bordes/', () {
       final prohibidos = RegExp(
-          r'''['"]package:(camera|google_mlkit_[a-z_]+|permission_handler|flutter_secure_storage)/''');
+          r'''['"]package:(camera|google_mlkit_[a-z_]+|permission_handler|flutter_secure_storage|geolocator[a-z_]*)/''');
       final fuera = <String>[];
       for (final f in _dart('lib').where((f) => !_enBordes(f))) {
         for (final l in _imports(f)) {
@@ -181,12 +181,11 @@ void main() {
       expect(File('pubspec.lock').existsSync(), isTrue);
     });
 
-    test('paquetes: camera, google_mlkit_text_recognition, google_mlkit_face_detection (HU-05 v1.2), flutter_secure_storage, http y clock; sin los de HU-09', () {
+    test('paquetes: camera, google_mlkit_text_recognition, google_mlkit_face_detection (HU-05 v1.2), flutter_secure_storage, http, clock y geolocator (CONTRATO-HU-09 v1.1 §3.1, ADR-0017)', () {
       final deps = _dependencias(pubspec);
-      for (final p in ['camera', 'google_mlkit_text_recognition', 'google_mlkit_face_detection', 'flutter_secure_storage', 'http', 'clock']) {
+      for (final p in ['camera', 'google_mlkit_text_recognition', 'google_mlkit_face_detection', 'flutter_secure_storage', 'http', 'clock', 'geolocator']) {
         expect(deps.keys, contains(p));
       }
-      expect(deps.keys, isNot(contains('geolocator')));
     });
 
     test('ningún paquete de caché HTTP (HU-04 v6 §6)', () {

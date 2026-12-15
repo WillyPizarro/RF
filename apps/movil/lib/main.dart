@@ -24,6 +24,7 @@ void main() {
         almacen: AlmacenSeguroDispositivo(),
         lectorPlaca: LectorPlacaDispositivo(),
         camaraRostro: CamaraRostroDispositivo(),
+        ubicacion: UbicacionAvisoDispositivo(),
       ),
     ),
   );

@@ -8,6 +8,7 @@ en `127.0.0.1`. Solo anfitrión (lee el yaml del repositorio).
 
 from __future__ import annotations
 
+import hashlib
 import http.client
 import importlib.util
 import json
@@ -150,7 +151,7 @@ def test_falla_500_cumple_y_la_invalida_no(contrato, doble):
 
 
 def test_cuenta_llamadas_sin_guardar_la_imagen(doble):
-    """El doble anota la ruta, la id, la traza y el tamaño; nunca el cuerpo."""
+    """El doble registra metadatos y SHA-256, sin guardar el JPEG."""
     pedir(doble, "DELETE", "/_llamadas")
     j = jpeg_con_orden(id="cuenta-1")
     pedir(doble, "POST", "/calidad", j, {"X-Id-Traza": "traza-1"})
@@ -158,4 +159,7 @@ def test_cuenta_llamadas_sin_guardar_la_imagen(doble):
     s, _, filas = pedir(doble, "GET", "/_llamadas?id=cuenta-1")
     assert s == 200 and [f["ruta"] for f in filas] == ["/calidad", "/comparar"]
     assert all(f["traza"] == "traza-1" and f["bytes"] == len(j) for f in filas)
-    assert set(filas[0]) == {"ruta", "id", "traza", "bytes", "t"}
+    esperado = hashlib.sha256(j).hexdigest()
+    for fila in filas:
+        assert set(fila) == {"ruta", "id", "traza", "bytes", "sha256", "t"}
+        assert fila["sha256"] == esperado

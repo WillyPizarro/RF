@@ -2,8 +2,11 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../api/modelos.dart';
+import '../bordes/bordes.dart';
 import '../sesion/ambito.dart';
 import '../sesion/controlador_sesion.dart';
+import 'aviso_105.dart';
 import 'comunes.dart';
 
 /// Mis verificaciones del agente, VER-01 y VER-02 (CONTRATO-HU-06 v1.1 §4 y §5).
@@ -83,6 +86,9 @@ class _EstadoPantallaVerificaciones extends State<PantallaVerificaciones> {
   List<_Verificacion> _lista = const [];
   _Verificacion? _detalle;
 
+  /// AVI-01 a AVI-03 abiertos sobre VER-02 confirmada (HU-09).
+  (VistaAviso105, PermisoUbicacion?)? _aviso;
+
   /// Qué reintentar desde el error: la lista o el detalle de este id.
   String? _detallePedido;
 
@@ -151,6 +157,7 @@ class _EstadoPantallaVerificaciones extends State<PantallaVerificaciones> {
       if (detalle != null) {
         setState(() {
           _detalle = detalle;
+          _aviso = null;
           _vista = _Vista.detalle;
         });
         return;
@@ -193,6 +200,13 @@ class _EstadoPantallaVerificaciones extends State<PantallaVerificaciones> {
         return _marco(titulo: 'Mis verificaciones', cuerpo: _vistaError());
       case _Vista.lista:
         return _marco(titulo: 'Mis verificaciones', cuerpo: _vistaLista());
+      case _Vista.detalle when _aviso != null:
+        final aviso = _aviso!;
+        return PantallaAviso105(
+          vista: aviso.$1,
+          permiso: aviso.$2,
+          alVolver: () => setState(() => _aviso = null),
+        );
       case _Vista.detalle:
         final d = _detalle!;
         return _marco(titulo: numeroCorto(d.consultaId), cuerpo: _vistaDetalle(d));
@@ -314,6 +328,15 @@ class _EstadoPantallaVerificaciones extends State<PantallaVerificaciones> {
                 if (d.decididaEn != null) ...[
                   const SizedBox(height: 4),
                   Text(fechaHoraCorta(d.decididaEn!), style: const TextStyle(fontSize: 15, color: Colores.tenue)),
+                ],
+                // HU-09 A1: solo con decisión "Confirmar"; la API dice si se muestra (`habilitado`).
+                if (d.decision == 'confirmar') ...[
+                  const SizedBox(height: 20),
+                  SeccionAviso105(
+                    key: ValueKey('aviso-105-${d.consultaId}'),
+                    consultaId: d.consultaId,
+                    alAbrir: (vista, permiso) => setState(() => _aviso = (vista, permiso)),
+                  ),
                 ],
               ],
           },

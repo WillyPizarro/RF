@@ -14,7 +14,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
       POSTGRES_DB: ${POSTGRES_DB:-}
     volumes:
-      - datos-bd:/var/lib/postgresql/data
+      - datos-bd-java:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
@@ -67,7 +67,7 @@ services:
       GOTRUE_JWT_EXP: "3600"
       GOTRUE_JWT_AUD: authenticated
       GOTRUE_JWT_ADMIN_ROLES: service_role
-      # Sin registro abierto: los usuarios los crea app.cargar_usuarios (ADR-0003 §2).
+      # Sin registro abierto: el comando cargar-usuarios crea los usuarios (ADR-0003 §2).
       GOTRUE_DISABLE_SIGNUP: "true"
       GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
       GOTRUE_MAILER_AUTOCONFIRM: "true"
@@ -133,14 +133,18 @@ services:
     restart: unless-stopped
 
   api:
-    build: ../services/api
+    build:
+      context: ../services/api
+      additional_contexts:
+        contratos: ../contratos/api
     environment:
+      JAVA_TOOL_OPTIONS: "-Xmx512m -XX:+ExitOnOutOfMemoryError"
       # La API en marcha se conecta con el rol api_app (ADR-0005 §1, CONTRATO-HU-07 §1).
       DATABASE_URL: ${DATABASE_URL:?falta DATABASE_URL}
-      # Rol dueño de las tablas: solo para migraciones (app.migrar al arrancar, alembic) y la carga
+      # Rol dueño de las tablas: solo para migraciones con Flyway y la carga
       # de usuarios (CONTRATO-HU-07 v2). Si falta, se usa DATABASE_URL.
       MIGRACION_DATABASE_URL: ${MIGRACION_DATABASE_URL:-}
-      # Clave con la que app.migrar le da login a api_app. NUNCA se versiona.
+      # Clave con la que migrar le da login a api_app. NUNCA se versiona.
       API_APP_CLAVE: ${API_APP_CLAVE:-}
       SIMULADORES_URL: ${SIMULADORES_URL:-http://simuladores:8001}
       # URL por fuente (HU-08, ADR-0006 §2). Vacia = usa SIMULADORES_URL.
@@ -172,8 +176,15 @@ services:
       CAPTURA_LLAVE: ${CAPTURA_LLAVE:-}
       CAPTURA_RETENCION_S: ${CAPTURA_RETENCION_S:-86400}
       CAPTURA_PURGA_CADA_S: ${CAPTURA_PURGA_CADA_S:-300}
-    volumes:
-      - ../services/api/tests:/app/tests:ro
+    # Temporal en memoria para las capturas (ADR-0008).
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "--max-time", "2", "http://127.0.0.1:8000/openapi.json"]
+      interval: 10s
+      timeout: 3s
+      start_period: 60s
+      retries: 3
     depends_on:
       db:
         condition: service_healthy
@@ -228,7 +239,7 @@ networks:
   borde:
 
 volumes:
-  datos-bd:
+  datos-bd-java:
   fotos-galeria:
   # CA local y certificados del proxy (fuera del repositorio).
   proxy-certs:

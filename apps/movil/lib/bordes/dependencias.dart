@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'almacen_seguro.dart';
 import 'camara_rostro.dart';
 import 'lector_placa.dart';
+import 'ubicacion.dart';
 
 /// Todo lo que la app recibe de afuera. Las pruebas pasan dobles.
 class Dependencias {
@@ -12,6 +13,7 @@ class Dependencias {
     required this.almacen,
     required this.lectorPlaca,
     this.camaraRostro,
+    this.ubicacion,
   });
 
   /// Por ejemplo 'https://localhost:8443'; la app llama a urlApi + '/v1/...'.
@@ -29,4 +31,8 @@ class Dependencias {
   /// Cámara + calidad del rostro en el dispositivo (HU-05). null = sin cámara de rostro: ROS-08
   /// al capturar (las pruebas que no la usan no la pasan).
   final CamaraRostro? camaraRostro;
+
+  /// Ubicación del aviso simulado al 105 (HU-09, CONTRATO-HU-09 v1.1 §3.1). null = AVI-01 muestra
+  /// "Ubicación no disponible." sin pedir permiso.
+  final UbicacionAviso? ubicacion;
 }

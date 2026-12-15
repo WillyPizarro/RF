@@ -132,6 +132,10 @@ class ControladorSesion extends ChangeNotifier {
     return pedida;
   }
 
+  /// Permiso de ubicación ya pedido por consulta (HU-09 A6: a lo sumo una vez por consulta). Solo en
+  /// memoria de este montaje. Valor null = el sistema no respondió (cuenta como pedido).
+  final Map<String, PermisoUbicacion?> permisosUbicacionPorConsulta = {};
+
   void _entrar(Perfil perfil) {
     _perfil = perfil;
     _aviso = null;
