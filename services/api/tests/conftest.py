@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import ssl
 import subprocess
 import time
@@ -95,6 +96,48 @@ def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line(
         "markers", "disruptiva: detiene y vuelve a levantar servicios del compose"
     )
+
+
+_NOMBRES_SECRETOS = {
+    "API_APP_CLAVE", "AUTH_ADMIN_CLAVE", "AUTH_DB_CLAVE", "AUTH_JWT_SECRETO",
+    "CAPTURA_LLAVE", "CLAVE_USUARIOS_PRUEBA", "DATABASE_URL", "DESCARGA_APK_CLAVE",
+    "JWT_SECRETO", "MIGRACION_DATABASE_URL", "POSTGRES_PASSWORD", "SIM_FOTOS_LLAVE",
+}
+_JWT = re.compile(r"\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b")
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(item, call):
+    """Protege los fallos y sus capturas antes de que lleguen a la consola o a JUnit."""
+    informe = yield
+    if not informe.failed and not informe.sections:
+        return informe
+
+    from red_interna import leer_env
+
+    local = leer_env(ENV_FILE) if ENV_FILE is not None else {}
+    valores = {
+        valor
+        for fuente in (os.environ, local)
+        for nombre in _NOMBRES_SECRETOS
+        if (valor := fuente.get(nombre))
+    }
+    variantes = valores | {repr(valor)[1:-1] for valor in valores}
+    variantes |= {json.dumps(valor)[1:-1] for valor in valores}
+    sustituciones = sorted(variantes, key=len, reverse=True)
+
+    def ocultar(texto: str) -> str:
+        texto = _JWT.sub("<oculto>", texto)
+        for valor in sustituciones:
+            texto = texto.replace(valor, "<oculto>")
+        return texto
+
+    original = informe.longreprtext
+    protegido = ocultar(original)
+    if protegido != original:
+        informe.longrepr = protegido
+    informe.sections = [(ocultar(titulo), ocultar(texto)) for titulo, texto in informe.sections]
+    return informe
 
 
 _ORDEN_CONFIG = {"config_defecto": 0, "config_corta": 1, "config_token_corto": 2,

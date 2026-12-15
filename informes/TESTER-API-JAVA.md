@@ -267,3 +267,31 @@ Con la salida de `services/api/pyproject.toml`, `--rootdir services/api` conserv
 | Motor | 13 | 0 |
 
 La futura corrida de API del paso 4 debe conservar `--rootdir services/api` para que su XML se pueda comparar con `api.xml`. La verificación del paso 3 se limitó a la recolección. Los resultados de ejecución y el turno de compose corresponden al paso 4 del LEAD.
+
+### Adendas 1 y 2 de M-18 (15-dic)
+
+El LEAD aceptó `faa48b5`. El rojo de `test_campos_de_cada_evento` se arbitró como «se apartó la prueba». La consulta de los últimos 500 eventos pasó de ordenar por UUID a ordenar por `ocurrido_en DESC`. Se conservaron las aserciones.
+
+La revisión de las demás consultas quedó cerrada. `red_interna.py` ordena por `id` después de filtrar por traza. Sus consumidores comprueban un solo evento, una colección vacía, presencia, ausencia o tipos ordenados. HU-05 y HU-06 filtran por consulta y comprueban tipos, conteos o campos por tipo. En HU-07, `id DESC` desempata después de `ocurrido_en DESC`. Se conservaron esos órdenes.
+
+El arnés enmascara los valores de credenciales configuradas en el entorno o `infra/.env` y los JWT que aparezcan en los fallos y sus capturas. La sustitución ocurre al preparar el reporte de pytest, después de evaluar las aserciones. Un fallo provocado sin Docker, con una clave de fixture y un segundo secreto inventado en la salida capturada, confirmó el enmascarado en consola y en JUnit. Las corridas usan `--tb=short`.
+
+| Caso de §4.3 | Cobertura en `test_api_java_n2_n5_n8.py` |
+|---|---|
+| N2 | Un JPEG sintético obtiene candidato. El auxiliar recorre la raíz del proceso y sus montajes, incluidos los temporales. Encuentra la marca de control en `/tmp`, que se borra en la limpieza, y no encuentra la marca del JPEG. El caso sin candidato sigue en HU-05. |
+| N3 | Compara el SHA-256 del JPEG enviado con los registrados por el doble en `/calidad` y `/comparar`. El doble conserva el resumen, no el cuerpo. |
+| N4 | 401, 403, ruta con escape inválido (V26), cabecera inválida (V24) y `/error`. Comprueba formato JSON, código y cabeceras del contrato, y ausencia de HTML o traza de pila. |
+| N5 | `/actuator` y `/actuator/health` devuelven el 404 del contrato. |
+| N8 | El contenedor de la API carece de los comandos `python` y `python3`. |
+
+Se recogieron **426 casos de API**, los **416** identificadores de `2060596` en el mismo orden relativo más **10** casos de esta adenda. La ejecución de integración queda para el LEAD.
+
+```powershell
+C:/Willy/Trabajo/MININTER/venv-pruebas/Scripts/python.exe -B -m pytest --collect-only -q --tb=short -p no:cacheprovider --rootdir services/api services/api/tests --integracion --url-base https://localhost:8443
+```
+
+Para ejecutar solo el archivo nuevo en el turno del LEAD:
+
+```powershell
+C:/Willy/Trabajo/MININTER/venv-pruebas/Scripts/python.exe -B -m pytest -q --tb=short -p no:cacheprovider --rootdir services/api services/api/tests/test_api_java_n2_n5_n8.py --integracion --url-base https://localhost:8443
+```

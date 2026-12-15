@@ -22,8 +22,8 @@ Sin orden (otro JPEG cualquiera) responde calidad aceptada y `sin_coincidencia`.
 "cargando" | "sin_galeria"}`. Con un estado distinto de `listo`, `/comparar` responde
 `503 MOTOR_NO_LISTO`; con `cargando`, también `/calidad`.
 
-**Lo que se registra** (`GET /_llamadas`, `DELETE /_llamadas`): solo la ruta, el `id` de la orden,
-el `X-Id-Traza`, el tamaño del cuerpo y la hora. **Nunca la imagen**: el doble no escribe nada en
+**Lo que se registra** (`GET /_llamadas`, `DELETE /_llamadas`): la ruta, el `id` de la orden,
+el `X-Id-Traza`, el tamaño, el SHA-256 del cuerpo y la hora. **Nunca la imagen**: el doble no escribe nada en
 disco y descarta el cuerpo al responder (ADR-0008, el mismo criterio que el motor).
 
 Solo biblioteca estándar. Las rutas `/_control` y `/_llamadas` no son del contrato: son del doble.
@@ -159,7 +159,7 @@ class Manejador(BaseHTTPRequestHandler):
         cuerpo = self._leer_cuerpo()
         orden = orden_del_jpeg(cuerpo) if cuerpo.startswith(b"\xFF\xD8\xFF") else {}
         ESTADO.anotar(ruta=ruta, id=orden.get("id"), traza=self.headers.get("X-Id-Traza"),
-                      bytes=len(cuerpo), t=time.time())
+                      bytes=len(cuerpo), sha256=hashlib.sha256(cuerpo).hexdigest(), t=time.time())
         nombre = ruta.strip("/")
 
         def aplica(clave: str) -> bool:

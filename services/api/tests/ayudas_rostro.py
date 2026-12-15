@@ -123,10 +123,13 @@ class Doble:
         r = self._pedir("PUT", "/_control", json={"estado": estado})
         assert r.estado == 200, f"no se pudo poner el doble en {estado}: {r}"
 
-    def llamadas(self, ident: str, ruta: str | None = None) -> int:
+    def registros(self, ident: str) -> list[dict]:
         r = self._pedir("GET", f"/_llamadas?id={ident}")
         assert r.estado == 200, r
-        return sum(1 for f in r.json() if ruta is None or f["ruta"] == ruta)
+        return r.json()
+
+    def llamadas(self, ident: str, ruta: str | None = None) -> int:
+        return sum(1 for f in self.registros(ident) if ruta is None or f["ruta"] == ruta)
 
     def salud(self):
         return self._pedir("GET", "/salud")
