@@ -1,8 +1,8 @@
 # CONTRATO — HU-09 Aviso simulado al 105
 
 **Tipo:** Feature
-**Versión:** v1.3
-**Estado:** **Aprobado** · **v1.4 (2026-12-09): adelanto en local en la rama `hu-09-java` (§8.1), aprobado por el humano vía PM** · v1.3 (2026-12-02): `parametros.tipo` en `AVISO_105_SIMULADO` para el ID de BIT-02 (LEAD, aplica lo aprobado en la v1.2; se informa al humano) · **v1.2 aprobada (humano vía PM, 2026-12-02)**, con los agregados del humano en A13 y BIT-02 · v1.1 aprobada (humano vía PM, 2026-12-02):** la rama sale ya de `hu-05`, el borde de la ubicación (§3.1) y `flutter_test` ya · v1 (humano vía PM, 2026-12-02): P1 = no (solo la placa), P2 = A (todos los candidatos) y las decisiones 1 a 6
+**Versión:** v1.5
+**Estado:** **Aprobado** · **v1.5 (2026-12-15): sesión del S23 sin TalkBack y red reducida a un solo aviso (§4.1), decisión del humano vía PM** · **v1.4 (2026-12-09): adelanto en local en la rama `hu-09-java` (§8.1), aprobado por el humano vía PM** · v1.3 (2026-12-02): `parametros.tipo` en `AVISO_105_SIMULADO` para el ID de BIT-02 (LEAD, aplica lo aprobado en la v1.2; se informa al humano) · **v1.2 aprobada (humano vía PM, 2026-12-02)**, con los agregados del humano en A13 y BIT-02 · v1.1 aprobada (humano vía PM, 2026-12-02):** la rama sale ya de `hu-05`, el borde de la ubicación (§3.1) y `flutter_test` ya · v1 (humano vía PM, 2026-12-02): P1 = no (solo la placa), P2 = A (todos los candidatos) y las decisiones 1 a 6
 **Origen:** encargo PM → LEAD (2026-12-02, aprobado por el humano): "el CONTRATO de HU-09, con el endpoint en Java según el ADR-0021 y la app a cargo del DEV-A". HU-09 aprobada el 2026-11-20 y dentro del MVP (PRD, decisión del humano del 2026-11-24). ADR-0016 (supuestos de trabajo del PA #32 y del PA #34). Wireframes aprobados (`docs/ux/wireframes/HU-09-aviso-simulado-105.md`)
 **Quién:** **DEV-A**, la app (Flutter) y `contratos/api/openapi.json` · **DEV-B**, el *endpoint* en Java · **TESTER**, las pruebas de la API y de la app y la sesión en el S23 · **UX**, la revisión de AVI-00 a AVI-03, PLA-05 y VER-02
 **Rama:** `hu-09`, que sale **ya** de `hu-05` `89c7808` (v1.1, adelanto autorizado por el humano vía PM el 2-dic) y se rebasa sobre `main` cuando se mergee `hu-05`. Worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-hu09`. Ver §8 para el orden con la API en Java
@@ -161,6 +161,16 @@ abstract class UbicacionAviso {
 - **Red:** al usar el aviso, la app solo habla con la API (`GET` y `POST …/aviso-105`). Se comprueba en el S23 con PCAPdroid, como la H8 de HU-05.
 - **Sesión en el S23** (DEV corre los adb, el humano mueve el teléfono): con permiso, adentro y afuera (con y sin *fix* en 10 s); sin permiso; GPS apagado; un aviso de placa y uno de rostro (con H5 de HU-06); el segundo aviso desactivado. **Equipo:** el S23 (la regla de equipos: S23 para depuración).
 
+#### 4.1 v1.5 (2026-12-15): alcance reducido de la sesión del S23 (decisión del humano vía PM)
+
+**Reemplaza**, solo para la verificación en el teléfono, la línea "Red" de la §4 y la parte de A13 y A15 con lector de pantalla. El comportamiento que pide el contrato **no cambia**: cambia lo que se comprueba en el S23.
+
+1. **Sin TalkBack.** Los anuncios, el orden de lectura y el foco de A13 y A15 en el teléfono quedan **NO VERIFICADO**. Valen las pruebas de `flutter_test`. El UX da su aprobación final sin ese punto y lo dice.
+2. **Red: PCAPdroid durante un solo aviso**, filtrado por la app, sin nivel 2 (sin descifrar). Esperado: ningún destino de la app fuera de la API en esa ventana. La API va por `adb reverse` y PCAPdroid probablemente no la ve.
+3. **NO VERIFICADO en el veredicto:** la red de la app fuera de esa ventana, el contenido del tráfico y lo que envíe Google Play services (`com.google.android.gms`) por FUSED (ADR-0016, brecha 10).
+
+Se mantiene el resto de la sesión: GPS real, permisos, un aviso de placa y uno de rostro, y el segundo aviso desactivado.
+
 ### 5. Qué se prueba dónde (TESTER)
 
 | Dónde | Qué |
@@ -246,6 +256,7 @@ Cómo se garantiza "un solo aviso" en la base (índice, bloqueo), cómo se lee l
 
 | Versión | Fecha | Cambio | Motivo | Aprobado por |
 |---|---|---|---|---|
+| v1.5 | 2026-12-15 | §4.1 nueva: sesión del S23 sin TalkBack; red con PCAPdroid en un solo aviso, sin nivel 2; lo no cubierto va como NO VERIFICADO. El comportamiento no cambia | Decisión del humano (PM, 15-dic) | Humano vía PM (2026-12-15) |
 | v1.4 | 2026-12-09 | §8.1: adelanto en local en la rama `hu-09-java` (`hu-09` + merge local de `api-java`). *Endpoint* en `services/api-java/`. Pruebas de la API solo con `--api-java`. Si hace falta Flyway V5, volumen nuevo `datos-bd-hu09`. S23 el lunes 14-dic | El humano adelanta el punto 2 (HU-09) en local, sin esperar el merge de `api-java` (PM, 9-dic) | Humano vía PM (2026-12-09) |
 | v1.3 | 2026-12-02 | §2: `parametros.tipo` (`placa` o `rostro`) en `AVISO_105_SIMULADO`. BIT-02 arma el ID con él; si falta, muestra el `consulta_id` completo | Pregunta del DEV-A: el ID `C-`/`V-` de BIT-02 que pidió el humano en la v1.2 necesita el tipo, y el evento no lo traía (el supervisor no puede abrir la consulta de otro agente). El contrato no lo decía | LEAD (consecuencia directa de la v1.2 aprobada); se informa al humano vía PM |
 | v1.2 | 2026-12-02 | A13: cuándo va el `GET` de la vista previa y qué se ve si falla (bloque gris con "Reintentar" en lugar del botón; no ERR-01). A16 a A19: 409 `AVISO_NO_HABILITADO`, 201 con otra forma, formato del ID y de la hora, tiempo máximo de 15 s | Hallazgos del DEV-A (`fe319e0`; informe `b7d6eba` §3): la v1 mandaba a ERR-01, que en la app es "No tiene permiso…" (403, HU-02), y no decía cuándo se pide la vista previa. El contrato no lo decía | Humano vía PM (2026-12-02), con estos agregados: el texto del bloque de A13, su accesibilidad (UX) y el ID en BIT-02 |

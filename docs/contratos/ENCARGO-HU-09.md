@@ -362,3 +362,28 @@ En total, unos 45 min antes de empezar.
   - **TESTER:** `pytest` 9.2.0 del venv, que recoge 35 pruebas. OK.
 - **Codex se queda en 0.174.0** hasta después de la sesión del sábado (PM).
 - **Regla para los tres:** un comando por llamada. Si no, las reglas no aplican.
+
+### M-12 (2026-12-15): la sesión del S23 es HOY, sin TalkBack y con la red reducida a un solo aviso
+
+**Origen:** decisión del humano vía PM (15-dic). CONTRATO-HU-09 **v1.5** (§4.1). Turno de compose aprobado por el PM, desde `-hu09java`, con `datos-bd-java`. Nadie borra volúmenes ni respaldos.
+
+**Reemplaza:** la fecha de la M-11 (adenda 6) y los pasos del guion que se listan aquí. Todo lo demás de la M-10, la M-11 y sus adendas sigue igual: un comando por llamada, nunca `-v`, sin coordenadas en el registro, las claves las escribe el humano y `flutter clean` al cierre.
+
+**Cambios en el guion `informes/DEV-HU-09-SESION-S23.md` (DEV-A):**
+1. **Sin TalkBack.** Salen U1, U2 y U3. Quedan NO VERIFICADO. U4 (símbolos) se queda y se mira durante los otros pasos, sin tiempo propio.
+2. **R2b se queda, sin TalkBack.** Es el comportamiento visible de A13 con la API real: bloque gris, "Reintentar" con la fuente en error, la medición de los ~40 dp (A13.3b) y el botón al volver la fuente. Se quita de A13.2, A13.3 y A13.5 lo que se oye y el foco.
+3. **Red: una sola corrida de PCAPdroid, en P7** (aviso de placa con GPS real), filtro por `$P`, sin descifrado. Arranca con AVI-01 cerrada, justo antes de pulsar "Avisar al 105 (simulado)", y se para al ver AVI-02. Ya no se arranca antes de P1. P9 analiza solo ese pcap.
+4. **Sale F1** (`com.google.android.gms`): NO VERIFICADO.
+5. **F2 se queda**, porque no es una prueba de red: solo el nombre del proveedor, por `adb` después de P7, sin otra lectura ni tiempo del humano. Si el filtro no sale limpio a la primera, NO HECHO.
+6. **Título, duración, §9 y versión del contrato** al día. §9 separa lo que se hace hoy de lo NO VERIFICADO (contrato §4.1 punto 3).
+
+**DEV-A, ahora, en este orden:**
+1. Compilas el APK debug de la §1 del guion. `apps/movil` no cambia en la M-12. Aviso: `ESTADO DEV: APK HU-09 <sha256 corto>`.
+2. Mientras compila, o después, ajustas el guion. Un commit `[DEV]`. Aviso: `ESTADO DEV: guion M-12 <commit>, duración <h:min>`.
+3. Haces 0.6. Cuando el S23 esté conectado y yo te avise, 0.7, 0.10, 0.11 y 0.13.
+
+**TESTER:** con mi aviso del commit, verificas el diff del guion contra esta M-12 y el contrato v1.5. Aviso: `ESTADO TESTER: guion M-12 <OK u observaciones>`. Mientras tanto, confirmas que el plan B de R1 sigue en su sitio, sin correrlo. Durante la sesión lees los resultados de `integration_test`.
+
+**LEAD:** compose, modos del simulador en R2b, arbitraje de cada ROJO y restauración al cierre.
+
+**Aviso de vuelta:** `herdr agent prompt lead "ESTADO ..."`.
