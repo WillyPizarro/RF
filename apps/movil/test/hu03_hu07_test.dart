@@ -432,7 +432,7 @@ void main() {
 
   group('HU-07 — BIT-01 y BIT-02', () {
     testWidgets(
-        'BIT-01: una tarjeta por registro con fecha dd/mm hh:mm, usuario o "sistema", etiqueta, resultado y SINTÉTICO; PA 24; sin editar/borrar/exportar',
+        'BIT-01: una tarjeta por registro con fecha dd/mm hh:mm, usuario o "sistema", etiqueta, resultado y SINTÉTICO; sin PA 24 ni editar/borrar/exportar',
         (t) async {
       final tipos = etiquetasTipo.keys.toList();
       final regs = [
@@ -467,7 +467,7 @@ void main() {
       final d = DateTime.parse('2026-11-19T15:04:00Z').toLocal();
       expect(find.textContaining('${dosDigitos(d.day)}/${dosDigitos(d.month)} ${dosDigitos(d.hour)}:${dosDigitos(d.minute)}'),
           findsWidgets);
-      expect(find.textContaining(T.pa24), findsWidgets);
+      expect(find.textContaining('PA 24'), findsNothing);
       expect(arbol(t), isNot(matches(RegExp('editar|borrar|eliminar|exportar', caseSensitive: false))));
       expect(find.text(T.cargarMas), findsNothing);
     });
