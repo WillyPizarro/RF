@@ -252,6 +252,22 @@ Esa CA se instala como **CA de usuario** en el teléfono; solo la confía el APK
 `DESCARGA_APK_DIR/movil-buscador.apk` (por defecto `..\..\movil-buscador-descargas`, fuera del
 repositorio), con la credencial del `infra/.env` local.
 
+### 6.4 Preparar la ubicación de los teléfonos (O4)
+
+Antes del demo, el responsable prepara cada teléfono de prueba. En **Ajustes › Ubicación**,
+deje **encendida** la ubicación del teléfono. En **Servicios de ubicación**, apague estas tres
+opciones:
+
+- **Precisión de la ubicación de Google**.
+- **Búsqueda de Wi-Fi**.
+- **Búsqueda de Bluetooth**.
+
+En producción, aplique estos ajustes mediante la gestión de dispositivos móviles (MDM).
+La comprobación de O4 en el S23 mostró que `network` quedó deshabilitado, `fused` siguió
+habilitado y la ubicación del teléfono quedó encendida (`location_mode=3`). Esa comprobación
+midió el estado de los proveedores. El tráfico de ubicación queda pendiente de verificación.
+[Informe DEV de HU-09, §6](../../informes/DEV-HU-09.md#6-m-37-proveedores-de-ubicación-del-s23-antes-y-después-de-o4-dumpsys-location-filtrado)
+
 ## 7. Comprobar
 
 Desde la PC:
