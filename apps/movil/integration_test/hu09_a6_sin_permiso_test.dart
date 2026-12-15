@@ -20,7 +20,7 @@ void main() {
 
   testWidgets('A6 · sin permiso: "Ubicación no disponible: la app no tiene permiso de ubicación."; no vuelve a pedirlo; '
       'se registra con ubicacion_disponible false', (t) async {
-    await precondicionPermiso(LocationPermission.deniedForever, 'permiso denegado y fijado (pm revoke + user-fixed)');
+    await precondicionPermiso(LocationPermission.denied, 'permiso denegado y fijado (pm revoke + user-fixed)');
     await precondicionServicio(true, 'ubicación del sistema encendida');
     await arrancarHu09(t);
     await conAgente(t, () async {
@@ -38,7 +38,7 @@ void main() {
       final otra = await abrirAvi01(t);
       await esperarUbicacion(t, otra);
       expect(plano(t).contains(A.sinPermiso), isTrue, reason: 'A6: la segunda apertura cambió de texto');
-      await precondicionPermiso(LocationPermission.deniedForever, 'A6: nadie volvió a pedir el permiso');
+      await precondicionPermiso(LocationPermission.denied, 'A6: nadie volvió a pedir el permiso');
       await ningunAviso(desde);
 
       await registrarYVolver(t);
