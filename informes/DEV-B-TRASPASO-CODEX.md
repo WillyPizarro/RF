@@ -156,3 +156,11 @@ Las fuentes son el guion `informes/DEV-HU-09-SESION-S23.md` (`900e1a1` + `3fc909
 - Últimos commits de DEV-B antes de este cierre: `7b22b1a` (traspaso a Codex), `ba1fb25` (aviso 105 en Java, aceptado) y, en `api-java`, `f2cee1c` (margen de 5 s para `iat` y `nbf`, aceptado).
 - Sin implementación a medias. El worktree estaba limpio al iniciar el cierre. Desde el traspaso no ejecuté pruebas ni hice operaciones de Docker. Sigue sin verificarse la causa de los 401 intermitentes y el log de diagnóstico queda desactivado por defecto.
 - El sábado 12-dic, con hora por confirmar por el PM y domingo 13 de reserva, quedo disponible para la sesión S23. El guion no me asigna pasos. Si el LEAD envía una M-n por un fallo de la API Java, revisaré el encargo vigente y haré el diagnóstico en `devb`. El LEAD coordina los turnos de Compose.
+
+## ESTADO 15-dic: corte hecho, rol DEV-B terminado
+
+- **Corte de la API a Java** (CONTRATO-API-JAVA v1.12 §7.1, M-18 paso 1), en `hu-09-java`: `b39c24b` (sale el log de diagnóstico de los 401), `c525ef0` (traslado a `services/api/` y sale el Python) y `6294cf1` (ajustes e informe). **Aceptado** por el LEAD. Veredicto API-JAVA: `57e132f`.
+- **Nada a medias** ni cambios sin commitear. Detalle en `informes/DEV-B-API-JAVA.md`, sección M-18.
+- Lo anterior de este archivo describe `services/api-java/`, que ya no existe. La API en Python y `diferencial/` están en la etiqueta local `api-python-referencia`.
+- **Detenido en Docker, sin borrar:** el proyecto `devb-m18`, su volumen `devb-m18_datos` y la imagen `devb-api-corte:m18`. También se quedan los volúmenes anteriores `devb-m2` y `devb_devb-datos-bd`.
+- **El rol DEV-B terminó:** su fila salió de `AGENTS.md`. Lo que haga falta en `services/api/` es de DEV-A.
