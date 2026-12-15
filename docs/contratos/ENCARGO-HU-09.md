@@ -466,3 +466,16 @@ En total, unos 45 min antes de empezar.
 **Fuera, por decisión del humano:** TalkBack. Apruebas sin ese punto y lo escribes como **NO VERIFICADO** (A13, A15, ⓘ y ←).
 
 **Entrega:** revisión en `docs/ux/revisiones/`, un commit `[UX]` sin coautor y solo con tus rutas, sin push. **Aviso:** `herdr agent prompt lead "ENTREGA UX: HU-09 <commit>, <conforme o no>, <n> BLOQUEA, desplazamiento <dp>, PA 24: <opinión>"`.
+
+### M-14 (2026-12-15): quitar la etiqueta "PA 24" de Filtros en BIT-01 (CONTRATO-HU-07 v8)
+
+**Decisión del humano (vía PM):** la etiqueta se quita de la app, con el visto del UX. Sin compose y sin teléfono.
+
+| Rol | Qué hace |
+|---|---|
+| **TESTER** (primero) | En `apps/movil/test/hu03_hu07_test.dart` (título de la línea 435 y `expect` de la 470) y `test/soporte/pantalla.dart:61`: BIT-01 **no** muestra "PA 24" y conserva "Filtros" y los cuatro filtros. Corre solo ese archivo: rojo solo por la etiqueta. Commit `[TESTER]` |
+| **DEV-A** (después) | Quita el `Container` de la etiqueta en `apps/movil/lib/pantallas/pantalla_bitacora.dart` (línea 334), sin cambiar nada más de la pantalla. Corre ese archivo de pruebas en verde y `flutter analyze` limpio. Captura nueva de BIT-01 con `flutter_test`, con datos sintéticos, en `Movil_Buscador_capturas\HU09\pantallas\BIT-01-sin-PA24.png` (fuera del repo). Commit `[DEV]` |
+| **DEV-A**, revisión | Lista toda marca interna **visible en pantalla** (PA nn, ADR, HU, códigos de pantalla como BIT-01): archivo, línea y texto, incluidos los textos que arma el código o que llegan de la API. **Solo la lista: no quita nada más.** Si no hay, lo dice |
+| **UX** | Da o no el visto con la captura nueva y ajusta sus documentos de HU-07, en `docs/ux/` |
+
+**Avisos:** `ENTREGA TESTER: M-14 <commit>` · `ENTREGA DEV: M-14 <commit>, otras marcas: <lista o ninguna>` · `ENTREGA UX: M-14 <commit>, <visto o no>`. Sin push.

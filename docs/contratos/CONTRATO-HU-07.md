@@ -1,7 +1,7 @@
 # CONTRATO — HU-07 Registrar cada consulta en una bitácora
 
 **Tipo:** Feature
-**Versión:** v7 (aprobada por el humano vía PM, 2026-11-25; etiquetas PROVISIONALES, las revisa el UX antes de la sesión del bloque)
+**Versión:** v8 (2026-12-15, autorizada por el humano vía PM: se quita de la pantalla la etiqueta "PA 24" de Filtros; nada más cambia) · v7 (aprobada por el humano vía PM, 2026-11-25; etiquetas PROVISIONALES, las revisa el UX antes de la sesión del bloque)
 **Estado:** Aprobado (v1 a v4: 2026-11-19, humano vía PM) · **v5 aprobada (humano vía PM, 2026-11-24)** (migración a Flutter, CONTRATO-MIGRACION-FLUTTER v1)
 **Origen:** `docs/hus/HU-07-bitacora-consultas.md` · encargo PM → LEAD (2026-11-19), Iteración 1, contrato 5 de 5
 **Rama de trabajo:** `hu-03`, la misma de HU-03 (CONTRATO-HU-03, decisión 1)
@@ -24,7 +24,7 @@
 | `docs/contratos/PENDIENTES.md` | `ERROR_FUENTE` con `codigo_error` (desde HU-08) |
 | Wireframes BIT-01, BIT-02 | Textos y comportamiento de la pantalla |
 
-**Puntos abiertos de la HU:** "quién consulta y con qué filtros" (PA #24) y PA #9 los resuelve el ADR-0003/0005 (supervisor, desde la app, cuatro filtros); en pantalla se mantienen con la marca PA 24. PA #16 (retención) lo cubre el ADR-0008 para el MVP. **El escenario 3 (registro de verificación facial) se prueba en HU-05**, que es la HU que genera ese evento (DECISIÓN PROPUESTA 1).
+**Puntos abiertos de la HU:** "quién consulta y con qué filtros" (PA #24) y PA #9 los resuelve el ADR-0003/0005 (supervisor, desde la app, cuatro filtros); **v8:** la pantalla ya no muestra la marca PA 24; el punto abierto sigue solo en los documentos. PA #16 (retención) lo cubre el ADR-0008 para el MVP. **El escenario 3 (registro de verificación facial) se prueba en HU-05**, que es la HU que genera ese evento (DECISIÓN PROPUESTA 1).
 
 ## Interfaz observable
 
@@ -90,7 +90,7 @@ GET /v1/bitacora?usuario=<usuario>&desde=<ISO 8601>&hasta=<ISO 8601>&tipo=<TIPO_
 | Pantalla | Resultado visible | Origen |
 |---|---|---|
 | Acceso | "Bitácora" en el inicio del supervisor se habilita y abre BIT-01 | CONTRATO-HU-02 decisión 4 |
-| BIT-01 | Lista del más reciente al más antiguo. Cada tarjeta muestra fecha y hora local (`dd/mm hh:mm`), el usuario (o "sistema" si es nulo), la etiqueta del tipo de evento, el resultado si existe y la marca "SINTÉTICO". Filtros de fecha, usuario, tipo y resultado con la marca "PA 24": título "Filtros", etiquetas "Usuario", "Desde", "Hasta", "Tipo" y "Resultado", ayuda "dd/mm/aaaa" en "Desde" y "Hasta", y botón "Aplicar filtros". Los filtros pueden ir plegados bajo "Filtros ▾" y se despliegan con un toque (**v4**). Una fecha que no cumple `dd/mm/aaaa` muestra "Use fechas con el formato dd/mm/aaaa." y no envía la solicitud (**v3**). "Cargar más" al final mientras haya `siguiente_cursor`. **Sin** botones de editar, borrar ni exportar | BIT-01 · DECISIÓN PROPUESTA 5 |
+| BIT-01 | Lista del más reciente al más antiguo. Cada tarjeta muestra fecha y hora local (`dd/mm hh:mm`), el usuario (o "sistema" si es nulo), la etiqueta del tipo de evento, el resultado si existe y la marca "SINTÉTICO". Filtros de fecha, usuario, tipo y resultado, **sin marcas internas en pantalla (v8)**: título "Filtros", etiquetas "Usuario", "Desde", "Hasta", "Tipo" y "Resultado", ayuda "dd/mm/aaaa" en "Desde" y "Hasta", y botón "Aplicar filtros". Los filtros pueden ir plegados bajo "Filtros ▾" y se despliegan con un toque (**v4**). Una fecha que no cumple `dd/mm/aaaa` muestra "Use fechas con el formato dd/mm/aaaa." y no envía la solicitud (**v3**). "Cargar más" al final mientras haya `siguiente_cursor`. **Sin** botones de editar, borrar ni exportar | BIT-01 · DECISIÓN PROPUESTA 5 |
 | BIT-02 | Al tocar un registro: "Registro #<primeros 8 caracteres del id>" (**v3**), "Registro de solo lectura", "ID" con el id completo (**v3**), usuario, fecha y hora completas, tipo, motivo, resultado, código de error si existe, y "Origen: datos sintéticos". En un registro de placa no hay "ID de captura" ni "Score" | BIT-02 |
 | Etiquetas de tipo | `LOGIN_OK` "Inicio de sesión" · `LOGIN_FALLIDO` "Intento fallido" · `CUENTA_BLOQUEADA` "Cuenta bloqueada" · `LOGOUT` "Cierre de sesión" · `SESION_VENCIDA` "Sesión vencida" · `ACCESO_DENEGADO` "Acceso denegado" · `CONSULTA_PLACA` "Consulta de placa" · `ERROR_FUENTE` "Error de fuente" · `CONSULTA_BITACORA` "Consulta de bitácora". **v7 (provisionales):** `CONSULTA_ROSTRO` "Verificación de rostro" · `CAPTURA_RECHAZADA` "Captura rechazada" · `DECISION_REVISION` "Decisión de revisión" · `CAPTURA_VISTA` "Captura vista por el revisor" · `CAPTURA_ELIMINADA` "Captura eliminada" · `REVISION_VENCIDA` "Revisión vencida" | BIT-01 · DECISIÓN PROPUESTA 5 · **v7** (CONTRATO-HU-06 v1.1) |
 | Etiquetas de resultado | `con_requisitoria` "Tiene requisitoria" · `sin_requisitoria` "Sin requisitoria registrada" · `placa_no_registrada` "Placa no registrada" · `error` "Error" | CONTRATO-HU-03 · DECISIÓN PROPUESTA 5 |
@@ -108,7 +108,7 @@ GET /v1/bitacora?usuario=<usuario>&desde=<ISO 8601>&hasta=<ISO 8601>&tipo=<TIPO_
 | Eventos | `LOGIN_OK`, `LOGIN_FALLIDO`, `CUENTA_BLOQUEADA`, `LOGOUT`, `SESION_VENCIDA`, `ACCESO_DENEGADO`, `CONSULTA_PLACA`, `ERROR_FUENTE`, `CONSULTA_BITACORA` (más los de HU-05 y HU-06 del TDD, cuando lleguen) |
 | Códigos | `503 SERVICIO_NO_DISPONIBLE` · `422 SOLICITUD_INVALIDA` · `403 SIN_PERMISO` · `405 METODO_NO_PERMITIDO` |
 | Mensaje del trigger | contiene `bitacora es de solo insercion` |
-| Textos de la app | "Bitácora" · "SINTÉTICO" · "PA 24" · "sistema" · "Cargar más" · "Registro #" · "Registro de solo lectura" · "ID" · "Filtros" · "Usuario" · "Desde" · "Hasta" · "Tipo" · "Resultado" · "dd/mm/aaaa" · "Aplicar filtros" · "Use fechas con el formato dd/mm/aaaa." (v3) · "Origen: datos sintéticos" · las etiquetas del §5 · "No se pudo cargar la bitácora; intente nuevamente" · "Reintentar" · "No hay registros para estos filtros." |
+| Textos de la app | "Bitácora" · "SINTÉTICO" · "sistema" · "Cargar más" · "Registro #" · "Registro de solo lectura" · "ID" · "Filtros" · "Usuario" · "Desde" · "Hasta" · "Tipo" · "Resultado" · "dd/mm/aaaa" · "Aplicar filtros" · "Use fechas con el formato dd/mm/aaaa." (v3) · "Origen: datos sintéticos" · las etiquetas del §5 · "No se pudo cargar la bitácora; intente nuevamente" · "Reintentar" · "No hay registros para estos filtros." |
 
 ## Rutas de cada rol
 
