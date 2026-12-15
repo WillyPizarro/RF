@@ -503,3 +503,15 @@ En total, unos 45 min antes de empezar.
 **Aviso:** un commit `[DEV]` sin coautor y sin push; `ENTREGA DEV: M-15 <commit>`.
 
 **Dato para la adenda 6 de la M-12 (15-dic, humano vía PM):** las fotos de la sesión fueron **solo de placas; ninguna cara**. El punto "si el humano apuntó la cámara a una cara" sale de la lista de NO VERIFICADO: no hay nada que sumar a FR-10. Es lo que dijo el humano, y cuadra con la bitácora (ninguna consulta de rostro a mano).
+
+### M-16 (2026-12-15): textos de los resultados de rostro en la bitácora (CONTRATO-HU-07 v9, §5 "Etiquetas de resultado")
+
+**Solo la app.** No cambian la API, la base, la pantalla del revisor ni los códigos de error. Sin compose y sin teléfono. M-14 y M-15 aceptadas (`6b9bd6f`, `fea2d57`, `eb05b15`; la guía, con su retoque).
+
+| Rol | Qué hace |
+|---|---|
+| **TESTER** (primero) | En `apps/movil/test/hu03_hu07_test.dart`: los seis valores nuevos muestran su texto exacto en BIT-01 y en BIT-02, y el código crudo no aparece; `no_concluyente`, igual en los dos eventos; un valor inventado muestra "Resultado no reconocido"; sin resultado, no hay línea; el filtro "Resultado" ofrece **solo** las cuatro opciones de antes; "Código de error" sigue igual. Rojo solo por lo nuevo. Commit `[TESTER]` con el total nuevo de Flutter (antes 241) y su fila corregida en `informes/TESTER-HU-09.md`; ahí mismo, "Aproximada" ya está resuelta (CONTRATO-HU-09 v1.8) y las fotos fueron solo de placas |
+| **DEV-A** (después) | En `pantalla_bitacora.dart`: los textos de la v9 y el valor desconocido, con la tabla del filtro **separada** de la de etiquetas. `flutter test` completo en verde y `analyze` limpio. Capturas con `flutter_test` y datos sintéticos: `BIT-01-resultados.png` (los siete textos) y `BIT-02-resultado.png` (un `candidato`), en `Movil_Buscador_capturas\HU09\pantallas\`. Commit `[DEV]` |
+| **UX** | Visto con las dos capturas y los textos en su wireframe de HU-07 |
+
+**Avisos:** `ENTREGA TESTER: M-16 <commit>, total Flutter <n>` · `ENTREGA DEV: M-16 <commit>` · `ENTREGA UX: M-16 <commit>, <visto o no>`. Sin push. Después, la suite completa una vez.
