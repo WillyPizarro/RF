@@ -451,3 +451,18 @@ En total, unos 45 min antes de empezar.
 **Observación para el UX:** BIT-01 muestra la etiqueta interna "PA 24" en Filtros. Está en sus wireframes (HU-07) y no es de HU-09. Quitarla toca `pantalla_bitacora.dart` y quizá pruebas de HU-07: si el humano la quiere fuera antes de la demo, se hace **antes** de la suite completa.
 
 **Sigue:** limpieza e informe de DEV-A → informe del TESTER → UX → suite completa una sola vez, con M-n → veredicto.
+
+### M-13 (2026-12-15): UX, aprobación final de HU-09 con las capturas del S23
+
+**Para:** UX. **Reemplaza:** la aprobación final pendiente de la M-8 y la M-9. Solo `docs/ux/`; sin código, sin compose y sin teléfono.
+
+**Material:** las 15 capturas de `C:\Willy\Trabajo\MININTER\Movil_Buscador_capturas\HU09\pantallas\` (fuera del repo: no se copian ni se versionan), el CONTRATO-HU-09 v1.7 (§3, §4.1 y §7), tus wireframes de HU-09 y la adenda 6 de la M-12. AVI-01 no tiene captura del teléfono, para no guardar coordenadas: vale la de `flutter_test` y lo que vio el humano.
+
+**Qué decides:**
+1. **Pantallas de HU-09:** PLA-04 sin botón, PLA-05, AVI-00, AVI-02, VER-02, BIT-01 y BIT-02 contra los wireframes y el contrato. Cada observación va como BLOQUEA, MEJORA u OPCIONAL.
+2. **"Comprobando…":** mides en `VER-02-A13-bloque.png` y `VER-02-A13-comprobando.png` cuánto baja "Reintentar" (S23 a 480 dpi, 3 px por dp) y dices si se acepta. Mides por tu cuenta, antes de mirar la cifra de la adenda 6.
+3. **"PA 24" en Filtros de BIT-01:** tu opinión sobre quitarla de la app, y qué cambiaría en tus documentos de HU-07. **No cambies nada todavía:** lo decide el humano.
+
+**Fuera, por decisión del humano:** TalkBack. Apruebas sin ese punto y lo escribes como **NO VERIFICADO** (A13, A15, ⓘ y ←).
+
+**Entrega:** revisión en `docs/ux/revisiones/`, un commit `[UX]` sin coautor y solo con tus rutas, sin push. **Aviso:** `herdr agent prompt lead "ENTREGA UX: HU-09 <commit>, <conforme o no>, <n> BLOQUEA, desplazamiento <dp>, PA 24: <opinión>"`.
