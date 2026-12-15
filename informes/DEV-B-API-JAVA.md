@@ -636,3 +636,39 @@ Los tokens van firmados con HS256 y un secreto sintético de la prueba, y pasan 
 Imagen Java de `devb`: `01e508bc79e2`. Referencia Python: `devb-api-py:ref`, construida desde `services/api` de `main`. Al terminar, `devb` quedó bajado.
 
 V27 no se ve en los diferenciales. Sin el secreto nadie fabrica un token con `iat` futuro, y los tokens que emite la API no lo tienen, salvo que el reloj retroceda.
+
+## M-18 paso 1: corte en `hu-09-java` (CONTRATO-API-JAVA v1.12 §7.1)
+
+La API en Python queda en la etiqueta local `api-python-referencia` (`eae3be2`).
+
+| Commit | Qué | `mvn test` |
+|---|---|---|
+| (antes) `eae3be2` | base | 18/0 |
+| a) `b39c24b` | Sale el log de diagnóstico: `Diagnostico401`, sus llamadas, el `iat` de `Tokens.Datos` y de `controlarSesion`, y el logger de `logback.xml`. Ningún 401 cambia; el margen de V27 sigue igual | 18/0 |
+| b) `c525ef0` | Traslado puro a `services/api/`, comprobado archivo por archivo (mismos blobs). Sale el Python; `tests/` intacto. No pasan `diferencial/` ni `docker-compose.java.yml` | no se corre: el `Dockerfile` aún tiene la ruta vieja |
+| c) el de este informe | Rutas del `Dockerfile`, `.dockerignore` (`tests/`, `target/`) y comentarios que citaban archivos que ya no están | 18/0 |
+
+- **§4.4:** `git ls-files services/api ':!services/api/tests' | grep -c '\.py$'` → **0**.
+- **Imagen:** construida con `docker build --build-context contratos=contratos/api services/api`, etiqueta `devb-api-corte:m18`. Corre con UID 10001, sin `python`, y `/app` solo tiene `api.jar`. Un comando desconocido muestra el uso y sale con 2.
+- Sin variables de entorno nuevas y sin migraciones nuevas. La suite del TESTER no se corrió.
+
+### Arranque en el VPS: `api_app` y sin `MIGRACION_DATABASE_URL`
+
+`migrar` usa `DATABASE_URL`, es decir, entra como `api_app`. Se probó con la imagen del corte en un proyecto aislado (`devb-m18`, sin puertos, volumen y claves propios):
+
+| Caso | Resultado |
+|---|---|
+| Esquema al día | `migrar` sale con 0, la API arranca y `/openapi.json` da 200. El historial de Flyway no cambia y la clave de `api_app` no se toca |
+| Falta una migración (V4 borrada del historial) | `migracion_fallida: FlywayMigrateException`, se deshace, sale con 1 y la API **no sirve** |
+| Base sin migrar (`api_app` sin login) | `migracion_fallida`, sale con 1 y la API **no sirve** |
+
+**Consecuencia para el despliegue:** `herramientas … migrar`, con el dueño, va siempre **antes** de levantar `api`.
+
+Límites: en el segundo caso las tablas de V4 ya existían, así que la prueba no distingue si falló por permisos o por tabla repetida. `/v1/salud` dio 503 porque el entorno no tenía simuladores (`bd` en `ok`).
+
+### Para los otros roles
+
+- **TESTER:** con el Python salió `services/api/pyproject.toml`, que tenía `[tool.pytest.ini_options] testpaths = ["tests"]`. Puede cambiar el `rootdir` de pytest y, con él, los identificadores que se comparan con `2060596`.
+- **DEV-A:** el `build` de `api` y de `herramientas` necesita el contexto adicional `contratos` (`../contratos/api`).
+
+Quedan en la máquina, detenidos: el proyecto `devb-m18`, su volumen `devb-m18_datos` y la imagen `devb-api-corte:m18`.

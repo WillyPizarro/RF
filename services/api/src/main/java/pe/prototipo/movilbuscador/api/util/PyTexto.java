@@ -19,7 +19,7 @@ import java.util.Optional;
 public final class PyTexto {
 
     // Code points con isdigit() y sin isdecimal() en Python 3.12 (generado en la imagen de la API en
-    // Python; ver diferencial/README.md).
+    // Python; ver services/api-java/diferencial/README.md en la etiqueta api-python-referencia).
     private static final int[][] DIGITOS_NO_DECIMALES = {
         {0xB2, 0xB3}, {0xB9, 0xB9}, {0x1369, 0x1371}, {0x19DA, 0x19DA}, {0x2070, 0x2070}, {0x2074, 0x2079},
         {0x2080, 0x2089}, {0x2460, 0x2468}, {0x2474, 0x247C}, {0x2488, 0x2490}, {0x24EA, 0x24EA},

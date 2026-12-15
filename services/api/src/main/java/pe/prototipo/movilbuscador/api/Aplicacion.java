@@ -9,6 +9,9 @@ import pe.prototipo.movilbuscador.api.comandos.Migrar;
 /**
  * API Movil Buscador: unico punto de entrada de la app (ADR-0001), en Java (ADR-0021).
  *
+ * <p>Los comentarios que citan {@code app/*.py} se refieren a la API en Python que esta reemplaza: queda en
+ * la etiqueta de git {@code api-python-referencia}.
+ *
  * <p>Comandos de la imagen (CONTRATO-API-JAVA §3.6):
  * <ul>
  *   <li>sin argumento: migra y despues sirve en el puerto 8000 (como el CMD de la imagen en Python);</li>

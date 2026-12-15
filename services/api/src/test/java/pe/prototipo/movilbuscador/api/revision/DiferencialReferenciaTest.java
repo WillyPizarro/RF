@@ -18,7 +18,7 @@ import pe.prototipo.movilbuscador.api.util.PyTexto;
 /**
  * Prueba diferencial propia de DEV-B (no cuenta para el veredicto): la foto de referencia contra lo que
  * hacen Python 3.12 y httpx 0.28.1 en la imagen de la API en Python ({@code diferencial-referencia.tsv},
- * generado por {@code diferencial/genera_referencia.py}).
+ * generado por {@code services/api-java/diferencial/genera_referencia.py}, en la etiqueta api-python-referencia).
  */
 class DiferencialReferenciaTest {
 

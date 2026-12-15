@@ -16,7 +16,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Prueba diferencial propia de DEV-B (no cuenta para el veredicto): Content-Encoding como httpx 0.28.1
- * ({@code diferencial-cuerpos.tsv}, de {@code diferencial/genera_cuerpos.py}), y la decodificacion
+ * ({@code diferencial-cuerpos.tsv}, de {@code services/api-java/diferencial/genera_cuerpos.py} en la
+ * etiqueta api-python-referencia), y la decodificacion
  * UTF-8 con reemplazo como CPython.
  */
 class DiferencialCuerposTest {

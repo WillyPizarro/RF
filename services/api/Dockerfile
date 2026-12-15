@@ -3,10 +3,10 @@
 # Dos etapas: build con Maven y Temurin 21 JDK; ejecucion con Temurin 21 JRE fijado por version,
 # usuario sin privilegios (UID 10001), sin python, sin codigo fuente ni pruebas.
 # El contrato publicado (contratos/api/openapi.json) llega por el contexto adicional "contratos"
-# (docker-compose.java.yml) y se sirve tal cual en /openapi.json (1.2).
+# (infra/docker-compose.yml) y se sirve tal cual en /openapi.json (1.2).
 
 FROM maven:3.10.2-eclipse-temurin-21-noble AS build
-WORKDIR /build/services/api-java
+WORKDIR /build/services/api
 COPY --from=contratos openapi.json /build/contratos/api/openapi.json
 COPY pom.xml ./
 RUN --mount=type=cache,target=/root/.m2 mvn -B -q dependency:go-offline
@@ -16,7 +16,7 @@ RUN --mount=type=cache,target=/root/.m2 mvn -B -q -DskipTests package
 FROM eclipse-temurin:21.0.13.1_2-jre-noble
 RUN useradd --create-home --uid 10001 api
 WORKDIR /app
-COPY --from=build /build/services/api-java/target/api.jar /app/api.jar
+COPY --from=build /build/services/api/target/api.jar /app/api.jar
 # Flyway no manda datos de uso a Redgate.
 ENV REDGATE_DISABLE_TELEMETRY=true
 USER api

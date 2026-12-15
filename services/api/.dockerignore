@@ -1,4 +1,7 @@
+tests/
 target/
 .idea/
 *.iml
 .env
+.gitignore
+.gitattributes
