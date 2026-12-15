@@ -16,8 +16,7 @@ Tres formas de correr:
    Las peticiones salen desde la red `interna`, que es justo el camino que el contrato permite
    (sección 8, "Desde la API sí"). Desde CONTRATO-API-JAVA v1.9 §4.2 salen del contenedor de
    pruebas del arnés (`services/api/tests/arnes_api.py`, `compose.pruebas.yml`) y no de dentro
-   de `api` (`exec -T api python`): la API en Java no tiene `python`. Con `--api-java`, el
-   compose lleva además el override de la API en Java (CONTRATO-API-JAVA §5).
+   de `api` (`exec -T api python`): la API en Java no tiene `python`.
 
 3. Igual que 2 más `--reinicio`: además reinicia `simuladores` para probar el determinismo de la
    semilla y que todas las fuentes arrancan en `normal`. Interrumpe el simulador unos segundos.
@@ -69,8 +68,6 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         default=False,
         help="Permite reiniciar el contenedor simuladores (determinismo y modos al arrancar).",
     )
-    if _ruta_arnes().is_file():  # dentro del contenedor (forma 1) no está, ni hace falta
-        _arnes().agregar_opcion_api_java(parser, "simuladores")
 
 
 def _ruta_arnes() -> Path:
@@ -91,13 +88,7 @@ def _arnes():
     return sys.modules["arnes_api"]
 
 
-_API_JAVA = False
 _PRUEBAS = None
-
-
-def pytest_configure(config: pytest.Config) -> None:
-    global _API_JAVA
-    _API_JAVA = bool(config.getoption("--api-java", default=False))
 
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
@@ -170,8 +161,7 @@ def _a_respuesta(d: dict) -> Respuesta:
 
 def _compose_base() -> list[str]:
     assert RAIZ_REPO is not None
-    # Sin docker-compose.fotos.yml, como antes; con --api-java, el override de §5.
-    cmd = ["docker", "compose"] + _arnes().archivos_compose(RAIZ_REPO, _API_JAVA, con_fotos=False)
+    cmd = ["docker", "compose"] + _arnes().archivos_compose(RAIZ_REPO, con_fotos=False)
     env_file = RAIZ_REPO / "infra" / ".env"
     if env_file.exists():
         cmd += ["--env-file", str(env_file)]

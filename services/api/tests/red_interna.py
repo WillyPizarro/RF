@@ -12,8 +12,7 @@ arrancar. Lo que se puede probar dentro de la red interna se prueba ahí, en `ht
   archivo de entorno temporal, fuera del repositorio, para probar que cambiar los parámetros no
   exige tocar código. Al final de la sesión se vuelve a `infra/.env`.
 
-Regla 7 del encargo: siempre con `infra/docker-compose.yml` + `infra/docker-compose.fotos.yml`
-(y, con `--api-java`, el override de CONTRATO-API-JAVA §5).
+Regla 7 del encargo: siempre con `infra/docker-compose.yml` + `infra/docker-compose.fotos.yml`.
 Solo biblioteca estándar más pytest.
 """
 
@@ -107,10 +106,9 @@ def leer_env(ruta: Path) -> dict[str, str]:
 class Sistema:
     """Acceso a la API (red interna), a la bitácora y a la configuración de la API."""
 
-    def __init__(self, raiz: Path, espera_max: float, api_java: bool = False) -> None:
+    def __init__(self, raiz: Path, espera_max: float) -> None:
         self.raiz = raiz
         self.espera_max = espera_max
-        self.api_java = api_java
         self._pruebas: ContenedorPruebas | None = None
         self.env_base = raiz / "infra" / ".env"
         self.env_actual = self.env_base
@@ -120,7 +118,7 @@ class Sistema:
 
     # ---------------------------------------------------------------- compose
     def _base(self, env: Path | None = None) -> list[str]:
-        cmd = ["docker", "compose"] + archivos_compose(self.raiz, self.api_java)
+        cmd = ["docker", "compose"] + archivos_compose(self.raiz)
         env = env or self.env_actual
         if env.is_file():
             cmd += ["--env-file", str(env)]
@@ -135,7 +133,7 @@ class Sistema:
 
     def comando(self, nombre: str) -> list[str]:
         """Comando de la imagen de `api` para `run --rm api …` (CONTRATO-API-JAVA §3.6)."""
-        return comando_api(nombre, self.api_java)
+        return comando_api(nombre)
 
     def id_contenedor(self, servicio: str) -> str | None:
         return id_contenedor(self._base(self.env_base), servicio, self.raiz)

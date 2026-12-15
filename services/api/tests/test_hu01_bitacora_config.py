@@ -136,8 +136,8 @@ def _ids(s, clave):
 
 
 def test_carga_de_usuarios_idempotente(config_intentos_alto, clave):
-    """§6 'Carga de usuarios' y 'Usuarios fijos': `python -m app.cargar_usuarios` en el
-    contenedor api (contra Java, `cargar-usuarios`, CONTRATO-API-JAVA §3.6) corre dos veces sin error; después siguen los mismos usuarios (mismos id),
+    """§6 'Carga de usuarios' y 'Usuarios fijos': `cargar-usuarios` (CONTRATO-API-JAVA §3.6)
+    corre dos veces sin error; después siguen los mismos usuarios (mismos id),
     con su rol, e inactivo1 sigue inactivo. Veredicto A2: con BLOQUEO_INTENTOS=1000 (§6) el
     contador de inactivo1 no llega al bloqueo, sea cual sea su valor previo."""
     config_defecto = config_intentos_alto

@@ -1,7 +1,6 @@
 """CONTRATO-API-JAVA v1.11 §4.3 N10 (V27): margen de 5 s solo en `iat` y `nbf`; `exp` sin margen.
 
-Solo con `--api-java`: contra Python se omite, porque V27 es una diferencia admitida (Python de
-`main` rechaza `iat > ahora` sin margen).
+Aplicable a la API Java del compose base desde el corte (v1.12 §7.1).
 
 Cómo (ENCARGO-API-JAVA M-16):
 - La sesión es real: login de `agente1` por la red interna, así que `sid` y `sub` son válidos.
@@ -26,12 +25,6 @@ import pytest
 
 from ayudas_hu01 import RUTA_ME
 from red_interna import leer_env
-
-pytestmark = pytest.mark.skipif(
-    "not config.getoption('--api-java')",
-    reason="N10 solo con --api-java: V27 es una diferencia admitida de Java (contra Python se omite)",
-)
-
 
 def _b64(datos: bytes) -> str:
     return base64.urlsafe_b64encode(datos).decode("ascii").rstrip("=")

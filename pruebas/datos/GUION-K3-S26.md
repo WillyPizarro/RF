@@ -20,7 +20,7 @@
 |---|---|---|---|---|
 | P.1 | DEV → LEAD → PM | Pasos para el humano, en español simple, a más tardar el **sábado 6-dic**: opciones de desarrollador y depuración USB en el S26 Ultra, autorizar la PC, instalar la CA de NGINX (huella `14:74:99:F3…98:D2`) como certificado de usuario, y cómo se deshace cada cosa | Enviados | |
 | P.2 | DEV | Dos APK **del mismo commit** (el definitivo del bloque, después del 4-dic) en `Movil_Buscador_apk\HU-05\K3\`, con `SHA256SUMS`: **release** (firmado con la llave de fuera del repositorio) y **depuración** | SHA-256 anotados | |
-| P.3 | TESTER | La galería tiene 20 personas: `docker exec -i movil-buscador-api-1 python -c "import httpx;print(httpx.get('http://motor:8002/salud').text)"` | `personas: 20`, `version_umbral` anotado y `version_galeria` anotada | |
+| P.3 | TESTER | Consultar la galería desde el contenedor del motor. `docker exec movil-buscador-motor-1 python -c "from urllib.request import urlopen; print(urlopen('http://localhost:8002/salud', timeout=10).read().decode())"` | `personas: 20`, `version_umbral` anotado y `version_galeria` anotada | |
 | P.4 | TESTER | Carpeta fuera del repositorio para sacar una foto de galería durante el paso 4: `C:\Willy\Trabajo\MININTER\pruebas-rostros\galeria-fuera-k3\`, vacía | Existe y está vacía | |
 
 ## El 8-dic

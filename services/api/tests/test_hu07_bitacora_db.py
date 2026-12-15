@@ -104,8 +104,7 @@ def test_el_dueno_tampoco_por_el_trigger(s, op):
 
 
 def test_base_recien_migrada(s):
-    """§1 'Base recién migrada' (v2): `run --rm api alembic upgrade head` (contra Java,
-    `run --rm api migrar`, CONTRATO-API-JAVA §3.6) con
+    """§1 'Base recién migrada' (v2): `run --rm api migrar` (CONTRATO-API-JAVA §3.6) con
     MIGRACION_DATABASE_URL apuntando a una base vacía deja la tabla, los permisos y los
     triggers listos."""
     env = leer_env(s.env_base)

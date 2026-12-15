@@ -245,3 +245,25 @@ Receta de DEV-B (su informe §M-12), solo lectura sobre el compose, solo contra 
 - **Secretos:** 0 líneas con `eyJ` en los logs de `api` (el log de diagnóstico estaba apagado) y 0 apariciones de `JWT_SECRETO` en la salida de pytest.
 
 **Pendiente, no es del TESTER:** restaurar `-hu05` y borrar `-java/infra/.env` (lo hace el LEAD).
+
+## 7. M-18 paso 3 (15-dic): arnés después del corte
+
+En `hu-09-java`, con la API trasladada a `services/api` en `6294cf1`, las tres suites usan la API Java del compose base. Se retiraron `--api-java` y el override de Java del arnés. N10 y HU-09 están habilitadas en las corridas de integración. Se conservaron las aserciones y los nombres de las pruebas. El control de carga y el paso P.3 consultan la salud desde el contenedor del motor. El guion del VPS usa `cargar-usuarios`.
+
+Comandos de recolección ejecutados desde la raíz del worktree, uno por llamada en PowerShell.
+
+```powershell
+C:/Willy/Trabajo/MININTER/venv-pruebas/Scripts/python.exe -B -m pytest --collect-only -q -p no:cacheprovider --rootdir services/api services/api/tests --integracion --url-base https://localhost:8443
+C:/Willy/Trabajo/MININTER/venv-pruebas/Scripts/python.exe -B -m pytest --collect-only -q -p no:cacheprovider services/simuladores/tests --integracion
+C:/Willy/Trabajo/MININTER/venv-pruebas/Scripts/python.exe -B -m pytest --collect-only -q -p no:cacheprovider services/motor/tests --integracion
+```
+
+Con la salida de `services/api/pyproject.toml`, `--rootdir services/api` conserva los identificadores de API con prefijo `tests/`. Para comparar con los XML de `Movil_Buscador_capturas/HU09/suite-2060596/`, convertí cada ruta de prueba a su nombre de módulo en JUnit y conservé el nombre de prueba con sus parámetros. Los pares `classname` y `name` coinciden prueba por prueba, en el mismo orden.
+
+| Suite | Recogidas | Identificadores ausentes o adicionales |
+|---|---:|---:|
+| API | 416 | 0 |
+| Simuladores | 147 | 0 |
+| Motor | 13 | 0 |
+
+La futura corrida de API del paso 4 debe conservar `--rootdir services/api` para que su XML se pueda comparar con `api.xml`. La verificación del paso 3 se limitó a la recolección. Los resultados de ejecución y el turno de compose corresponden al paso 4 del LEAD.

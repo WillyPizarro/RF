@@ -1,14 +1,11 @@
-"""Arnés común para correr las suites contra la API en Python o en Java (CONTRATO-API-JAVA v1.9
-§4.2, §5 y §3.6; ENCARGO-API-JAVA M-6 y M-7). Lo usan `services/api/tests`,
+"""Arnés común para correr las suites contra la API Java (CONTRATO-API-JAVA v1.12
+§4.2, §3.6 y §7.1; ENCARGO-API-JAVA M-18). Lo usan `services/api/tests`,
 `services/motor/tests` y `services/simuladores/tests`.
 
 Solo mecanismo; no cambia nada de lo que comparan las pruebas:
 
-- `archivos_compose`: `-f` del compose del proyecto. Con `--api-java` agrega el *override*
-  `services/api-java/docker-compose.java.yml` (de DEV-B: aquí solo se usa su ruta). Sin la
-  opción, todo corre contra Python como antes.
-- `comando_api`: los comandos de la imagen de `api` según la API (§3.6): contra Python los de
-  siempre, contra Java `migrar` y `cargar-usuarios`.
+- `archivos_compose`: base del proyecto y montaje de fotos cuando corresponda.
+- `comando_api`: los comandos `migrar` y `cargar-usuarios` de la imagen de `api` (§3.6).
 - `ContenedorPruebas`: el contenedor de pruebas propio en la red `interna`
   (`compose.pruebas.yml`). Los pedidos desde la red interna salen de él: nada del arnés corre
   `python` dentro de `api`.
@@ -18,7 +15,7 @@ Solo mecanismo; no cambia nada de lo que comparan las pruebas:
   (`--pid=container:<id>`, con `CAP_SYS_PTRACE` solo en el auxiliar) y recorre
   `/proc/1/root` (v1.9; `docker export` y `docker cp` no ven los `tmpfs`).
 
-Solo biblioteca estándar más pytest.
+Solo biblioteca estándar.
 """
 
 from __future__ import annotations
@@ -28,18 +25,13 @@ import os
 import subprocess
 from pathlib import Path
 
-import pytest
-
 AQUI = Path(__file__).resolve().parent
 COMPOSE_PRUEBAS = AQUI / "compose.pruebas.yml"
 SERVICIO_PRUEBAS = "pruebas"
 IMAGEN_PRUEBAS = "python:3.12.8-slim"  # la misma de compose.pruebas.yml y de motor-doble
-RUTA_OVERRIDE_JAVA = Path("services") / "api-java" / "docker-compose.java.yml"  # §5
-
-# §3.6: (Python, Java). Contra Python, exactamente los comandos de antes de la M-6.
 COMANDOS_API = {
-    "cargar_usuarios": (["python", "-m", "app.cargar_usuarios"], ["cargar-usuarios"]),
-    "migrar_esquema": (["alembic", "upgrade", "head"], ["migrar"]),
+    "cargar_usuarios": ["cargar-usuarios"],
+    "migrar_esquema": ["migrar"],
 }
 
 
@@ -52,44 +44,18 @@ def _correr(cmd: list[str], *, cwd: Path | None = None, entrada: str | None = No
 
 # --------------------------------------------------------------------------- compose
 
-def override_java(raiz: Path) -> Path:
-    return raiz / RUTA_OVERRIDE_JAVA
-
-
-def archivos_compose(raiz: Path, api_java: bool, con_fotos: bool = True) -> list[str]:
-    """Los `-f` del proyecto: base, fotos (si existe y `con_fotos`) y, con `--api-java`, el
-    override de §5. `con_fotos=False` conserva el comando de las suites que hoy no lo usan
-    (simuladores). Si se pidió Java y el override no existe, falla: nunca corre contra Python
-    sin decirlo."""
+def archivos_compose(raiz: Path, *, con_fotos: bool = True) -> list[str]:
+    """Devuelve los argumentos del compose base y del montaje opcional de fotos."""
     args = ["-f", str(raiz / "infra" / "docker-compose.yml")]
     fotos = raiz / "infra" / "docker-compose.fotos.yml"
     if con_fotos and fotos.is_file():
         args += ["-f", str(fotos)]
-    if api_java:
-        ov = override_java(raiz)
-        if not ov.is_file():
-            pytest.fail(f"--api-java: no existe {RUTA_OVERRIDE_JAVA.as_posix()} "
-                        "(CONTRATO-API-JAVA §5)")
-        args += ["-f", str(ov)]
     return args
 
 
-def agregar_opcion_api_java(parser: pytest.Parser, grupo: str) -> None:
-    """`--api-java` en el conftest de cada suite (si ya existe, por correr suites juntas, no
-    se agrega de nuevo)."""
-    try:
-        parser.getgroup(grupo).addoption(
-            "--api-java", action="store_true", default=False,
-            help="Corre contra la API en Java: agrega -f services/api-java/docker-compose.java.yml "
-                 "(CONTRATO-API-JAVA §5). Sin la opción, contra la API en Python.")
-    except ValueError:
-        pass
-
-
-def comando_api(nombre: str, api_java: bool) -> list[str]:
+def comando_api(nombre: str) -> list[str]:
     """Comando de la imagen de `api` (§3.6) para `run --rm api <comando>`."""
-    python, java = COMANDOS_API[nombre]
-    return list(java if api_java else python)
+    return COMANDOS_API[nombre].copy()
 
 
 # ------------------------------------------------------------------- docker inspect

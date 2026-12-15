@@ -1,8 +1,7 @@
 """CONTRATO-HU-09 v1.4 §1 y §2 (§5, primera fila): `GET` / `POST /v1/consultas/{id}/aviso-105` y
 el evento `AVISO_105_SIMULADO`, de caja negra contra la API.
 
-**Solo con `--api-java`** (§8.1 punto 3): la API en Python no tiene el *endpoint*, así que sin la
-opción todo el módulo se omite (como N10 de CONTRATO-API-JAVA).
+Aplicable a la API Java del compose base desde el corte (CONTRATO-API-JAVA v1.12 §7.1).
 
 Cómo se arma cada consulta:
 - placa: `POST /v1/consultas/placa` con `ZZA-101` (con requisitoria), `ZZB-201` (sin) y `ZZZ-999`
@@ -15,8 +14,8 @@ Cómo se arma cada consulta:
 Las solicitudes simultáneas (dos `POST` a la vez) salen en paralelo desde el contenedor de pruebas
 de la red interna (`en_paralelo` de `test_hu06_revision.py`).
 
-Solo anfitrión, con el compose arriba con el override de Java:
-    pytest services/api/tests/test_hu09_aviso_105.py --integracion --api-java
+Solo anfitrión, con el compose arriba:
+    pytest services/api/tests/test_hu09_aviso_105.py --rootdir services/api --integracion
 """
 
 from __future__ import annotations
@@ -35,12 +34,6 @@ from test_hu05_rostro import (  # noqa: F401  (fixtures y utilidades, sin prueba
 )
 from test_hu06_revision import candidato, decidir, en_paralelo, eventos_de  # noqa: F401
 from ayudas_rostro import jpeg_con_orden
-
-pytestmark = pytest.mark.skipif(
-    "not config.getoption('--api-java')",
-    reason="HU-09 §8.1: las pruebas de la API de HU-09 corren solo con --api-java "
-           "(la API en Python no tiene el endpoint)",
-)
 
 EVENTO = "AVISO_105_SIMULADO"
 CAMPOS_GET = {"consulta_id", "tipo", "habilitado", "registrado_en", "mensaje"}

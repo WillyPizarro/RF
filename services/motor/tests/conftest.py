@@ -6,7 +6,6 @@ del contenedor de pruebas del arnés (`services/api/tests/arnes_api.py`, `compos
 no de dentro de `api` (`exec -T api python`): la API en Java no tiene `python`. Solo anfitrión,
 con el sistema arrancado **desde este worktree**:
     pytest services/motor/tests --integracion              # contra la API en Python
-    pytest services/motor/tests --integracion --api-java   # con el override de la API en Java
 (Aparte de services/api/tests y services/simuladores/tests: cada carpeta declara --integracion.)
 
 Solo biblioteca estándar más pytest (y pyyaml/jsonschema para validar contra el yaml).
@@ -46,7 +45,6 @@ def pytest_addoption(parser: pytest.Parser) -> None:
             help="Corre contra el sistema arrancado (docker compose, con el motor).")
     except ValueError:
         pass
-    _arnes().agregar_opcion_api_java(parser, "motor")
 
 
 def _arnes():
@@ -63,7 +61,6 @@ def _arnes():
     return sys.modules["arnes_api"]
 
 
-_API_JAVA = False
 _PRUEBAS = None
 
 
@@ -82,9 +79,7 @@ def pytest_collection_modifyitems(config, items) -> None:
 
 
 def pytest_configure(config) -> None:
-    global _API_JAVA
     config.addinivalue_line("markers", "sin_sistema: no necesita docker")
-    _API_JAVA = bool(config.getoption("--api-java", default=False))
 
 
 def leer_env(ruta: Path) -> dict[str, str]:
@@ -101,8 +96,7 @@ def leer_env(ruta: Path) -> dict[str, str]:
 def compose(*args: str, entrada: str | None = None, timeout: float = 300,
             env: Path | None = None) -> subprocess.CompletedProcess:
     assert RAIZ_REPO is not None
-    # Con --api-java, además el override de CONTRATO-API-JAVA §5.
-    cmd = ["docker", "compose"] + _arnes().archivos_compose(RAIZ_REPO, _API_JAVA)
+    cmd = ["docker", "compose"] + _arnes().archivos_compose(RAIZ_REPO)
     env = env or RAIZ_REPO / "infra" / ".env"
     if env.is_file():
         cmd += ["--env-file", str(env)]
@@ -156,7 +150,7 @@ def desde_api(peticiones: list[dict]) -> list[Resp]:
             q["crudo"] = base64.b64encode(q["crudo"]).decode("ascii")
         ps.append(q)
     if _PRUEBAS is None:
-        base = ["docker", "compose"] + _arnes().archivos_compose(RAIZ_REPO, _API_JAVA)
+        base = ["docker", "compose"] + _arnes().archivos_compose(RAIZ_REPO)
         env = RAIZ_REPO / "infra" / ".env"
         if env.is_file():
             base += ["--env-file", str(env)]

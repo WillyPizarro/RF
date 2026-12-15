@@ -1,6 +1,6 @@
 """Estado del compose antes y después de la carga (M-31 B2.4 y B2.6). Solo lectura.
 
-- GET http://motor:8002/salud desde el contenedor api: personas, version_galeria, version_modelo y version_umbral
+- GET /salud desde el propio contenedor motor: personas, version_galeria, version_modelo y version_umbral
   contra la línea base (20, g-99503df178596f0b, ...).
 - GET /v1/salud por el proxy.
 - Revisiones pendientes: GET /v1/revisiones como revisor1 (solo cuenta; nunca decide).
@@ -26,9 +26,14 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     ok = True
-    out = subprocess.run(["docker", "exec", "-i", "movil-buscador-api-1", "python", "-c",
-                          "import httpx;print(httpx.get('http://motor:8002/salud').text)"],
-                         capture_output=True, text=True, check=True).stdout
+    consulta_salud = (
+        "from urllib.request import urlopen; "
+        "print(urlopen('http://localhost:8002/salud', timeout=10).read().decode())"
+    )
+    out = subprocess.run(
+        ["docker", "exec", "movil-buscador-motor-1", "python", "-c", consulta_salud],
+        capture_output=True, text=True, encoding="utf-8", check=True, timeout=30,
+    ).stdout
     salud = json.loads(out)
     for k, v in comun.LINEA_BASE_MOTOR.items():
         igual = salud.get(k) == v

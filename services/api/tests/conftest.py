@@ -83,9 +83,6 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         help="URL pública del proxy. Por defecto: URL_BASE_PRUEBAS, o https://localhost con el "
              "PROXY_PUERTO_HTTPS de infra/.env si está definido (ENCARGO-HU-03-07, puerto alterno).",
     )
-    from arnes_api import agregar_opcion_api_java
-
-    agregar_opcion_api_java(parser, "esqueleto")
     grupo.addoption(
         "--espera-max",
         type=float,
@@ -218,18 +215,16 @@ def cliente(pytestconfig: pytest.Config, proxy_disponible: bool) -> ClienteHttp:
 
 
 class Compose:
-    def __init__(self, espera_max: float, api_java: bool = False) -> None:
+    def __init__(self, espera_max: float) -> None:
         self.espera_max = espera_max
-        self.api_java = api_java
         self._pruebas = None
 
     def _base(self) -> list[str]:
         from arnes_api import archivos_compose
 
         # ENCARGO-HU-01-02 regla 7: siempre con el montaje de fotos, para no recrear
-        # `simuladores` sin él (lección del veredicto de HU-08). Con --api-java, además el
-        # override de CONTRATO-API-JAVA §5.
-        cmd = ["docker", "compose"] + archivos_compose(RAIZ_REPO, self.api_java)
+        # `simuladores` sin él (lección del veredicto de HU-08).
+        cmd = ["docker", "compose"] + archivos_compose(RAIZ_REPO)
         if ENV_FILE is not None and ENV_FILE.exists():
             cmd += ["--env-file", str(ENV_FILE)]
         return cmd
@@ -291,7 +286,7 @@ def compose(pytestconfig: pytest.Config) -> Compose:
             "No se encontró infra/docker-compose.yml subiendo desde services/api/tests: "
             "correr desde el repositorio en el anfitrión"
         )
-    return Compose(pytestconfig.getoption("--espera-max"), pytestconfig.getoption("--api-java"))
+    return Compose(pytestconfig.getoption("--espera-max"))
 
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
@@ -412,8 +407,7 @@ def sistema(pytestconfig: pytest.Config):
 
     if RAIZ_REPO is None:
         pytest.fail("Correr desde el anfitrión: pytest services/api/tests --integracion")
-    s = Sistema(RAIZ_REPO, pytestconfig.getoption("--espera-max"),
-                api_java=pytestconfig.getoption("--api-java"))
+    s = Sistema(RAIZ_REPO, pytestconfig.getoption("--espera-max"))
     # Veredicto B1 (LEAD, hallazgo 1): una sesión cortada dejó la api con BLOQUEO_INTENTOS=1000
     # y la siguiente la dio por infra/.env. Se comprueba al empezar y, si difiere, se recrea.
     distintas = s.asegurar_config_base(CLAVES_CONFIGURABLES)
