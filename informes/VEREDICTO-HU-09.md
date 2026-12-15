@@ -110,4 +110,18 @@ Ningún desacuerdo pasó de una vuelta. Los arbitrajes anteriores están en `ENC
 
 ## 9. PR
 
-**Depende de `api-java`:** esta rama la incluye y no puede entrar a `main` antes que ella o por separado. En esta rama no hay un veredicto de la API en Java (`informes/VEREDICTO-API-JAVA.md` no existe). **Decidido (humano vía PM, 2026-12-15): un solo PR con la API en Java**, después del corte en esta rama (CONTRATO-HU-09 v1.9 §8.2). Falta la adenda con la suite del corte. **Sin push ni merge hasta su OK.**
+**Depende de `api-java`:** esta rama la incluye y no puede entrar a `main` antes que ella o por separado. El veredicto de la API en Java es `informes/VEREDICTO-API-JAVA.md`. **Decidido (humano vía PM, 2026-12-15): un solo PR con la API en Java**, después del corte en esta rama (CONTRATO-HU-09 v1.9 §8.2). La suite del corte está en la §10. **Sin push ni merge hasta su OK.**
+
+## 10. Adenda (2026-12-15): después del corte de la API en Java
+
+**El veredicto se mantiene: 🟢 VERDE con `NO VERIFICADO`.** La API en Java pasó a `services/api/` (CONTRATO-API-JAVA v1.12 §7.1). El código de la app no cambió desde `2060596`. El *endpoint* de HU-09 se trasladó sin cambios.
+
+**Suite completa sobre `490e084`**, comparada prueba por prueba con la de `2060596`:
+- **API 416: 392 verdes, 1 rojo, 23 omitidas.** El rojo es de HU-01 (`test_campos_de_cada_evento`), **no de HU-09**. Se apartó la prueba; arreglo `faa48b5`, 30 de 30 repeticiones en verde y su archivo completo en verde.
+- Simuladores 147 (136/0/11), motor 13 de 13, Flutter 264 de 264 y `analyze` limpio: igual que antes.
+
+**HU-09:** `test_hu09_aviso_105.py`, **35 de 35** en esa suite, ya sin `--api-java`. Se repitió sobre `8dae1b1`, porque cambió el doble del motor: otra vez 35 de 35.
+
+Los 10 `NO VERIFICADO` de la §7 siguen iguales. Los aceptó el humano para el MVP; los puntos 2, 3, 4 y 6 son condición antes de un piloto. El detalle del corte está en `VEREDICTO-API-JAVA.md`.
+
+**Sin push del LEAD.** El PR es uno solo, con la API en Java, y espera el OK del humano.
