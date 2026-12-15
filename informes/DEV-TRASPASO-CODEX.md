@@ -89,3 +89,16 @@ Un ROJO se anota y se avisa al LEAD en el momento; no se arregla en la sesión. 
 - **Últimos commits DEV-A anteriores a este cierre.** `54f0ba9` dejó el traspaso inicial. El guion final aceptado reúne `900e1a1` (R1 con rostros sintéticos por `integration_test`), `3fc909b` (nombre exacto del caso y plan B) y `e95b6d9` (`--no-uninstall` en IT.1a a IT.1d).
 - **Pendientes.** Nada a medias. La comprobación de hoy se hizo sin teléfono ni compilación. Queda pendiente la verificación en el S23. El APK debug se compila cuando el LEAD dé el aviso de la sesión.
 - **Sábado 12-dic, hora por confirmar por el PM.** Al aviso del LEAD, compilar el APK debug, comunicar su SHA-256, verificar el S23 con `adb devices` y hacer la preparación del guion §2. Con el humano y el PM, ejecutar IT.1, R1 con rostros sintéticos e IT.2, y seguir los pasos de placa, ubicación, revisión y UX. El LEAD maneja el turno de Compose y los cambios del simulador para A13. Registrar los resultados según el guion, hacer la limpieza del §8 y ejecutar `flutter clean` en `apps/movil` según la adenda 7. Volcar el resultado en `informes/DEV-HU-09.md` y avisar al LEAD.
+
+## Estado vigente al 15-dic-2026
+
+DEV-A en `hu-09-java`. Nada a medias y sin encargo activo. HU-09 quedó **verde con NO VERIFICADO** en `e67daf0`. La suite cerró con 806 verdes, 0 rojos y 34 omitidas. [Veredicto de HU-09](VEREDICTO-HU-09.md).
+
+Commits de DEV-A del 15-dic:
+
+- `b4c872f` y `0a2902f` — Guion M-12, resultados y limpieza de la sesión S23.
+- `6b9bd6f` — M-14, retiro de «PA 24» de Filtros.
+- `1631583`, `eb05b15` y `bf943f6` — M-15, guía de probadores, preparación O4 en el manual y retoque de la guía.
+- `44e1b54` y `2060596` — M-16 y M-17, textos de resultados y motivos en la bitácora.
+
+El siguiente encargo será el corte de la API Java. DEV-A empieza **solo con el aviso del LEAD**. [CONTRATO-API-JAVA v1.12 §7.1](../docs/contratos/CONTRATO-API-JAVA.md) y [ENCARGO-API-JAVA M-18, paso 2](../docs/contratos/ENCARGO-API-JAVA.md).
