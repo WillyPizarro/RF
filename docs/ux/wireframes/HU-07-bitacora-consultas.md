@@ -17,10 +17,10 @@ E1 y E2 se cumplen sobre todo en el backend: la bitácora solo admite insercione
 ```
 ┌──────────────────────────────┐
 │ Bitácora               [Salir│
-│ Rol: Supervisor      [PA 24] │
+│ Rol: Supervisor              │
 ├──────────────────────────────┤
 │ ┌ - - - - - - - - - - - - -┐ │
-│ │ Filtros ▾         [PA 24]│ │  ← plegados; un toque los abre
+│ │ Filtros ▾                │ │  ← plegados; un toque los abre
 │ └ - - - - - - - - - - - - -┘ │
 │ 18/11 11:10 · revisor1       │
 │  Revisión · V-0007 · Descart.│
@@ -50,11 +50,12 @@ E1 y E2 se cumplen sobre todo en el backend: la bitácora solo admite insercione
 - Tipos que se ven en el prototipo: inicio de sesión, intento fallido, cuenta bloqueada, consulta de placa, verificación de rostro, decisión de revisión, revisión vencida, captura eliminada (`CAPTURA_ELIMINADA`, ADR-0008, con su causa: decisión del revisor o vencimiento de 24 h), acceso denegado, error.
 - Las revisiones vencidas solo se ven aquí (HU-06 E4: salen de la cola del revisor). Llevan la marca PA 23.
 - Sin botones de editar, borrar ni exportar.
+- **Sin marcas internas en pantalla** (CONTRATO-HU-07 v8, decisión del humano del 2026-12-15): la app no muestra "PA 24". El PA 24 sigue abierto, solo en los documentos. La marca `[PA 23]` del dibujo es una nota de este documento; tampoco se ve en la app.
 
 ### BIT-01 · filtros desplegados (CONTRATO-HU-07 v3 y v4, 2026-11-19)
 ```
 │ ┌ - - - - - - - - - - - - -┐ │
-│ │ Filtros ▴         [PA 24]│ │
+│ │ Filtros ▴                │ │
 │ │ Usuario                  │ │
 │ │ [______________________] │ │
 │ │ Desde        Hasta       │ │
@@ -99,7 +100,7 @@ E1 y E2 se cumplen sobre todo en el backend: la bitácora solo admite insercione
 
 ## Elementos no solicitados (aprobados el 2026-11-18)
 - Toda la pantalla de consulta: HU-07 define qué se registra, no quién lo consulta (PA 24). Se diseñó porque el encargo pide "bitácora" en el prototipo navegable.
-- Filtros (marcados PA 24).
+- Filtros (PA 24).
 
 ## Puntos abiertos que afectan el diseño
 - PA 24: quién la consulta, desde dónde y con qué filtros.
