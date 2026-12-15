@@ -1,14 +1,177 @@
 # CONTRATO — DESPLIEGUE-01 Despliegue temprano en el VPS y APK para probadores
 
 **Tipo:** Feature (despliegue)
-**Versión:** v2.2
-**Estado:** v1 aprobada (2026-11-19, humano vía PM) · v2 aprobada (humano vía PM, 2026-11-24) · v2.1 aprobada tal cual (humano vía PM, 2026-11-25) · **v2.2 aprobada (humano vía PM, 2026-11-25)**
+**Versión:** v3 (propuesta)
+**Estado:** v1 aprobada (2026-11-19, humano vía PM) · v2 aprobada (humano vía PM, 2026-11-24) · v2.1 aprobada tal cual (humano vía PM, 2026-11-25) · **v2.2 aprobada (humano vía PM, 2026-11-25)** · **v3 propuesta (2026-12-15), sin aprobar**
 **Origen:** encargo PM → LEAD (2026-11-19, decisión del humano): el MININTER y el equipo prueban desde **sus** celulares en el demo del **jueves 10-dic**. **v2:** encargo PM → LEAD (2026-11-24, tarea 2): NGINX en lugar de Caddy (ADR-0018) y el APK de Flutter descargable desde una ruta protegida del VPS (ADR-0018 punto 5, decisión 4 del humano), en lugar del enlace de EAS
 **Alcance:** lo que esté en `main` después del merge de la migración a Flutter (CONTRATO-MIGRACION-FLUTTER: HU-08, HU-01, HU-02, HU-03, HU-07 y HU-04 en la app Flutter). Las HU siguientes se suben después con los mismos comandos (§6)
 **Rama de trabajo:** `despliegue-01` (worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-despliegue`), con la fase A de la v1 ya hecha. **v2.1:** rebasada el 2026-11-25 sobre `main` `7c81105` (merge de MIGRACION-FLUTTER, PR #1) y después sobre `889a91b` (solo `docs/arch`: propuesta de verificación de red de ML Kit). La fase A quedó en `fb2eef2` (DEV), `5b2d45e` (TESTER), `3186a95` y `c98d3ec` (LEAD). La rama anterior se conserva en `backup/despliegue-01-pre-rebase-4fb531c`. `origin/despliegue-01` tiene la historia previa al rebase, así que subirla exige un push forzado de **esta** rama, con autorización del humano
 **Plazo (plan decidido, evaluación del stack §5):** del 6 al 8-dic, después del veredicto de la migración. **v2.1:** la migración se mergeó el 25-nov, así que la fase B puede empezar en cuanto se apruebe esta versión. El humano contrata el VPS, el dominio y Supabase a más tardar el **miércoles 2-dic**. Desplegado, y probado por el humano desde su S23 Ultra **por descarga (no por cable)**, antes del **10-dic**
 
 > **Qué cambia de la v1 a la v2:** el proxy (§1 y §2), el APK y su entrega (§5), los comandos de la app (§6), la guía (§7), el borrado al cierre (§8) y las pruebas del proxy. Lo de Supabase, los secretos y `api_app` (§3 y §4) no cambia, salvo los secretos nuevos. Cada cambio lleva la marca **v2**.
+
+---
+
+## v3 (2026-12-15): instalación mínima con la API en Java
+
+> **Propuesta, sin aprobar.** Esta sección manda sobre el resto del contrato donde se contradigan. Todo salió de leer el código de `main` `464ee8a`: **nada se ejecutó contra el VPS ni contra Supabase**.
+
+### v3.1 Alcance de esta instalación
+
+| Entra | Queda fuera |
+|---|---|
+| Login y roles, consulta de placa, bitácora y aviso simulado al 105 por placa | **Rostro y revisión**, hasta que el humano decida sobre la galería en el servidor |
+| Vultr Santiago (Ubuntu 24.04, 2 vCPU, 4 GB), Supabase Free São Paulo, nombre por `sslip.io` | Dominio propio, deploy key de GitHub (el repositorio es público y se clona por `https`) |
+| Solo datos sintéticos | `docker-compose.fotos.yml` y cualquier foto |
+
+**Rostro sin galería:**
+- El `motor` arranca y su `/salud` da `200` con `"estado":"sin_galeria"`.
+- `/v1/salud` da `200`: solo mira la base y los simuladores.
+- Una consulta de rostro válida responde `503 MOTOR_NO_DISPONIBLE`, nunca "sin coincidencia" (regla 7).
+- La app **sí muestra** la opción de rostro, y la captura viaja al servidor y se procesa en memoria. A los probadores se les pide no usarla.
+- `CAPTURA_LLAVE` queda vacía: la API no puede guardar capturas.
+
+### v3.2 Qué cambia frente a la v2.2
+
+| Tema | v3 |
+|---|---|
+| API | Java 21. Donde el contrato dice `python -m app.migrar` o `app.cargar_usuarios`, son `herramientas migrar` y `herramientas cargar-usuarios` |
+| Migraciones | Flyway V1 a V4, en lugar de Alembic. `migrar` va **antes** de levantar `api` |
+| URL de la base | Mismo formato `postgresql+asyncpg://`; la API la convierte a JDBC. Termina en `?sslmode=require` |
+| Servicios en el VPS | `api`, `simuladores`, `motor`, `proxy` y `certbot` |
+| Clave de los usuarios de prueba | **Nueva y obligatoria.** Nunca la local |
+| Data API de Supabase | **Desactivada.** La API no la usa |
+
+### v3.3 Bloqueos y arreglos
+
+Ningún arreglo exige cambiar código para esta instalación.
+
+| # | Bloqueo | Efecto | Arreglo |
+|---|---|---|---|
+| B1 | `Migrar.java` corre Flyway sin *baseline*. Si `public` ya tiene objetos y no hay historial de Flyway, no migra | `migracion_fallida: FlywayException` | Consulta A. Si sale algo, parar y consultar antes de borrar |
+| B2 | RLS automático: un disparador de Supabase activa RLS en cada tabla nueva. `api_app` no es dueño y no hay políticas | No lee perfiles ni escribe la bitácora: falla el login | Consulta A. Si existe, SQL B antes de migrar |
+| B3 | Data API activa con permisos por defecto para `anon` | Tablas accesibles con la clave pública | Desactivarla en el panel y correr SQL C, **antes** de migrar |
+| B4 | `desplegar.ps1` busca `CERTBOT_EMAIL` con `grep` bajo `set -e` y `pipefail`. Reproducido en la PC: sin la línea, sale con 1 y sin mensaje | Se corta antes del certificado | Línea `CERTBOT_EMAIL=` siempre presente, aunque sea vacía |
+| B5 | Sin `-CargarUsuarios`, el script entra por la entrada estándar y `docker compose run` la puede consumir. El mecanismo se reprodujo en la PC con otro comando: el resto no corre y la salida es 0 | "Despliegue terminado" sin haber levantado nada | Usar **siempre** `-CargarUsuarios`. Después, el DEV agrega `</dev/null` |
+| B6 | `sslip.io` no está en la Public Suffix List: todos sus usuarios comparten el límite de Let's Encrypt | Puede no haber certificado | Intentar una vez. Si responde `rateLimited`, plan B (v3.6) |
+| B7 | Una clave con `@`, `/`, `%`, `#` o `$` rompe la URL o el `.env` | No conecta | Claves hexadecimales (`openssl rand -hex 24`). La clave de la base, solo con letras y números |
+| B8 | Ubuntu en la nube puede traer un archivo en `/etc/ssh/sshd_config.d/` que permite entrar con clave y gana sobre `sshd_config` | SSH acepta claves | Crear `/etc/ssh/sshd_config.d/00-movil.conf` y comprobar con `sshd -T` |
+| B9 | El manual usa `sudo` con `deploy`, que no lo tiene | Fallan los pasos 2.6 y 2.7 | Crear las carpetas como `root` |
+
+**SQL Editor de Supabase**
+
+Consulta A (solo lee):
+
+```sql
+select 'relacion' as tipo, relname::text as nombre from pg_class where relnamespace = 'public'::regnamespace
+union all select 'funcion', proname::text from pg_proc where pronamespace = 'public'::regnamespace
+union all select 'tipo', typname::text from pg_type where typnamespace = 'public'::regnamespace
+union all select 'disparador de evento', evtname || ' -> ' || evtfoid::regproc::text from pg_event_trigger;
+```
+
+Es normal que aparezcan disparadores de evento propios de Supabase; importan los que llaman a una función de `public`.
+
+SQL B, **solo** si la consulta A muestra exactamente estos nombres y con OK del humano:
+
+```sql
+drop event trigger if exists ensure_rls;
+drop function if exists public.rls_auto_enable();
+```
+
+SQL C, antes de migrar:
+
+```sql
+alter default privileges for role postgres in schema public revoke all on tables from anon, authenticated;
+alter default privileges for role postgres in schema public revoke all on sequences from anon, authenticated;
+```
+
+Consulta D, después de migrar. Debe devolver **cero filas**:
+
+```sql
+select c.relname, c.relrowsecurity from pg_class c
+where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+  and (c.relrowsecurity or has_table_privilege('anon', c.oid, 'select,insert,update,delete')
+       or has_table_privilege('authenticated', c.oid, 'select,insert,update,delete'));
+```
+
+### v3.4 Variables del `.env` del VPS
+
+Java **no agrega variables**: la memoria de la JVM está fija en el compose. Al manual §5 le faltan las de motor y captura.
+
+| Variable | Para esta instalación |
+|---|---|
+| `DOMINIO` | La IP con guiones, más `.sslip.io` |
+| `CERTBOT_EMAIL` | La línea tiene que existir; puede ir vacía |
+| `DATABASE_URL` | Rol `api_app.<ref>`, Session pooler, puerto 5432, `?sslmode=require` |
+| `MIGRACION_DATABASE_URL` | Rol `postgres.<ref>`, mismo host, puerto y final |
+| `API_APP_CLAVE` | Hexadecimal. La misma que va dentro de `DATABASE_URL`. Fijarla una vez: el pooler puede tardar en aceptar un cambio |
+| `AUTH_URL`, `AUTH_APIKEY` | La URL de Auth del proyecto, terminada en `/auth/v1`, y la clave publicable |
+| `JWT_SECRETO`, `CLAVE_USUARIOS_PRUEBA` | Nuevas, hexadecimales |
+| `DESCARGA_APK_USUARIO`, `DESCARGA_APK_CLAVE`, `DESCARGA_APK_DIR` | La carpeta es `/opt/movil-buscador-descargas` |
+| `CAPTURA_LLAVE` (falta en el manual) | **Vacía** mientras rostro esté fuera |
+| `MOTOR_TIMEOUT_S`, `MOTOR_UMBRAL_ALTO`, `MOTOR_UMBRAL_BAJO`, `MOTOR_UMBRAL_VERSION`, `CAPTURA_MAX_BYTES`, `CAPTURA_RETENCION_S`, `CAPTURA_PURGA_CADA_S` (faltan en el manual) | No hacen falta hoy. Antes de habilitar rostro, como en `.env.example` |
+| `SIM_FOTOS_LLAVE`, sesión, bloqueo, fuentes y formato de placa | Pueden faltar: rigen los valores por defecto |
+
+`AUTH_ADMIN_CLAVE` **no** va en el archivo: el script la pide sin mostrarla. Tampoco van `PROXY_PUERTO_*`, `POSTGRES_*`, `AUTH_DB_CLAVE` ni `AUTH_JWT_SECRETO`.
+
+### v3.5 Orden de pasos
+
+Los secretos los escribe el humano directamente en el VPS o en Supabase.
+
+1. **PC:** crear la llave SSH (`LLAVE-SSH.md`, paso 1). En la PC no hay ninguna `movil_vps`.
+2. **Vultr:** crear el VPS con la llave pública. Firewall: solo 22, 80 y 443.
+3. **Supabase:** desactivar Data API y el registro abierto; dejar activo el acceso por correo y clave; correr la consulta A y, según el resultado, SQL B; después SQL C.
+4. **VPS, como `root`:** actualizar, instalar Docker, git y ufw; crear `deploy`; B8; las carpetas `/opt/movil-buscador` y `/opt/movil-buscador-descargas` a nombre de `deploy`; 2 GB de *swap* y límite de tamaño para los logs de Docker. Comprobar que `deploy` entra **antes** de cerrar la sesión de `root`.
+5. **VPS, como `deploy`:** clonar por `https` y crear `infra/.env` con permisos `600`.
+6. **PC, terminal del humano:** `.\scripts\desplegar.ps1 464ee8a -CargarUsuarios`. Migra, carga usuarios, levanta, pide el certificado y espera el `200`.
+7. **Supabase:** consulta D.
+8. **Comprobación mínima** (v3.7).
+9. **APK:** `publicar-apk.ps1`. La llave de firma solo está configurada en `Movil_Buscador-flutter`: copiar `key.properties` a la carpeta desde la que se compile (git lo ignora). El teléfono debe desinstalar antes la versión de depuración.
+
+**Si algo falla:** parar y guardar el mensaje. No borrar volúmenes ni tablas, y no repetir el certificado en bucle.
+
+### v3.6 Plan B del certificado: la IP
+
+Certbot emite certificados para una IP con *webroot* desde la versión 5.4; el compose fija la 5.10. Se pone `DOMINIO=<IP>` en el `.env`, se vuelve a levantar `proxy` y se pide en el VPS, con `$C` como en el manual §6:
+
+```
+$C run --rm --entrypoint certbot certbot certonly --webroot -w /var/www/certbot \
+  --ip-address <IP> --preferred-profile shortlived \
+  --register-unsafely-without-email --agree-tos --non-interactive
+$C exec -T proxy /usr/local/bin/movil-certificado-activo.sh --recargar
+```
+
+Dura unos 6 días, así que depende de la renovación automática (cada 12 h; NGINX recarga cada 6 h). El APK se compila con `API_URL=https://<IP>`. **NO VERIFICADO** en este proyecto.
+
+### v3.7 Comprobación mínima
+
+| Caso | Salida esperada |
+|---|---|
+| `GET https://<DOMINIO>/v1/salud`, con certificado válido | `200`, `"bd":"ok"`, `"simuladores":"ok"` |
+| `GET /openapi.json` | `404` |
+| Login de `agente1` con la clave nueva; con una clave equivocada; `inactivo1` | Entra; rechazado; rechazado |
+| `ZZA-101`, `ZZB-201`, `ZZZ-999`, con motivo | Tiene requisitoria; sin requisitoria; placa no registrada |
+| Aviso simulado desde la consulta de `ZZA-101` | Queda registrado como simulado. La API solo guarda si la ubicación estaba disponible, no las coordenadas |
+| Bitácora de `supervisor1`; la misma ruta con `agente1` | Muestra lo anterior; `403` |
+| `pg_stat_activity` | La API entra como `api_app` |
+| `printenv` de `api`, solo nombres | Sin credenciales de administración |
+
+La bitácora es de solo inserción: lo que se registre en estas pruebas queda hasta borrar el proyecto de Supabase.
+
+### v3.8 NO VERIFICADO hasta instalar
+
+- `api_app.<ref>` y Flyway por el Session pooler.
+- La carga de usuarios con una `sb_secret_…`. El código la manda en `apikey` y en `Authorization` con el mismo valor, que es la excepción que admite la documentación de Supabase.
+- Que Supabase acepte los correos `@usuarios.movil-buscador.test`.
+- Los límites de intentos de Auth: todos los logins salen de la IP del VPS.
+- La memoria durante la construcción de las imágenes en 4 GB.
+- Con Supabase Free, el proyecto se pausa por falta de uso. Si `api` arranca con la base pausada, `migrar` falla y el contenedor se reinicia hasta que vuelva.
+
+### v3.9 Después de instalar
+
+- **DEV:** B4 y B5 en `desplegar.ps1`; manual §2, §4 y §5 (B3, B7, B8, B9 y las variables que faltan); clonado por `https`.
+- **TESTER:** las pruebas contra el VPS, con `URL_VPS`.
+- **Humano:** rostro y galería en el servidor; dominio propio; Supabase Pro antes de una demo.
 
 ---
 
@@ -216,3 +379,4 @@ Respuestas del humano a la v2 (vía PM, 2026-11-24):
 | v2.1 | 2026-11-25 | Rama rebasada sobre `main` `7c81105`, con los commits nuevos de la fase A y el aviso de que subirla exige un push forzado autorizado. Paquete: MIGRACION-FLUTTER **v1.5** (`ok_http`: el release confía solo en las CA del sistema y el de depuración, además, en la CA de usuario). §1: HU-04 **v7**. §6: `apps/movil/eas.json` sobrevivió al rebase y lo borra el DEV; sin menciones de EAS en `docs/despliegue/`. Qué prueba quién: regresión con `test_hu04_sin_cache.py` por NGINX, y el teléfono de pruebas pasa de la CA de Caddy a la de NGINX (guion del TESTER y un login del humano). Rutas: el borrado de `eas.json` para el DEV, y las referencias a Caddy de `test_despliegue_vps.py` y el guion para el TESTER. §8: la CA de Caddy se quita en este ciclo | Rebase del 2026-11-25 sobre el merge de la migración (encargo PM → LEAD, aprobado por el humano): la v2 suponía que la migración borraba `eas.json` y citaba MIGRACION v1 y HU-04 v6 | Humano (vía PM), 2026-11-25 |
 | v2.1 (anotación) | 2026-11-25 | Nombres: `DESCARGA_APK_DIR` es la carpeta del anfitrión montada de solo lectura en el `proxy`, con el archivo `movil-buscador.apk` adentro. Implementa la decisión 7 (ya aprobada) y no cambia el comportamiento | PREGUNTA TESTER de la M-3: el DEV y el TESTER necesitan el mismo nombre | — (decisión 7 aprobada, 2026-11-24) |
 | v2.2 | 2026-11-25 | §6, "Sin EAS": la verificación pasa a `git grep -niw eas -- apps/movil docs/despliegue`, sin coincidencias salvo `repositorio_test.dart`, que comprueba que `eas.json` no existe. El DEV borra la carpeta local `apps/movil/node_modules`, que no está versionada. La intención no cambia | ENTREGA DEV B1 (`71b5ef0`): `grep -r` encontraba `node_modules` sin versionar y la prueba que verifica la ausencia de `eas.json` | Humano (vía PM), 2026-11-25 |
+| v3 (propuesta) | 2026-12-15 | Sección nueva "v3": instalación mínima con la API en Java (Vultr, Supabase Free, `sslip.io`), alcance sin rostro, bloqueos con su arreglo, variables, orden de pasos y plan B del certificado | Encargo PM → LEAD (2026-12-15): el humano eligió VPS y quiere instalar | **Pendiente** |
