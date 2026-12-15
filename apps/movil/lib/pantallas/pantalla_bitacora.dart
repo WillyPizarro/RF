@@ -32,18 +32,28 @@ const etiquetaTipo = {
   'AVISO_105_SIMULADO': 'Aviso simulado al 105',
 };
 
-const etiquetaResultado = {
+const _opcionesFiltroResultado = {
   'con_requisitoria': 'Tiene requisitoria',
   'sin_requisitoria': 'Sin requisitoria registrada',
   'placa_no_registrada': 'Placa no registrada',
   'error': 'Error',
 };
 
+const etiquetaResultado = {
+  ..._opcionesFiltroResultado,
+  'candidato': 'Posible coincidencia — requiere revisión',
+  'no_concluyente': 'No concluyente — verifique por otros medios',
+  'sin_coincidencia': 'Sin coincidencia en la lista consultada',
+  'captura_rechazada': 'Captura rechazada',
+  'confirmar': 'Coincidencia confirmada por el revisor',
+  'descartar': 'Coincidencia descartada por el revisor',
+};
+
 const _mensajeError = 'No se pudo cargar la bitácora; intente nuevamente';
 const _mensajeVacio = 'No hay registros para estos filtros.';
 
 String _tipo(String tipo) => etiquetaTipo[tipo] ?? tipo;
-String _resultado(String resultado) => etiquetaResultado[resultado] ?? resultado;
+String _resultado(String resultado) => etiquetaResultado[resultado] ?? 'Resultado no reconocido';
 
 /// "control_vehicular" → "Control vehicular"; "otro: texto" → "Otro: texto".
 String _textoMotivo(String motivo) {
@@ -392,7 +402,7 @@ class _EstadoPantallaBitacora extends State<PantallaBitacora> {
             const Text('Resultado', style: estiloEtiqueta),
             const SizedBox(height: 4),
             _Chips(
-              opciones: etiquetaResultado,
+              opciones: _opcionesFiltroResultado,
               elegido: _resultadoElegido,
               alElegir: (v) => setState(() => _resultadoElegido = v),
             ),
@@ -565,7 +575,7 @@ class _Tarjeta extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text('Placa ${registro.placa}', style: estiloDetalle),
                   ],
-                  if (registro.resultado != null) ...[
+                  if (registro.resultado != null && registro.resultado!.isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(_resultado(registro.resultado!), style: estiloDetalle),
                   ],
