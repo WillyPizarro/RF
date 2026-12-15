@@ -483,3 +483,5 @@ En total, unos 45 min antes de empezar.
 **Adenda 1 M-13 (15-dic): entrega del UX ACEPTADA (`61eb49b`).** Conforme con observaciones, 0 BLOQUEA. Solo tocó `docs/ux/`. "Comprobando…": 99 px = 33 dp, medido por separado por el UX y el LEAD; se acepta. La MEJORA de PLA-05 ("Nueva consulta" queda donde estaba "Reintentar") es un cálculo, no algo visto: queda anotada, sin cambio en este cierre.
 
 **Vacío del contrato: permiso "Aproximada" (`ACCESS_COARSE_LOCATION` solo).** Android lo ofrece en AVI-00 y la app lo trata como concedido. La A7 dice "nunca una ubicación aproximada", pero para el GPS apagado o sin respuesta; para este permiso el contrato no dice nada. Es un punto del LEAD, no un rojo del DEV. En el teléfono, **NO VERIFICADO**. Lo decide el humano vía PM; mientras tanto va al veredicto y a lo pendiente antes de un piloto.
+
+**Adenda 2 M-13 (15-dic): "Aproximada", resuelta.** El humano confirmó la opción A (vía PM): queda como está, sin cambio en la app ni en las pruebas. CONTRATO-HU-09 **v1.8**, §4.1 punto 6. Va al veredicto como NO VERIFICADO; la exactitud necesaria la pregunta el PM al MININTER en el PRD.
