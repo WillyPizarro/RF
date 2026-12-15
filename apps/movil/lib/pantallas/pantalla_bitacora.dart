@@ -324,21 +324,6 @@ class _EstadoPantallaBitacora extends State<PantallaBitacora> {
                         ),
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Colores.neutroBorde),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: const Text(
-                        'PA 24',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Colores.tenue,
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               ),
