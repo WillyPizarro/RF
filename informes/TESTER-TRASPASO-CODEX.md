@@ -2,6 +2,12 @@
 
 Decisión del humano, comunicada por el LEAD el 10-dic: desde ahora el rol TESTER lo asume CODEX. Este archivo es lo único que hace falta leer, además de `AGENTS.md`, el playbook del TESTER (`.claude/skills/init-agent/references/PLAYBOOK-TESTER.md`), `docs/contratos/CONTRATO-HU-09.md` v1.4, `docs/contratos/ENCARGO-HU-09.md` (M-10 y M-11 con sus adendas) y el guion `informes/DEV-HU-09-SESION-S23.md`. **No tiene secretos ni claves, y no debe tenerlos.**
 
+## ESTADO 15-dic-2026 (cierre de HU-09)
+
+- **Commits TESTER en `hu-09-java`.** `d74f597` valida `ocurrido_en` por separado en `unAviso`, `f38d7bd` corrige la precondición de permiso de IT.1d, `fa92157` verifica la ausencia de «PA 24», `b7f39ef` registra la sesión del S23, `3bc96e3` cubre las etiquetas de resultados de rostro y `d002df0` verifica los cinco motivos del catálogo en BIT-02.
+- **HU-09 cerrada.** Veredicto del LEAD en `e67daf0`, verde con puntos **NO VERIFICADO**. El LEAD ejecutó una vez la suite sobre `2060596` y obtuvo **806 verdes, 0 rojos y 34 omitidas**, con análisis de Flutter limpio. [Veredicto de HU-09](VEREDICTO-HU-09.md)
+- **Nada a medias y sin encargo activo.** El siguiente trabajo es el corte de la API Java en `hu-09-java`, según CONTRATO-API-JAVA v1.12 §7.1 y ENCARGO-API-JAVA M-18 paso 3. El TESTER empieza solo con el aviso del LEAD. [Contrato](../docs/contratos/CONTRATO-API-JAVA.md) · [Encargo](../docs/contratos/ENCARGO-API-JAVA.md)
+
 ## 1. A medias
 
 **Nada.** Todo lo entregado está commiteado y aceptado por el LEAD. El árbol de `hu-09-java` quedó limpio. No hay compose arriba que sea del TESTER.
