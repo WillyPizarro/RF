@@ -9,12 +9,12 @@ rostro) tiene requisitoria. **Solo datos sintéticos y simuladores.** Reglas del
 | Ruta | Qué es |
 |---|---|
 | `apps/movil/` | App Flutter (Android primero): login, placas con lectura por cámara (ML Kit) y bitácora |
-| `services/api/` | API FastAPI (único punto de entrada de la app), Alembic |
+| `services/api/` | API Java (Spring Boot), con migraciones Flyway |
 | `services/simuladores/` | Simuladores de fuentes (solo red interna) |
 | `infra/` | `docker-compose.yml` (+ `.vps.yml` y `.fotos.yml`), `nginx/` (proxy), `.env.example` |
 | `scripts/` | `desplegar.ps1` (VPS) y `publicar-apk.ps1` (APK para probadores) |
 | `docs/despliegue/` | Manual de despliegue, guía para probadores, dominio y llaves SSH |
-| `contratos/api/openapi.json` | Contrato app–API generado desde FastAPI |
+| `contratos/api/openapi.json` | Contrato app–API versionado, servido por Java |
 | `contratos/fuentes/` | Contratos de las fuentes simuladas (llegan con las HU) |
 
 ## Arranque local
@@ -24,9 +24,11 @@ Requisitos: Docker con Compose v2, y Flutter 3.50.1 para la app.
 ```bash
 cp infra/.env.example infra/.env      # y reemplazar las claves de ejemplo
 docker compose -f infra/docker-compose.yml --env-file infra/.env up -d --build
-docker compose -f infra/docker-compose.yml run --rm api alembic upgrade head
 curl -k https://localhost:8443/v1/salud     # con PROXY_PUERTO_HTTPS=8443, como en .env.example
 ```
+
+En local, la API aplica las migraciones Flyway antes de servir. El servicio `db` usa el
+volumen `datos-bd-java`.
 
 Solo el proxy (**NGINX**, `infra/nginx/`) publica puertos (80 y 443, o `PROXY_PUERTO_HTTP` y
 `PROXY_PUERTO_HTTPS`); `api`, `simuladores` y `db` no se exponen. Con `DOMINIO=localhost`, el proxy
@@ -40,21 +42,20 @@ Let's Encrypt con `certbot` (`docs/despliegue/MANUAL-DESPLIEGUE.md`).
 
 ## Pruebas
 
+Con el entorno de pruebas Python del anfitrión activo, ejecute las pruebas de API desde la raíz.
+Para las de integración, use el stack local ya levantado.
+
 ```bash
-docker compose -f infra/docker-compose.yml run --rm api pytest
-docker compose -f infra/docker-compose.yml run --rm simuladores pytest
+python -m pytest services/api/tests --integracion --url-base https://localhost:8443
+docker compose -f infra/docker-compose.yml --env-file infra/.env run --rm simuladores pytest
 cd apps/movil && flutter test
 ```
 
 ## Contrato OpenAPI
 
-Después de cambiar la API, se regenera el contrato (la app Flutter tiene sus modelos escritos a mano
-en `apps/movil/lib/api/modelos.dart`, que siguen ese contrato):
-
-```bash
-docker compose -f infra/docker-compose.yml run --rm --no-deps -T api \
-  python scripts/exportar_openapi.py > contratos/api/openapi.json
-```
+Para cambiar la interfaz, actualice `contratos/api/openapi.json` junto con la implementación.
+La imagen Java incorpora y sirve ese archivo. Los modelos de la app Flutter en
+`apps/movil/lib/api/modelos.dart` siguen el contrato.
 
 ## App móvil
 

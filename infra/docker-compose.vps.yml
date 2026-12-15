@@ -1,5 +1,6 @@
 # Movil Buscador en el VPS (DESPLIEGUE-01, ADR-0009). Se usa SIEMPRE junto con el compose base:
-#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.vps.yml --env-file infra/.env up -d --build
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.vps.yml --env-file infra/.env ...
+# Orden de despliegue: construir herramientas, ejecutar herramientas migrar, luego levantar api.
 # NUNCA con docker-compose.fotos.yml: en el VPS no hay fotos (ADR-0008).
 #
 # - db, auth-preparar y auth quedan fuera (perfil "solo-local"): la base y Auth los da Supabase.
@@ -25,13 +26,11 @@ services:
       MIGRACION_DATABASE_URL: !reset null
       API_APP_CLAVE: !reset null
       CLAVE_USUARIOS_PRUEBA: !reset null
-    # Sin db ni auth locales. Al arrancar, app.migrar solo comprueba la version con api_app: las
-    # migraciones pendientes se aplican antes con "herramientas" (scripts/desplegar.ps1).
+    # Sin db ni auth locales. Ejecutar "herramientas migrar" antes de levantar api.
+    # Si Flyway encuentra una migracion pendiente con api_app, la API no empieza a servir.
     depends_on: !override
       simuladores:
         condition: service_healthy
-    # Los tests no se montan en el VPS.
-    volumes: !reset []
 
   simuladores:
     # Sin los tests montados. Los contratos de las fuentes y el volumen cifrado quedan igual.
@@ -44,12 +43,16 @@ services:
     volumes: !reset []
 
   # Migraciones y carga de usuarios. No arranca con "up": se corre con
-  #   docker compose ... --profile herramientas run --rm herramientas python -m app.migrar
-  #   docker compose ... --profile herramientas run --rm herramientas python -m app.cargar_usuarios
+  #   docker compose ... --profile herramientas run --rm herramientas migrar
+  #   docker compose ... --profile herramientas run --rm herramientas cargar-usuarios
   herramientas:
     profiles: ["herramientas"]
-    build: ../services/api
+    build:
+      context: ../services/api
+      additional_contexts:
+        contratos: ../contratos/api
     environment:
+      JAVA_TOOL_OPTIONS: "-Xmx512m -XX:+ExitOnOutOfMemoryError"
       DATABASE_URL: ${DATABASE_URL:?falta DATABASE_URL}
       # Rol dueño de las tablas en Supabase (Session pooler). Solo para migrar y cargar usuarios.
       MIGRACION_DATABASE_URL: ${MIGRACION_DATABASE_URL:-}
@@ -61,7 +64,10 @@ services:
       AUTH_ADMIN_CLAVE: ${AUTH_ADMIN_CLAVE:-}
       CLAVE_USUARIOS_PRUEBA: ${CLAVE_USUARIOS_PRUEBA:-}
       JWT_SECRETO: ${JWT_SECRETO:?falta JWT_SECRETO}
-    command: ["python", "-c", "print('Use: run --rm herramientas python -m app.migrar | app.cargar_usuarios')"]
+    # Un argumento desconocido muestra el uso y termina con codigo 2.
+    command: ["ayuda"]
+    tmpfs:
+      - /tmp
     networks: [interna]
     restart: "no"
 

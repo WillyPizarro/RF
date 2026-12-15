@@ -11,7 +11,7 @@
     5. la primera vez, pide el certificado de Let's Encrypt con certbot (webroot por el puerto 80)
        y recarga NGINX; despues certbot lo renueva solo (DESPLIEGUE-01 v2 §2);
     6. espera a que https://<DOMINIO>/v1/salud responda 200.
-  Con -CargarUsuarios, ademas corre app.cargar_usuarios (pide la credencial de administracion de
+  Con -CargarUsuarios, ademas corre cargar-usuarios (pide la credencial de administracion de
   Auth en el VPS si no esta en su .env; no queda guardada).
 
   No copia ningun secreto: usa el infra/.env que ya esta en el VPS. Se puede correr dos veces
@@ -65,16 +65,16 @@ echo "== 2. Imagenes"
 $C --profile herramientas build api herramientas simuladores proxy
 
 echo "== 3. Migraciones (rol dueño, servicio herramientas)"
-$C --profile herramientas run --rm herramientas python -m app.migrar
+$C --profile herramientas run --rm herramientas migrar
 
 if [ "$CARGAR" = "si" ]; then
   echo "== 3b. Usuarios de prueba"
   if grep -qE '^AUTH_ADMIN_CLAVE=.+' infra/.env; then
-    $C --profile herramientas run --rm herramientas python -m app.cargar_usuarios
+    $C --profile herramientas run --rm herramientas cargar-usuarios
   else
     read -r -s -p "Credencial de administracion de Auth (no se muestra ni se guarda): " AUTH_ADMIN_CLAVE; echo
     export AUTH_ADMIN_CLAVE
-    $C --profile herramientas run --rm herramientas python -m app.cargar_usuarios
+    $C --profile herramientas run --rm herramientas cargar-usuarios
     unset AUTH_ADMIN_CLAVE
   fi
 fi
