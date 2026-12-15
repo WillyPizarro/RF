@@ -426,3 +426,5 @@ En total, unos 45 min antes de empezar.
 - **No confirmado:** si PCAPdroid se detuvo después de ver "Aviso simulado registrado". El último paquete es de las 11:29:19,64 y el aviso, de las 11:29:20,99 (hora del servidor). La cobertura del final del aviso queda **no confirmada**.
 - **R3 queda libre**, sin copia de la cola ni nivel 2. El pcap se borra en la limpieza (e.2 y e.3).
 - **Para el ARCH, por el PM:** la subida automática de la telemetría ocurre y puede coincidir con un aviso (ADR-0017 punto 3, brecha 10).
+- **Explicación probable del envío, no prueba** (dato del humano): estuvo probando con fotos en la app. Cuadra con las lecturas de placa (OCR) de la cola: los cuatro grupos de eventos vistos hasta las 11:33 van segundos antes de las cuatro consultas de placa hechas a mano hasta esa hora.
+- **Rostros a mano (solo lectura, hacia las 11:40):** ninguna consulta de rostro desde las 11:08. Las únicas dos de hoy son las de R1.2 (11:06:01 y 11:06:04, SFHQ sintéticas). Sin archivos nuevos en la galería del teléfono ni imágenes en la carpeta de la app. La API no ve un intento de rostro que la app rechace antes de enviarlo: se confirma con el humano.
