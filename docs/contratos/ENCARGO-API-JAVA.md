@@ -452,3 +452,34 @@ Ninguna de las dos vueltas lo atrapó con el log encendido. Por la regla de las 
 - `estado_carga.py` usa `python` dentro de `api`, hallazgo del TESTER;
 - el riesgo de `iat` sin margen en el Python de `main`;
 - el volumen `datos-bd-java`, que se decide al cierre.
+
+### M-18 (2026-12-15): ventana de corte en `hu-09-java` (CONTRATO-API-JAVA v1.12 §7.1; humano vía PM)
+
+**Todos:** worktree `Movil_Buscador-hu09java`, rama `hu-09-java`. Commits con prefijo, solo archivos propios, con `git commit -- <rutas>`, **sin coautor y sin push**. Nadie toca `datos-bd`, los respaldos, `-hu05` ni `api-java`. **Nadie levanta el compose del proyecto**: el turno es del LEAD. Un rojo o una duda se avisa antes de arreglarlo.
+
+**Orden:** 0 → 1 → 2 y 3 a la vez → 4. Cada paso espera el aviso del LEAD.
+
+**0. LEAD:** contratos, estados de DEV-A y del TESTER guardados, etiqueta local `api-python-referencia`.
+
+**1. DEV-B** (Claude, solo este corte), tres commits:
+- a) **Quitar el log de diagnóstico** en `services/api-java/`: `Diagnostico401`, sus llamadas, los parámetros que solo lo alimentan y el logger de `logback.xml`. Sin cambiar ningún 401. `mvn test` en contenedor, con el mismo conteo antes y después.
+- b) **Traslado puro:** se borra el Python de `services/api/` (todo salvo `tests/`) y pasa `services/api-java/` a `services/api/` con `git mv`, sin editar el código. No pasan `diferencial/` ni `docker-compose.java.yml`.
+- c) **Ajustes de la carpeta:** rutas del `Dockerfile`, comentarios, y `.dockerignore` que deje fuera `tests/` y `target/`. Imagen construida con `docker build` y **etiqueta propia** (no `movil-buscador-api`); `mvn test` otra vez.
+- Comprueba §4.4: `git ls-files services/api ':!services/api/tests' | grep -c '\.py$'` → 0.
+- Responde, leyendo el código: en el VPS `api` arranca con `api_app` y sin `MIGRACION_DATABASE_URL`. ¿Qué hace `migrar` al arrancar si el esquema ya está al día?
+- Informe `informes/DEV-B-API-JAVA.md`, sección corta. **Aviso:** `ENTREGA DEV-B: corte <commits>`.
+
+**2. DEV-A**, un commit:
+- `infra/docker-compose.yml`: `api` con lo del *override* (contexto adicional `contratos`, `JAVA_TOOL_OPTIONS`, `tmpfs`, *healthcheck*) y sin el montaje de pruebas; `db` sobre `datos-bd-java`; `datos-bd` sale de `volumes`.
+- `infra/docker-compose.vps.yml`: `api` y `herramientas` en Java. Cuidado: la imagen sin argumento **migra y sirve**, así que `herramientas` necesita un comando por defecto que solo muestre el uso.
+- `python -m app.migrar` → `migrar` y `python -m app.cargar_usuarios` → `cargar-usuarios` en `scripts/desplegar.ps1`, `docs/despliegue/MANUAL-DESPLIEGUE.md` y los comentarios de `infra/`. `README.md`: lo que hable de FastAPI, Alembic, `pytest` dentro de `api` y `exportar_openapi.py`.
+- `docker compose config` sin errores en base, base + fotos y base + VPS. **No imprimas la salida: trae valores del `.env`**; usa `--quiet`.
+- **Aviso:** `ENTREGA DEV: corte <commit>`.
+
+**3. TESTER**, un commit:
+- Arnés de api, motor y simuladores sin `--api-java` ni *override* (§7.1 punto 8). N10 y HU-09 corren siempre. Los nombres de las pruebas **no cambian**, para comparar una por una.
+- `pruebas/carga/estado_carga.py`, `pruebas/datos/GUION-K3-S26.md` P.3 y `pruebas/despliegue/COMANDOS-VPS.md`: sin `python` dentro de `api` y con los comandos nuevos.
+- `pytest --collect-only`: 416 + 147 + 13, los mismos identificadores que en `2060596` (XML en `Movil_Buscador_capturas\HU09\suite-2060596\`).
+- **Aviso:** `ENTREGA TESTER: corte <commit>, recogidas`.
+
+**4. LEAD:** saca la fila de DEV-B de `AGENTS.md`, levanta el compose, corre la suite **una vez**, compara prueba por prueba con `2060596`, carga B2, restaura y detiene `-hu05`, y dicta los dos veredictos.

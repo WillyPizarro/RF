@@ -4,7 +4,7 @@
 **Rama:** `hu-09-java` (`hu-09` más el merge local de `api-java` `1e30504`), **sin push** · **Commit de código bajo prueba:** `2060596`. Después, solo documentos del LEAD.
 **Entregas:** DEV-A `informes/DEV-HU-09.md` · DEV-B `informes/DEV-B-HU-09.md` (`ba1fb25`) · TESTER `informes/TESTER-HU-09.md` (`d002df0`) · UX `docs/ux/revisiones/HU-09-aprobacion-final-S23.md` (`61eb49b`) y `HU-07-M-14-bitacora.md` (`11511db`).
 **Fecha:** 2026-12-15 · **LEAD**, skill `veredicto`
-**Resultado:** 🟢 **VERDE con `NO VERIFICADO`**. No queda ningún rojo. Los puntos de la §7 **los acepta o no el humano** antes del PR.
+**Resultado:** 🟢 **VERDE con `NO VERIFICADO`**. No queda ningún rojo. **El humano aceptó los 10 puntos de la §7 para el MVP** (vía PM, 2026-12-15); cuatro son condición antes de un piloto.
 
 ---
 
@@ -83,7 +83,9 @@ Ningún desacuerdo pasó de una vuelta. Los arbitrajes anteriores están en `ENC
 - `d74f597` no debilita la comprobación: valida la fecha aparte y sigue buscando coordenadas en el resto del evento.
 - En los cambios de app de hoy no hay casos especiales para pasar pruebas.
 
-## 7. NO VERIFICADO: lo acepta o no el humano
+## 7. NO VERIFICADO: aceptados por el humano para el MVP
+
+> **Humano vía PM, 2026-12-15:** acepta los 10 para el MVP. **Los puntos 2, 3, 4 y 6 son condición antes de un piloto**: telemetría de ML Kit, red fuera de P7, Google Play services y "Aproximada".
 
 1. **TalkBack en el S23** (A13, A15, ⓘ y ←). Fuera por decisión del humano. Cubierto solo por `flutter_test`.
 2. **Que la telemetría de ML Kit no lleve la ubicación.** Va cifrada y no se miró. Se vio un envío durante un aviso, de 1536 bytes. La explicación probable son las lecturas de placa; no está probado.
@@ -96,7 +98,7 @@ Ningún desacuerdo pasó de una vuelta. Los arbitrajes anteriores están en `ENC
 9. **La ruta de Ajustes** que describe la guía de probadores.
 10. **El VPS** (21 pruebas omitidas, K3).
 
-**Pendiente antes de un piloto:** los puntos 2, 3, 4 y 6. El 6 depende de la exactitud que pida el MININTER (PRD, a cargo del PM). Para el ARCH: la subida automática de telemetría puede coincidir con un aviso (ADR-0017, brecha 10). Siguen abiertos ante el MININTER los PA #15, #28, #32 y #34.
+**Condición antes de un piloto (humano, 2026-12-15):** los puntos 2, 3, 4 y 6. El 6 depende de la exactitud que pida el MININTER (PRD, a cargo del PM). Para el ARCH: la subida automática de telemetría puede coincidir con un aviso (ADR-0017, brecha 10). Siguen abiertos ante el MININTER los PA #15, #28, #32 y #34.
 
 ## 8. Desvíos y observaciones
 
@@ -108,4 +110,4 @@ Ningún desacuerdo pasó de una vuelta. Los arbitrajes anteriores están en `ENC
 
 ## 9. PR
 
-**Depende de `api-java`:** esta rama la incluye y no puede entrar a `main` antes que ella o por separado. En esta rama no hay un veredicto de la API en Java (`informes/VEREDICTO-API-JAVA.md` no existe). El orden lo decide el humano (CONTRATO-HU-09 §8.1). **Sin push ni merge hasta su OK.**
+**Depende de `api-java`:** esta rama la incluye y no puede entrar a `main` antes que ella o por separado. En esta rama no hay un veredicto de la API en Java (`informes/VEREDICTO-API-JAVA.md` no existe). **Decidido (humano vía PM, 2026-12-15): un solo PR con la API en Java**, después del corte en esta rama (CONTRATO-HU-09 v1.9 §8.2). Falta la adenda con la suite del corte. **Sin push ni merge hasta su OK.**

@@ -1,10 +1,10 @@
 # CONTRATO — API-JAVA Reescritura de la API en Java 21 con Spring Boot 4.1.x
 
 **Tipo:** Refactor. La API hace lo mismo que hoy, con el mismo contrato HTTP; cambian el lenguaje, el framework y la herramienta de migraciones.
-**Versión:** v1.10
-**Estado:** **Aprobado** (humano vía PM, 2026-12-02), con las 7 decisiones propuestas · **v1.11 (2026-12-09): V27, margen de 5 s en `iat`/`nbf` solo en Java, con `exp` sin cambio, y la prueba N10. Aprobada por el humano vía PM (opción A)** · **v1.10 (2026-12-02): interfaz `VerificadorCredenciales`, aprobada por el humano (P5 de KEYCLOAK.md)** · v1.9 (2026-12-02): precisiones del arnés (conteo 375, búsqueda de la marca que ve los `tmpfs`, suites de motor y simuladores) · **v1.8 (2026-12-02): el arnés se adelanta, aprobado por el humano vía PM (§9)** · v1.7 (2026-12-02): V26 **aprobada por el humano** (`%XX` inválido o `%00` dentro de un parámetro de ruta) · v1.6 (2026-12-02): V25 **aprobada por el humano** (versión de HTTP desconocida) y el orden de `Allow` · v1.5 (2026-12-02): pedido HTTP mal formado (V24) · **v1.4 aprobada (humano vía PM, 2026-12-02): rostro y revisión se portan ya, desde `hu-05` `89c7808` (opción B)** · v1.3 (2026-12-02): dos 500 raros de la bitácora que se conservan · v1.2 (2026-12-02): hallazgos de DEV-B contra Python (V18, orden del 1.9, HEAD de `/openapi.json`) · v1.1 (2026-12-02): precisiones del LEAD que aplican la regla de la §1 (la referencia es Python), sin decisiones nuevas; se informan al humano
+**Versión:** v1.12
+**Estado:** **Aprobado** (humano vía PM, 2026-12-02), con las 7 decisiones propuestas · **v1.12 (2026-12-15): el corte se hace en `hu-09-java`, junto con HU-09: una suite, dos veredictos y un solo PR; `datos-bd-java` queda como base y el log de diagnóstico se quita. Humano vía PM (§7.1)** · **v1.11 (2026-12-09): V27, margen de 5 s en `iat`/`nbf` solo en Java, con `exp` sin cambio, y la prueba N10. Aprobada por el humano vía PM (opción A)** · **v1.10 (2026-12-02): interfaz `VerificadorCredenciales`, aprobada por el humano (P5 de KEYCLOAK.md)** · v1.9 (2026-12-02): precisiones del arnés (conteo 375, búsqueda de la marca que ve los `tmpfs`, suites de motor y simuladores) · **v1.8 (2026-12-02): el arnés se adelanta, aprobado por el humano vía PM (§9)** · v1.7 (2026-12-02): V26 **aprobada por el humano** (`%XX` inválido o `%00` dentro de un parámetro de ruta) · v1.6 (2026-12-02): V25 **aprobada por el humano** (versión de HTTP desconocida) y el orden de `Allow` · v1.5 (2026-12-02): pedido HTTP mal formado (V24) · **v1.4 aprobada (humano vía PM, 2026-12-02): rostro y revisión se portan ya, desde `hu-05` `89c7808` (opción B)** · v1.3 (2026-12-02): dos 500 raros de la bitácora que se conservan · v1.2 (2026-12-02): hallazgos de DEV-B contra Python (V18, orden del 1.9, HEAD de `/openapi.json`) · v1.1 (2026-12-02): precisiones del LEAD que aplican la regla de la §1 (la referencia es Python), sin decisiones nuevas; se informan al humano
 **Origen:** encargo PM → LEAD (2026-12-02); PRD PA #37 (`7fa61e1`, adenda `e0cc4f3`); ADR-0021 **Aceptado** (rama `arch-api-java`, `01dba10`), con las decisiones D1 a D4 del humano; evaluación `docs/arch/evaluaciones/PA-37-api-java-reestimacion.md` (`01dba10`), §1, §2, §3, §4.4 y §5
-**Rama de trabajo:** `api-java`, desde `hu-05` `e0cc4f3`. Worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-java`. Sin push ni merge. Cuando `hu-05` se mergee a `main`, el LEAD la rebasa sobre `main` (§9)
+**Rama de trabajo:** **desde la v1.12, `hu-09-java`** (worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-hu09java`; §7.1). Antes: `api-java`, desde `hu-05` `e0cc4f3`. Worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-java`. Sin push ni merge. Cuando `hu-05` se mergee a `main`, el LEAD la rebasa sobre `main` (§9)
 **Quién trabaja:** **DEV-B** (segundo DEV, solo Java), **DEV-A** (el DEV de siempre: bloque, HU-09 en la app, VPS) y **el TESTER**. Las rutas de cada uno están en la §10
 **Plazo:** el plan con fechas está en `ENCARGO-API-JAVA.md` §Plan. Base: evaluación §4.4. La meta es la entrega del 30-dic; el 2-ene es **solo reserva** (adenda del humano, 2-dic)
 **Pasa por UX:** no. Nada visible cambia en la app; si algo cambiara, es un rojo (§1)
@@ -244,6 +244,22 @@ El TESTER las escribe y **las corre primero contra Python**: lo que Python hace 
 5. **La ruta final es `services/api/`** (por defecto del ADR-0021 punto 8; no se conserva `services/api-java/`).
 6. Después del merge: DEV-A vuelve a desplegar en el VPS solo `api` y `herramientas`, sin tocar el motor ni la galería (K3 sigue valiendo). **La demo al MININTER va con la API en Java, después del veredicto de Java y del VPS** (adenda del humano, 2-dic).
 
+### 7.1 v1.12 (2026-12-15): corte conjunto con HU-09 (humano vía PM)
+
+**Reemplaza** lo que se oponga en §5, §7 y §9.
+
+1. **Dónde:** el corte se hace en **`hu-09-java`**, que contiene `api-java` `1e30504` completa y HU-09. `api-java` queda **intacta** en `1e30504`: es la vuelta atrás si hubiera que separar las dos unidades.
+2. **Cómo se juzga:** **una** suite completa sobre el commit de corte, **dos** veredictos (`VEREDICTO-API-JAVA.md` y la adenda de `VEREDICTO-HU-09.md`) y **un solo PR**. HU-09 se juzga con su propio contrato, no con este.
+3. **Etiqueta:** `api-python-referencia`, local, en el último commit de `hu-09-java` antes de que se mueva o se borre algo.
+4. **El corte no cambia comportamiento.** Traslada la carpeta, quita el log de diagnóstico y ajusta compose, scripts, documentación y arnés. El traslado va en un commit propio, sin editar el código Java en él.
+5. **Log de diagnóstico:** se quita del código (`Diagnostico401`, sus llamadas y el logger de `logback.xml`). Los 401 responden igual.
+6. **Base:** el servicio `db` del compose base monta **`datos-bd-java`**. **`datos-bd`** deja de estar en el compose base y **no se borra, no se migra y no se monta**: es la evidencia del bloque. Los respaldos también quedan. El corte no prueba que Flyway pueda adoptar `datos-bd`; si alguien lo necesita, es otro trabajo.
+7. **`services/api-java/diferencial/` no pasa a `services/api/`**: compara contra el Python que se borra y tiene archivos `.py` (§4.4). Queda en la etiqueta. Las pruebas unitarias y sus datos (`src/test/`) sí pasan.
+8. **Arnés:** Java pasa a ser la única API. La opción `--api-java` y el *override* desaparecen; N10 y las pruebas de HU-09 dejan de depender de ella y **corren siempre**. Ninguna aserción se quita ni se afloja.
+9. **Criterio:** **prueba por prueba**, el mismo resultado que la suite de `2060596` (M-18 de `ENCARGO-HU-09.md`): API 416 (393/0/23), simuladores 147 (136/0/11), motor 13/13, Flutter 264/264 y `analyze` limpio. Toda diferencia se explica o es un rojo.
+10. **DEV-B** corre en Claude solo para este corte; DEV-A y el TESTER, en Codex.
+11. **Sin push** de ramas ni de la etiqueta hasta el OK del humano.
+
 ## 8. Lo que este contrato deja para otros
 
 - **DESPLIEGUE-01 v3** (LEAD, después del corte): §1, §3 (Flyway por el *Session pooler*, `sslmode`, `JWT_SECRETO` ≥ 32 bytes), §4 y §6 (evaluación §5.3).
@@ -255,6 +271,8 @@ El TESTER las escribe y **las corre primero contra Python**: lo que Python hace 
 `services/api-java/` · `services/api-java/docker-compose.java.yml` · `--api-java` · comandos `migrar` y `cargar-usuarios` · etiqueta `api-python-referencia` · rama `api-java` · `ENTREGA DEV-B` · prefijo `[DEV-B]` · `informes/DEV-B-API-JAVA.md` · `informes/TESTER-API-JAVA.md` · `informes/VEREDICTO-API-JAVA.md`. Y todos los nombres de `openapi.json`, de las variables de entorno y de la bitácora, que no cambian.
 
 ## 9. Ramas y rebase
+
+> **v1.12:** el corte y el PR salen de `hu-09-java` (§7.1). Lo que sigue es la historia de `api-java`, que no recibe más commits.
 
 - `api-java` sale de `hu-05` `e0cc4f3`. DEV-B trabaja ahí desde el 3-dic (base, migraciones, sesión, placa, bitácora).
 - Cuando `hu-05` tenga veredicto y el humano la mergee a `main`, el LEAD rebasa `api-java` sobre `main` y avisa a DEV-B y al TESTER. Desde ese commit, el Python de referencia es el del veredicto.
@@ -303,6 +321,7 @@ La estructura de paquetes y clases, `JdbcTemplate` o `JdbcClient`, cómo se conv
 | Versión | Fecha | Cambio | Motivo | Aprobado por |
 |---|---|---|---|---|
 | v1 | 2026-12-02 | Versión inicial | Encargo PM (PA #37, ADR-0021 aceptado `01dba10`) | Humano vía PM (2026-12-02), con las decisiones 1 a 7 |
+| v1.12 | 2026-12-15 | §7.1: corte en `hu-09-java` con HU-09, una suite, dos veredictos, un PR; `datos-bd-java` como base y `datos-bd` intacta; se quita el log de diagnóstico; `diferencial/` no se traslada; el arnés queda sin `--api-java`. Cabecera: la versión decía v1.10 y ya era v1.11 | Cortar en `api-java` obligaba a reintegrar HU-09 y a repetir la suite. `diferencial/` y el arnés aplican §4.4 y §7 punto 4 | Corte, base y log: humano vía PM (2026-12-15). `diferencial/` y arnés: LEAD, se informa |
 | v1.11 | 2026-12-09 | V27: margen de 5 s solo en `iat`/`nbf` en Java, con `exp` sin cambio; prueba N10, solo con `--api-java`; Python de `main` sin cambios | Tres 401 intermitentes en T2 (ENCARGO M-11 a M-15). Causa NO VERIFICADA tras dos vueltas, la más probable el salto atrás del reloj de la VM. El contrato no fijaba tolerancia de reloj | Humano vía PM (2026-12-09), opción A |
 | v1.10 | 2026-12-02 | Interfaz `VerificadorCredenciales` con la implementación de Supabase, sin cambio observable | P5 de la ENTREGA ARCH Keycloak (`5b7c6eb`): el ADR-0020 punto 2 pedía la interfaz cuando una HU tocara el login | Humano vía PM (2026-12-02) |
 | v1.9 | 2026-12-02 | Conteo del gate: 375, no 204. §4.2: la búsqueda de la marca ve los `tmpfs` y los volúmenes (auxiliar con `--pid=container:<api>` sobre `/proc/<pid>/root`), porque `docker export` y `docker cp` no los ven. Los `conftest` de motor y simuladores se adaptan igual | Dudas del TESTER 1, 2 y 4 (`9786608`). El 204 era un dato errado del contrato. Con `docker export`, N2 daría verde contra Java aunque quedara una marca en el `tmpfs`, y eso contradice N2. La §4.1 ya pedía que motor y simuladores corran igual | LEAD (mecanismo de prueba, más estricto, sin cambio de lo observable); se informa al humano vía PM |

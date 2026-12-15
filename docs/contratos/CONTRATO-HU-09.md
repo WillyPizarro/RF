@@ -1,8 +1,8 @@
 # CONTRATO — HU-09 Aviso simulado al 105
 
 **Tipo:** Feature
-**Versión:** v1.8
-**Estado:** **Aprobado** · **v1.8 (2026-12-15): el permiso de ubicación "Aproximada" se acepta como concedido (§4.1 punto 6), humano vía PM** · **v1.7 (2026-12-15): la telemetría de ML Kit es la única excepción de red durante el aviso (§4.1 punto 5), humano vía PM** · **v1.6 (2026-12-15): la sesión del S23 se hace entera en el puesto de la PC (§4.1 punto 4), humano vía PM** · **v1.5 (2026-12-15): sesión del S23 sin TalkBack y red reducida a un solo aviso (§4.1), decisión del humano vía PM** · **v1.4 (2026-12-09): adelanto en local en la rama `hu-09-java` (§8.1), aprobado por el humano vía PM** · v1.3 (2026-12-02): `parametros.tipo` en `AVISO_105_SIMULADO` para el ID de BIT-02 (LEAD, aplica lo aprobado en la v1.2; se informa al humano) · **v1.2 aprobada (humano vía PM, 2026-12-02)**, con los agregados del humano en A13 y BIT-02 · v1.1 aprobada (humano vía PM, 2026-12-02):** la rama sale ya de `hu-05`, el borde de la ubicación (§3.1) y `flutter_test` ya · v1 (humano vía PM, 2026-12-02): P1 = no (solo la placa), P2 = A (todos los candidatos) y las decisiones 1 a 6
+**Versión:** v1.9
+**Estado:** **Aprobado** · **v1.9 (2026-12-15): HU-09 entra en el mismo PR que la API en Java (§8.2), humano vía PM** · **v1.8 (2026-12-15): el permiso de ubicación "Aproximada" se acepta como concedido (§4.1 punto 6), humano vía PM** · **v1.7 (2026-12-15): la telemetría de ML Kit es la única excepción de red durante el aviso (§4.1 punto 5), humano vía PM** · **v1.6 (2026-12-15): la sesión del S23 se hace entera en el puesto de la PC (§4.1 punto 4), humano vía PM** · **v1.5 (2026-12-15): sesión del S23 sin TalkBack y red reducida a un solo aviso (§4.1), decisión del humano vía PM** · **v1.4 (2026-12-09): adelanto en local en la rama `hu-09-java` (§8.1), aprobado por el humano vía PM** · v1.3 (2026-12-02): `parametros.tipo` en `AVISO_105_SIMULADO` para el ID de BIT-02 (LEAD, aplica lo aprobado en la v1.2; se informa al humano) · **v1.2 aprobada (humano vía PM, 2026-12-02)**, con los agregados del humano en A13 y BIT-02 · v1.1 aprobada (humano vía PM, 2026-12-02):** la rama sale ya de `hu-05`, el borde de la ubicación (§3.1) y `flutter_test` ya · v1 (humano vía PM, 2026-12-02): P1 = no (solo la placa), P2 = A (todos los candidatos) y las decisiones 1 a 6
 **Origen:** encargo PM → LEAD (2026-12-02, aprobado por el humano): "el CONTRATO de HU-09, con el endpoint en Java según el ADR-0021 y la app a cargo del DEV-A". HU-09 aprobada el 2026-11-20 y dentro del MVP (PRD, decisión del humano del 2026-11-24). ADR-0016 (supuestos de trabajo del PA #32 y del PA #34). Wireframes aprobados (`docs/ux/wireframes/HU-09-aviso-simulado-105.md`)
 **Quién:** **DEV-A**, la app (Flutter) y `contratos/api/openapi.json` · **DEV-B**, el *endpoint* en Java · **TESTER**, las pruebas de la API y de la app y la sesión en el S23 · **UX**, la revisión de AVI-00 a AVI-03, PLA-05 y VER-02
 **Rama:** `hu-09`, que sale **ya** de `hu-05` `89c7808` (v1.1, adelanto autorizado por el humano vía PM el 2-dic) y se rebasa sobre `main` cuando se mergee `hu-05`. Worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-hu09`. Ver §8 para el orden con la API en Java
@@ -219,6 +219,15 @@ Este *endpoint* **no** puede entrar en `api-java` antes del veredicto de la API 
 
    El PR de HU-09 va **después** del de `api-java`, o junto con él, según decida el humano.
 
+#### 8.2 v1.9 (2026-12-15): corte y PR conjuntos con la API en Java (humano vía PM)
+
+**Reemplaza** la última frase del punto 1 de la §8.1, su punto 3 y el final del punto 5.
+
+1. El corte de la API en Java se hace en `hu-09-java` (CONTRATO-API-JAVA §7.1): una suite, dos veredictos y **un solo PR**. La API en Java ya no necesita veredicto ni merge antes que HU-09.
+2. El *endpoint* pasa con el resto a `services/api/`, sin cambios.
+3. Las pruebas de la API de HU-09 corren siempre, sin `--api-java`.
+4. El veredicto de HU-09 (`e67daf0`) sigue valiendo y recibe una **adenda** con la suite del corte. El corte no cambia la app, así que no pide otra sesión en el S23.
+
 ## Nombres que no se negocian
 
 `GET` / `POST /v1/consultas/{id}/aviso-105` · `UbicacionAviso` · `asegurarPermisoUbicacion` · `leerUnaVez` · `tiempoMaximo` · `PermisoUbicacion.concedido` / `.denegado` · `LecturaUbicacion` (`latitud`, `longitud`, `precisionM`, `hora`) · `Dependencias.ubicacion` · `apps/movil/lib/bordes/ubicacion.dart` · `ubicacion_disponible` · `habilitado` · `registrado_en` · `mensaje.placa` · `mensaje.candidatos[].orden`, `codigo_requisitoria`, `nombre` · `AVISO_105_SIMULADO` · `AVISO_YA_REGISTRADO` · `AVISO_NO_HABILITADO` · "Avisar al 105 (simulado)" · "Registrar aviso simulado" · "Cancelar" · "SIMULACIÓN" · "No incluye fotos." · "Posible coincidencia — requiere revisión" · "Ubicación no disponible." · "Ubicación no disponible: la app no tiene permiso de ubicación." · "Aviso simulado registrado" · "Aviso simulado registrado · hh:mm" · "No se pudo registrar el aviso simulado; intente nuevamente." · "Reintentar" · "Volver" · "Aviso simulado al 105" (etiqueta de la bitácora) · "No se pudo preparar el aviso simulado al 105; intente nuevamente" · "Reintentar, aviso al 105 (simulado)" · "Comprobando…" (A13, v1.2) · "Ubicación disponible: sí/no"
@@ -260,6 +269,7 @@ Cómo se garantiza "un solo aviso" en la base (índice, bloqueo), cómo se lee l
 | Versión | Fecha | Cambio | Motivo | Aprobado por |
 |---|---|---|---|---|
 | v1.7 | 2026-12-15 | §4.1 punto 5: `firebaselogging.googleapis.com` (telemetría de ML Kit) es la única excepción de red durante el aviso; que no lleve ubicación, NO VERIFICADO | P9 ROJO en la sesión: el contrato no nombraba esa telemetría. El humano eligió la opción A (adenda 4 M-12) | Humano vía PM (2026-12-15) |
+| v1.9 | 2026-12-15 | §8.2: corte y PR conjuntos con la API en Java; las pruebas de la API corren sin `--api-java` | Evita reintegrar HU-09 y repetir la suite | Humano vía PM (2026-12-15) |
 | v1.8 | 2026-12-15 | §4.1 punto 6: el permiso "Aproximada" cuenta como concedido; NO VERIFICADO en el teléfono | Observación 2 de la aprobación del UX (`61eb49b`): el contrato no lo decía. El humano eligió la opción A, dejarlo como está (adenda 1 M-13) | Humano vía PM (2026-12-15) |
 | v1.6 | 2026-12-15 | §4.1 punto 4: la sesión va entera en el puesto de la PC; interior profundo y tiempo agotado con GPS encendido, NO VERIFICADO en el teléfono | El humano no puede alejarse de la PC | Humano vía PM (2026-12-15) |
 | v1.5 | 2026-12-15 | §4.1 nueva: sesión del S23 sin TalkBack; red con PCAPdroid en un solo aviso, sin nivel 2; lo no cubierto va como NO VERIFICADO. El comportamiento no cambia | Decisión del humano (PM, 15-dic) | Humano vía PM (2026-12-15) |
