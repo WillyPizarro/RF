@@ -394,3 +394,8 @@ En total, unos 45 min antes de empezar.
 - **Lo que sí pasó antes del fallo:** todas las aserciones de A4 y A5 (permiso solo al pulsar, lectura con 5 decimales, "± N m", tiempo y hora) y el registro del aviso. No se repite IT.1a en la sesión: P3, P5 y P7 lo cubren a mano. En el registro queda ROJO de la prueba, con este arbitraje.
 - **TESTER, ya:** en `unAviso`, la búsqueda de coordenadas mira el evento **sin `ocurrido_en`**, y `ocurrido_en` se comprueba aparte como fecha y hora ISO válida. No se afloja la expresión ni se quita ningún otro campo. `flutter analyze` limpio y commit `[TESTER]`. Aviso: `ESTADO TESTER: unAviso <commit>`.
 - **DEV-A:** no corre ninguna prueba que use `unAviso` hasta mi aviso con ese commit.
+
+**Adenda 2 M-12 (15-dic, en sesión): toda la sesión en el puesto de la PC (humano vía PM; CONTRATO-HU-09 v1.6).**
+- **Reemplaza** el lugar de IT.1b ("adentro, lejos de ventanas"), P5 ("adentro") y P7 ("afuera"). Los tres se hacen en el puesto donde IT.1a obtuvo lectura. No hace falta el aviso "adentro".
+- **En el registro:** "IT.1b y P5 en el puesto de la PC, no lejos de ventanas; interior profundo NO VERIFICADO; A7 se cubre con GPS apagado (IT.1c y P8)". Se anota además si en alguna apertura se agotaron los 10 s con el GPS encendido. Si no pasó en ninguna, ese caso de A7 queda NO VERIFICADO en el teléfono.
+- TESTER: `d74f597` aceptado, `flutter analyze` limpio.
