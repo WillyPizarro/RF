@@ -513,3 +513,13 @@ Ninguna de las dos vueltas lo atrapó con el log encendido. Por la regla de las 
 **LEAD:** N7, con dos bases desde cero en contenedores temporales propios (Alembic de `api-python-referencia` contra Flyway); `test_campos_de_cada_evento` 30 veces seguidas y después su archivo completo; las pruebas nuevas. La suite completa no se repite si el código de la API no cambia.
 
 **N1, N6 y N9:** van al veredicto como NO VERIFICADO POR EL TESTER, con la evidencia de DEV-B, su fecha y su commit. **Los acepta o no el humano.**
+
+**Adenda 3 M-18 (15-dic): N2 a N5 y N8 en verde; un rojo en el doble del motor, arbitrado.**
+
+- `faa48b5` y `8dae1b1` **aceptados**. `test_campos_de_cada_evento`: 30 de 30 en verde; su archivo completo, 13 verdes y 1 omitida, como en `2060596`.
+- **N2, N3, N4, N5 y N8: 10 de 10 en verde** sobre `8dae1b1`.
+- **N7 cumple:** dos bases desde cero, Alembic de `api-python-referencia` contra Flyway. El esquema solo difiere en `alembic_version` / `flyway_schema_history`, con su permiso. Roles y datos iniciales, idénticos.
+- **Repetidas por el cambio de `motor_doble`** (HU-05, HU-06 y HU-09): 128, **127 verdes y 1 rojo**, `test_hu05_motor_doble.py::test_cuenta_llamadas_sin_guardar_la_imagen`.
+- **Arbitraje: se apartó la prueba** (vuelta 1). Fija la lista exacta de campos que anota el doble, y N3 (§4.3) pide que el doble registre además el sha256. No interviene la API. El LEAD no lo vio al revisar `8dae1b1`.
+- **TESTER:** agregar `sha256` a esa lista, que **sigue siendo exacta**, y comprobar que su valor es el sha256 del JPEG enviado. Nada más. El doble sigue sin guardar la imagen. Aviso: `ESTADO TESTER: doble corregido <commit>`.
+- **Después:** el LEAD corre `test_hu05_motor_doble.py` completo.
