@@ -23,10 +23,13 @@ E1 y E2 se cumplen sobre todo en el backend: la bitácora solo admite insercione
 │ │ Filtros ▾                │ │  ← plegados; un toque los abre
 │ └ - - - - - - - - - - - - -┘ │
 │ 18/11 11:10 · revisor1       │
-│  Revisión · V-0007 · Descart.│
+│  Decisión de revisión        │
+│  Coincidencia descartada por │
+│  el revisor                  │
 │ 18/11 10:51 · jperez         │
-│  Rostro · Motivo… · Posible  │
-│  coincidencia                │
+│  Verificación de rostro      │
+│  Posible coincidencia —      │
+│  requiere revisión           │
 │ 18/11 10:42 · jperez         │
 │  Placa ABC-123 · Motivo… ·   │
 │  Tiene requisitoria          │
@@ -75,6 +78,28 @@ E1 y E2 se cumplen sobre todo en el backend: la bitácora solo admite insercione
 - "Desde" y "Hasta" usan el teclado numérico. El selector de fecha queda para cuando se resuelva el PA 24.
 - Con el panel plegado no se ve si hay filtros activos: el contador "Filtros (n)" no está en el contrato. Si el área usuaria lo pide al resolver el PA 24, hace falta una versión nueva del contrato.
 
+### Textos de "Resultado" en BIT-01 y BIT-02 (CONTRATO-HU-07 v9, 2026-12-15)
+
+| Valor de la API | Texto en pantalla |
+|---|---|
+| `con_requisitoria` | Tiene requisitoria |
+| `sin_requisitoria` | Sin requisitoria registrada |
+| `placa_no_registrada` | Placa no registrada |
+| `error` | Error |
+| `candidato` | Posible coincidencia — requiere revisión |
+| `no_concluyente` | No concluyente — verifique por otros medios |
+| `sin_coincidencia` | Sin coincidencia en la lista consultada |
+| `captura_rechazada` | Captura rechazada |
+| `confirmar` | Coincidencia confirmada por el revisor |
+| `descartar` | Coincidencia descartada por el revisor |
+| cualquier otro | Resultado no reconocido |
+
+- `no_concluyente` se lee igual en "Verificación de rostro" y en "Decisión de revisión": el tipo de evento, arriba, dice cuál es.
+- Nunca se muestra el valor de la API ni se convierte un valor desconocido en un resultado negativo (regla 7). Si el registro no trae resultado, no hay línea.
+- Las decisiones usan los textos de VER-02, no los de los botones del revisor. "Coincidencia confirmada por el revisor" sigue sujeta al PA 28.
+- El filtro "Resultado" ofrece solo los cuatro primeros. Filtrar por resultado de rostro o por decisión queda para cuando se resuelva el PA 24.
+- "Código de error" muestra el código de la API.
+
 ### BIT-02 — Detalle
 ```
 │ ←  Registro #000123          │
@@ -85,7 +110,8 @@ E1 y E2 se cumplen sobre todo en el backend: la bitácora solo admite insercione
 │ Tipo: Verificación de rostro │
 │ Motivo: <texto>              │
 │ Resultado: Posible           │
-│   coincidencia               │
+│   coincidencia — requiere    │
+│   revisión                   │
 │ ID de captura: CAP-7f3a…     │
 │ Score: 0.71                  │
 │ Imagen: no almacenada        │

@@ -43,3 +43,16 @@ Quedan como están, por decisión del PM, y me parece aceptable: solo salen en B
 ### Pendiente
 
 El visto de la parte 1 **no cubre** estos textos: falta verlos en una captura de BIT-01 y BIT-02. Los sumo al wireframe de HU-07 cuando estén en el contrato.
+
+## 3. M-16: textos de los resultados (CONTRATO-HU-07 v9). VISTO
+
+**Material:** `BIT-01-resultados.png` y `BIT-02-resultado.png` (`flutter_test`, fuera del repositorio) y el cambio de DEV-A `44e1b54`. No corrí pruebas.
+
+- **BIT-01:** se ven los siete textos, exactos y con la raya larga: los seis valores nuevos y "Resultado no reconocido". Ninguno se corta ni muestra el valor de la API.
+- **BIT-02:** "Resultado: Posible coincidencia — requiere revisión". Pasa a una segunda línea sin cortarse.
+- **Solo en el código, sin captura:** el filtro "Resultado" conserva sus cuatro opciones, en una tabla aparte, y `no_concluyente` usa el mismo texto en los dos eventos.
+- Los textos ya están en `../wireframes/HU-07-bitacora-consultas.md`.
+
+**Observaciones (0 BLOQUEA):**
+1. **MEJORA — BIT-02 muestra "Intervencion policial", sin tilde.** No es de la M-16: ya estaba. No es un dato de la captura: la app arma el motivo desde el código `intervencion_policial` (`pantalla_bitacora.dart:59`), y el catálogo dice "Intervención policial", que es lo que se ve en PLA-05. De los cinco motivos, solo cambia este. Es una falta de ortografía a la vista del supervisor, en el motivo que se usó en la sesión del S23. Convendría corregirla antes de la demo; si se hace ahora, tendría que entrar antes de la suite. Lo decide el LEAD.
+2. **OPCIONAL — "Captura rechazada" sale dos veces,** como tipo y como resultado. Se acepta: es correcto y es el texto del contrato.
