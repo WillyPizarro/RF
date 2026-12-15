@@ -479,3 +479,7 @@ En total, unos 45 min antes de empezar.
 | **UX** | Da o no el visto con la captura nueva y ajusta sus documentos de HU-07, en `docs/ux/` |
 
 **Avisos:** `ENTREGA TESTER: M-14 <commit>` · `ENTREGA DEV: M-14 <commit>, otras marcas: <lista o ninguna>` · `ENTREGA UX: M-14 <commit>, <visto o no>`. Sin push.
+
+**Adenda 1 M-13 (15-dic): entrega del UX ACEPTADA (`61eb49b`).** Conforme con observaciones, 0 BLOQUEA. Solo tocó `docs/ux/`. "Comprobando…": 99 px = 33 dp, medido por separado por el UX y el LEAD; se acepta. La MEJORA de PLA-05 ("Nueva consulta" queda donde estaba "Reintentar") es un cálculo, no algo visto: queda anotada, sin cambio en este cierre.
+
+**Vacío del contrato: permiso "Aproximada" (`ACCESS_COARSE_LOCATION` solo).** Android lo ofrece en AVI-00 y la app lo trata como concedido. La A7 dice "nunca una ubicación aproximada", pero para el GPS apagado o sin respuesta; para este permiso el contrato no dice nada. Es un punto del LEAD, no un rojo del DEV. En el teléfono, **NO VERIFICADO**. Lo decide el humano vía PM; mientras tanto va al veredicto y a lo pendiente antes de un piloto.
