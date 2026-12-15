@@ -146,10 +146,20 @@ Future<void> cancelar(WidgetTester t) async {
 /// §2: el AVISO_105_SIMULADO de agente1 desde `desde`, por la API real. Devuelve sus `parametros`.
 Future<Map<String, Object?>> unAviso(DateTime desde) async {
   final ev = await eventosDe('agente1', desde, const ['AVISO_105_SIMULADO']);
-  expect(ev, hasLength(1), reason: 'se esperaba un AVISO_105_SIMULADO: $ev');
-  final p = (ev.single['parametros'] as Map).cast<String, Object?>();
-  expect(pareceCoordenada.hasMatch(jsonEncode(ev.single)), isFalse, reason: 'coordenadas en la bitácora: $ev');
-  return p;
+  expect(ev, hasLength(1), reason: 'se esperaba un AVISO_105_SIMULADO');
+  final evento = {...ev.single};
+  final ocurridoEn = evento.remove('ocurrido_en');
+  final fechaHoraIso = RegExp(
+    r'^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d:[0-5]\d'
+    r'(\.\d+)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)$',
+  );
+  final fecha = ocurridoEn is String ? fechaHoraIso.firstMatch(ocurridoEn)?.group(1) : null;
+  final dia = fecha == null ? null : DateTime.tryParse('${fecha}T00:00:00Z');
+  expect(dia != null && dia.toIso8601String().startsWith('${fecha}T'), isTrue,
+      reason: 'ocurrido_en debe ser una fecha y hora ISO válida con zona horaria');
+  expect(pareceCoordenada.hasMatch(jsonEncode(evento)), isFalse,
+      reason: 'coordenadas en la bitácora');
+  return (evento['parametros'] as Map).cast<String, Object?>();
 }
 
 /// Ningún AVISO_105_SIMULADO de agente1 desde `desde` (A9: salir no registra nada).
