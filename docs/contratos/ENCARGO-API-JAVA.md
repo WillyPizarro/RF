@@ -523,3 +523,5 @@ Ninguna de las dos vueltas lo atrapó con el log encendido. Por la regla de las 
 - **Arbitraje: se apartó la prueba** (vuelta 1). Fija la lista exacta de campos que anota el doble, y N3 (§4.3) pide que el doble registre además el sha256. No interviene la API. El LEAD no lo vio al revisar `8dae1b1`.
 - **TESTER:** agregar `sha256` a esa lista, que **sigue siendo exacta**, y comprobar que su valor es el sha256 del JPEG enviado. Nada más. El doble sigue sin guardar la imagen. Aviso: `ESTADO TESTER: doble corregido <commit>`.
 - **Después:** el LEAD corre `test_hu05_motor_doble.py` completo.
+
+**Cierre M-18 (15-dic):** `475bb9b` aceptado; `test_hu05_motor_doble.py`, 20 de 20. Compose restaurado a `-hu05` (salud 200, motor con 20 personas) y detenido; `infra/.env` borrado de `-hu09java`; volúmenes y respaldos intactos. Veredictos: `informes/VEREDICTO-API-JAVA.md` y la §10 de `informes/VEREDICTO-HU-09.md`. La fila temporal de DEV-B salió de `AGENTS.md`.
