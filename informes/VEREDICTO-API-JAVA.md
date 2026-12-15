@@ -130,7 +130,7 @@ Cambios en el código desde entonces: después del 9-dic, el *endpoint* de HU-09
 ## 8. Desvíos y deuda
 
 - **Hueco del LEAD:** la M-6 aplazó N1 a N9 y nunca las encargué. Lo detecté el 15-dic, al preparar este veredicto. El PM aprobó escribir N2 a N5 y N8, y que yo comprobara N7.
-- **Clave de los usuarios de prueba:** al fallar, pytest la imprimió en la salida local, fuera del repositorio. Ya está enmascarada ahí, no está en ningún commit, y el arnés ya no imprime claves. **Se cambia después de los veredictos, y el VPS lleva una nueva, obligatoria.**
+- **Clave de los usuarios de prueba:** al fallar, pytest la imprimió en la salida local, fuera del repositorio. Ya está enmascarada ahí, no está en ningún commit, y el arnés ya no imprime claves. La clave local no se cambia (PM, 15-dic): solo quedó en esta PC, y cambiarla tocaría las bases. **El VPS lleva una nueva, obligatoria.**
 - **DEV-B** corrió en Claude solo para este corte; DEV-A y el TESTER, en Codex.
 - **Deuda conservada a propósito:** V22 y V23 (dos 500 de la bitácora, iguales que en Python).
 - **Después del merge:** DESPLIEGUE-01 v3 (LEAD) y TECH-DESIGN (ARCH), contrato §8.
