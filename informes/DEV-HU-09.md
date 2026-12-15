@@ -155,3 +155,29 @@ Worktree `Movil_Buscador-hu09java`, rama `hu-09-java`, sin push. Sin compose, `a
 - **`flutter analyze`** sobre `c1bc8c9`: `lib/` sin observaciones. Hay **3 en `test/hu09_test.dart`** (rutas del TESTER, no las toco): `unused_import` de `package:flutter/services.dart` (línea 12, *warning*), `unnecessary_import` de `package:flutter/foundation.dart` (línea 10) y `use_null_aware_elements` (línea 1151).
 - **`flutter test`** sobre `c1bc8c9`: **241/241**, 0 rojos y 0 saltados (igual que la M-9).
 - **Sesión del S23 del lunes 14-dic:** guion, variante del APK (depuración, **sin compilar**) y lista de lo pendiente en `informes/DEV-HU-09-SESION-S23.md`, para que lo verifique el TESTER. Hay tres puntos para el LEAD al final de ese archivo: falta `infra/.env` en `-hu09java`, quién corre `integration_test`, y TalkBack de A13 (no se puede provocar con la API real; propongo una prueba de `integration_test` con `MockClient`).
+
+## 8. Sesión del S23 (15-dic-2026, M-12)
+
+Sesión realizada desde el puesto de la PC con APK debug y API Java. Aplican las adendas 1 a 5 de M-12 y el contrato hasta v1.7. APK entregado fuera del repositorio con SHA-256 `4DED763B8345DBC7B8BE48B3FC3E228D1F51CBCB820CA471044D554973ECDAC8`. El manifiesto declara FINE y COARSE, sin BACKGROUND. El registro detallado y las capturas del PM quedaron en `C:\Willy\Trabajo\MININTER\Movil_Buscador_capturas\HU09\`.
+
+### Pruebas en el teléfono
+
+| Paso | Resultado |
+|---|---|
+| IT.1a | **ROJO de la prueba**, arbitrado por el LEAD en `63a4784`. El filtro confundió los segundos fraccionarios de `ocurrido_en` con una coordenada. A4, A5 y el registro del aviso pasaron antes de la aserción. El LEAD comprobó la bitácora sin coordenadas. |
+| IT.1b, IT.1c | **1/1 cada una** con `d74f597`. IT.1b obtuvo dos lecturas en el puesto, a los 8283 y 8187 ms. IT.1c cubrió A7 con GPS apagado y registró `ubicacion_disponible=false`. |
+| IT.1d | **NO HECHO**. El LEAD atribuyó la primera corrida a una precondición de la prueba. En la única repetición sobre `f38d7bd`, el servicio de ubicación estaba apagado. FINE y COARSE conservaron `USER_SET` y `USER_FIXED` antes y después. A6 se comprobó en P3/P4 con una negativa. |
+| R1, IT.2 | **OK**. R1 pasó 1/1 con las dos imágenes sintéticas y dejó `V-bf93` a las 11:06:01 (Lima). IT.2 restituyó el APK normal, sin permiso de ubicación, y eliminó las imágenes de prueba del teléfono. |
+| P0–P8 y U4 | **OK**. P1 se repitió y se confirmó la ausencia del botón. P3 mostró AVI-00 solo al pulsar. En P4 se confirmó la reentrada sin diálogo y el aviso `C-9650` sin ubicación. P5 volvió a pedir permiso en otra consulta. P6 conservó el botón al volver con Atrás. P7 registró `C-2f9d` con lectura. P8 mostró «Ubicación no disponible.» con el GPS apagado. Se vieron los símbolos ✕, ← y ⓘ. |
+| R2, A13, R3–R5 | **OK**. El humano confirmó `V-bf93` como revisor1 y la captura se eliminó. Con la fuente en error, VER-02 mostró el bloque y «Reintentar». Con latencia, «Comprobando…» duró unos 3 s con «Reintentar» desactivado. El LEAD midió un descenso de **99 px (33 dp)**. Al restaurar la fuente reapareció el botón. R3 registró el aviso con lectura a las 11:44:55 (Lima). Al reabrir, el botón siguió desactivado. La bitácora mostró ubicación disponible para `V-bf93` y `C-2f9d`, y no disponible para `C-9650`, sin coordenadas. |
+
+El PM efectuó los ingresos y algunos pasos por ADB a pedido del humano. Para UX, la pantalla BIT-01 mostró «PA 24» en Filtros.
+
+### Red y cobertura pendiente
+
+- **P9** fue ROJO con v1.5 y quedó **OK con v1.7**, por decisión del humano. Un solo flujo TLS fuera de la API, hacia `firebaselogging.googleapis.com`, cuadra con telemetría de ML Kit procedente de las lecturas de placa. El pcap tuvo 17 paquetes y 4245 bytes. El último paquete fue a las 11:29:19.635341 y el servidor registró `C-2f9d` a las 11:29:20.99 (Lima). Quedó sin confirmar si se detuvo PCAPdroid después de AVI-02.
+- **NO VERIFICADO**. Si la telemetría cifrada lleva ubicación, la red fuera de P7, el contenido del tráfico, la actividad de red de Google Play services por FUSED, TalkBack en el S23, interior profundo y tiempo agotado con GPS encendido. **F2 NO HECHO**, porque el primer filtro no devolvió un proveedor atribuible a P7. El envío automático de telemetría se observó durante el aviso y queda para el ARCH en la brecha 10.
+
+### Limpieza verificada
+
+Ubicación del S23 activa (modo 3). Se eliminaron el pcap del teléfono y su copia de análisis. PCAPdroid quedó desinstalado y la búsqueda halló 0 archivos pcap. No quedaron imágenes sintéticas de R1 ni archivos nuevos en DCIM/Pictures. Se retiraron la marca de sesión y el túnel ADB, y se verificó `stayon false`. `flutter clean` eliminó `build/` y `.dart_tool/`. Se conservaron las capturas de evidencia fuera del repositorio y el APK debug con el mismo SHA-256.
