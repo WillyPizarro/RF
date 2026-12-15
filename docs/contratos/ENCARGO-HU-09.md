@@ -387,3 +387,10 @@ En total, unos 45 min antes de empezar.
 **LEAD:** compose, modos del simulador en R2b, arbitraje de cada ROJO y restauración al cierre.
 
 **Aviso de vuelta:** `herdr agent prompt lead "ESTADO ..."`.
+
+**Adenda 1 M-12 (15-dic, en sesión): IT.1a ROJO, arbitrado como "se apartó la prueba" (vuelta 1).**
+- **Qué falló:** `unAviso` (`soporte_hu09.dart:151`) aplica `pareceCoordenada` al JSON del evento entero. La expresión `-?\d{1,3}[.,]\d{4,}` coincide con los segundos y microsegundos de `ocurrido_en` (`49.783846`).
+- **Comprobado en la base, solo lectura:** el evento de las 15:57:49Z tiene en `parametros` únicamente `{"tipo": "placa", "ubicacion_disponible": true}`, con `resultado`, `score`, `motivo` y `codigo_error` en null. **No hay coordenadas en la bitácora.** El código cumple la §2.
+- **Lo que sí pasó antes del fallo:** todas las aserciones de A4 y A5 (permiso solo al pulsar, lectura con 5 decimales, "± N m", tiempo y hora) y el registro del aviso. No se repite IT.1a en la sesión: P3, P5 y P7 lo cubren a mano. En el registro queda ROJO de la prueba, con este arbitraje.
+- **TESTER, ya:** en `unAviso`, la búsqueda de coordenadas mira el evento **sin `ocurrido_en`**, y `ocurrido_en` se comprueba aparte como fecha y hora ISO válida. No se afloja la expresión ni se quita ningún otro campo. `flutter analyze` limpio y commit `[TESTER]`. Aviso: `ESTADO TESTER: unAviso <commit>`.
+- **DEV-A:** no corre ninguna prueba que use `unAviso` hasta mi aviso con ese commit.
