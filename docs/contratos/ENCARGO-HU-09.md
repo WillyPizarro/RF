@@ -515,3 +515,12 @@ En total, unos 45 min antes de empezar.
 | **UX** | Visto con las dos capturas y los textos en su wireframe de HU-07 |
 
 **Avisos:** `ENTREGA TESTER: M-16 <commit>, total Flutter <n>` · `ENTREGA DEV: M-16 <commit>` · `ENTREGA UX: M-16 <commit>, <visto o no>`. Sin push. Después, la suite completa una vez.
+
+### M-17 (2026-12-15): la tilde de "Intervención policial" (CONTRATO-HU-07 v10)
+
+M-16 **aceptada** (`3bc96e3`, `44e1b54`, `11511db` con visto del UX). Último cambio antes de la suite; solo la app, sin compose ni teléfono. Los textos son los del catálogo de CONTRATO-HU-03: "Control vehicular", "Intervención policial", "Denuncia", "Operativo" y "Otro".
+
+- **TESTER** (primero): en `hu03_hu07_test.dart`, BIT-02 muestra el texto exacto de los cinco motivos, con "Otro: <texto>" igual que antes. Rojo solo por la tilde. Total nuevo de Flutter en `informes/TESTER-HU-09.md`.
+- **DEV-A** (después): corrige el texto en la app. Si la función de `comunes.dart` (línea 398) tiene el mismo defecto en otra pantalla, una sola fuente para las dos. `flutter test` completo y `analyze` limpio. Sin captura nueva: es una tilde y la cubre la prueba; el UX ya dijo que su visto no cambia.
+
+**Avisos:** `ENTREGA TESTER: M-17 <commit>, total Flutter <n>` · `ENTREGA DEV: M-17 <commit>`. Sin push. **Después de esta entrega no entra ningún otro cambio antes de la suite.**
