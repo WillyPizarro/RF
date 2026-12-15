@@ -485,3 +485,19 @@ En total, unos 45 min antes de empezar.
 **Vacío del contrato: permiso "Aproximada" (`ACCESS_COARSE_LOCATION` solo).** Android lo ofrece en AVI-00 y la app lo trata como concedido. La A7 dice "nunca una ubicación aproximada", pero para el GPS apagado o sin respuesta; para este permiso el contrato no dice nada. Es un punto del LEAD, no un rojo del DEV. En el teléfono, **NO VERIFICADO**. Lo decide el humano vía PM; mientras tanto va al veredicto y a lo pendiente antes de un piloto.
 
 **Adenda 2 M-13 (15-dic): "Aproximada", resuelta.** El humano confirmó la opción A (vía PM): queda como está, sin cambio en la app ni en las pruebas. CONTRATO-HU-09 **v1.8**, §4.1 punto 6. Va al veredicto como NO VERIFICADO; la exactitud necesaria la pregunta el PM al MININTER en el PRD.
+
+### M-15 (2026-12-15): la ubicación del aviso en la guía de uso, y O4 en el manual (solo documentación)
+
+**Pedido del humano (vía PM). Para:** DEV-A, después de entregar la M-14. Solo `docs/despliegue/GUIA-PROBADORES.md` y `docs/despliegue/MANUAL-DESPLIEGUE.md` (el LEAD autoriza esas dos rutas para este encargo). Sin código, compose ni teléfono. No frena la suite.
+
+**1. GUIA-PROBADORES, sección corta en lenguaje simple: "Avisar al 105 (simulado)" y la ubicación.**
+- Es una simulación: no llama ni avisa a nadie.
+- La primera vez que toque **Avisar al 105 (simulado)**, Android pide la ubicación. Elegir **Precisa** y **Mientras la app está en uso**.
+- Con **Aproximada** la app funciona, pero la ubicación es menos exacta: mirar el "± N m".
+- Sin permiso, o con la ubicación del teléfono apagada, la pantalla dice "Ubicación no disponible." y el aviso simulado **se puede registrar igual**.
+- Cómo cambiarlo después: Ajustes › Aplicaciones › Movil Buscador › Permisos › Ubicación; ahí, permitir con la app en uso y activar la ubicación precisa. Si Android ya no pregunta, es el único camino. Los nombres pueden cambiar según el teléfono: no se comprobaron en el S23 y la guía lo dice así ("pueden variar").
+- La ubicación que se ve **es la real del teléfono**, aunque el resto sea ficticio: no compartir capturas de esa pantalla. El servidor del proyecto no la recibe: solo registra si estaba disponible. Ajusta la sección 9 para que no contradiga esto. **No** escribas que la ubicación no sale del teléfono: eso está NO VERIFICADO.
+
+**2. O4, pendiente desde HU-05 (M-37).** En MANUAL-DESPLIEGUE, preparación de los teléfonos: apagar "Precisión de la ubicación de Google", la búsqueda de Wi-Fi y la de Bluetooth, y dejar **encendida** la ubicación del teléfono; en producción, por MDM. Fuente: `informes/DEV-HU-09.md` §6, sin afirmar más de lo que midió. En la guía, una línea: esos ajustes los deja listos el responsable del demo, y bajo techo la lectura puede tardar o no llegar.
+
+**Aviso:** un commit `[DEV]` sin coautor y sin push; `ENTREGA DEV: M-15 <commit>`.
