@@ -6,7 +6,7 @@
 **Referencia en Python:** etiqueta local `api-python-referencia` (`eae3be2`).
 **Entregas:** DEV-B `informes/DEV-B-API-JAVA.md` · DEV-A `10b6627` · TESTER `informes/TESTER-API-JAVA.md`.
 **Fecha:** 2026-12-15 · **LEAD**, skill `veredicto`
-**Resultado:** 🟢 **VERDE con `NO VERIFICADO`**. La suite completa dio **1 rojo**, arbitrado, corregido y repetido (§3); no queda ninguno abierto. Los puntos de la §7 **los acepta o no el humano** antes del PR.
+**Resultado:** 🟢 **VERDE con `NO VERIFICADO`**. La suite completa dio **1 rojo**, arbitrado, corregido y repetido (§3); no queda ninguno abierto. **El humano aceptó los 7 puntos de la §7 para el MVP** (vía PM, 2026-12-15); N1, N6 y N9 se repiten antes de un piloto.
 
 ---
 
@@ -108,7 +108,9 @@ Los arbitrajes anteriores, incluidos los 401 intermitentes del 9-dic que dieron 
 - Las pruebas nuevas toman lo esperado del contrato, y N2 demuestra primero que su búsqueda encuentra una marca.
 - En el código del corte no hay casos especiales para pasar pruebas.
 
-## 7. NO VERIFICADO: lo acepta o no el humano
+## 7. NO VERIFICADO: aceptados por el humano para el MVP
+
+> **Humano vía PM, 2026-12-15:** acepta los 7 para el MVP. **Condición del PM antes de un piloto:** el TESTER repite N1, N6 y N9 (puntos 1 a 3). Hace falta la API en Python de la etiqueta `api-python-referencia` para comparar.
 
 **Por el TESTER** (contrato §4.3). Hay evidencia de DEV-B, que revisó su propio código, en un entorno aislado y **antes del corte**:
 
