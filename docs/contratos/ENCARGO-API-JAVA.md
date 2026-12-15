@@ -483,3 +483,13 @@ Ninguna de las dos vueltas lo atrapó con el log encendido. Por la regla de las 
 - **Aviso:** `ENTREGA TESTER: corte <commit>, recogidas`.
 
 **4. LEAD:** saca la fila de DEV-B de `AGENTS.md`, levanta el compose, corre la suite **una vez**, compara prueba por prueba con `2060596`, carga B2, restaura y detiene `-hu05`, y dicta los dos veredictos.
+
+**Adenda 1 M-18 (15-dic): pasos 1 a 3 aceptados; suite del corte con 1 rojo, arbitrado.**
+
+- **Entregas aceptadas:** DEV-B `b39c24b`, `c525ef0`, `6294cf1`; DEV-A `10b6627`; TESTER `490e084`.
+- **Suite completa sobre `490e084`** (16:07 a 16:52): API 416 (392 verdes, **1 rojo**, 23 omitidas); simuladores 147 (136/0/11); motor 13/13; Flutter 264/264; `analyze` limpio. Prueba por prueba, la única diferencia con `2060596` es el rojo.
+- **Rojo:** `test_hu01_bitacora_config.py::test_campos_de_cada_evento`, "falta `LOGOUT`".
+- **Arbitraje: se apartó la prueba** (vuelta 1). El evento `LOGOUT` de esa prueba está en la bitácora, a las 16:08:41.810. La consulta usa `order by id desc limit 500`, y `bitacora.id` es un UUID aleatorio: no trae los últimos 500 eventos, sino 500 al azar de 4663, con 19 `LOGOUT`. Repetida la consulta con los eventos de ese momento, da 0 `LOGOUT` por `id` y 1 por `ocurrido_en`. Con esas cantidades falla cerca de 1 de cada 9 veces, y más cuanto más crece la base. La línea es anterior al corte y es igual en `2060596`: no es una diferencia de Java.
+- **TESTER:** ordenar esa consulta por `ocurrido_en desc`, sin tocar ninguna aserción. Revisar si otro `order by id` de `services/api/tests` depende del orden; si alguno depende, avisar antes de cambiarlo. Un commit `[TESTER]`. **Aviso:** `ESTADO TESTER: rojo corregido <commit>`.
+- **Después:** el LEAD corre solo `test_hu01_bitacora_config.py`. La suite completa no se repite: el cambio no toca el código ni otras pruebas.
+- **Salidas de pytest:** un fallo con el rastro largo imprime los argumentos de la prueba, incluida la clave de los usuarios de prueba. Desde ahora, `--tb=short` en todas las corridas.
