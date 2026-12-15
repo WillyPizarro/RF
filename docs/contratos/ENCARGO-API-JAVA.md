@@ -493,3 +493,23 @@ Ninguna de las dos vueltas lo atrapó con el log encendido. Por la regla de las 
 - **TESTER:** ordenar esa consulta por `ocurrido_en desc`, sin tocar ninguna aserción. Revisar si otro `order by id` de `services/api/tests` depende del orden; si alguno depende, avisar antes de cambiarlo. Un commit `[TESTER]`. **Aviso:** `ESTADO TESTER: rojo corregido <commit>`.
 - **Después:** el LEAD corre solo `test_hu01_bitacora_config.py`. La suite completa no se repite: el cambio no toca el código ni otras pruebas.
 - **Salidas de pytest:** un fallo con el rastro largo imprime los argumentos de la prueba, incluida la clave de los usuarios de prueba. Desde ahora, `--tb=short` en todas las corridas.
+
+**Adenda 2 M-18 (15-dic): pruebas N pendientes (opción A, PM por delegación) y cierre del rojo.**
+
+**Hueco del LEAD:** el contrato §4.3 pide N1 a N9 al TESTER. La M-6 las dejó para otra M-n que nunca se escribió. Solo existe N10.
+
+**TESTER, un solo turno:**
+1. **`order by id`:** los que tengan el **mismo defecto** del rojo (dependen del orden, o de un `limit`, sobre el UUID) pasan a `ocurrido_en`. Los demás se dejan y se listan en el informe.
+2. **Claves en los fallos:** un fallo de pytest no imprime la clave de los usuarios de prueba ni otro secreto (por ejemplo, un `str` con `repr` enmascarado que se envía igual). Se comprueba con un fallo provocado y una clave inventada. Si no es un cambio chico, se avisa y queda pendiente antes del VPS.
+3. **Pruebas nuevas, contrato §4.3**, en un archivo propio y con el arnés que ya existe. En este orden:
+   - **N2, la prioritaria:** después de una consulta de rostro **con candidato**, ningún archivo del contenedor `api` tiene la marca del JPEG, incluidos `/tmp` y el directorio de *multipart*. El caso sin candidato ya existe (`test_no_candidato_no_deja_nada`). Con control positivo: la búsqueda encuentra una marca puesta a propósito en `/tmp`, y después se borra.
+   - **N3:** el motor recibe los mismos bytes (sha256 en `motor-doble`, que es del TESTER).
+   - **N4:** 401 y 403 con el formato de error, `WWW-Authenticate` en el 401, `X-Id-Traza` y `no-store`. URL mal codificada, cabecera inválida y `/error`: nunca HTML ni traza de la pila.
+   - **N5:** `/actuator` y `/actuator/health` → 404 con el formato de error.
+   - **N8:** la imagen de `api` no tiene `python` ni `python3`.
+4. Ninguna aserción existente se quita ni se afloja. Los valores esperados salen del contrato, no de lo que responda Java.
+5. **No corre nada contra Docker:** solo `--collect-only` y lo que no lo necesite. Las corre el LEAD. Commits `[TESTER]`, sin coautor y sin push. **Aviso:** `ENTREGA TESTER: N2 a N5 y N8 <commit>, recogidas`.
+
+**LEAD:** N7, con dos bases desde cero en contenedores temporales propios (Alembic de `api-python-referencia` contra Flyway); `test_campos_de_cada_evento` 30 veces seguidas y después su archivo completo; las pruebas nuevas. La suite completa no se repite si el código de la API no cambia.
+
+**N1, N6 y N9:** van al veredicto como NO VERIFICADO POR EL TESTER, con la evidencia de DEV-B, su fecha y su commit. **Los acepta o no el humano.**
