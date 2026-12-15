@@ -419,3 +419,10 @@ En total, unos 45 min antes de empezar.
   - **B (recomendada).** En R3, que ya incluye un aviso con GPS, DEV-A copia la cola antes de pulsar y después de registrar, y compara cuántos eventos nuevos hay y qué contienen. Unos 5 min de DEV-A, nada más para el humano, sin CA ni proxy. Muestra lo que entra a la cola, no lo que viaja.
   - **C.** Nivel 2 con mitmproxy durante un aviso: se lee lo que viaja. Entre 30 y 45 min, con el humano instalando y quitando una CA. Cambia su decisión de hoy de no hacer nivel 2.
 - **Mientras tanto:** el pcap no se borra, ni en el teléfono ni en la PC. P8 sigue.
+
+**Adenda 5 M-12 (15-dic, en sesión): P9 resuelto. El humano eligió la opción A (vía PM).**
+- **CONTRATO-HU-09 v1.7** (§4.1 punto 5). P9 pasa a **OK con la v1.7**: único destino fuera de la API, `firebaselogging.googleapis.com`, que cuadra con la telemetría de ML Kit. En el registro se conserva que dio ROJO con la v1.5.
+- **NO VERIFICADO, al veredicto y a lo pendiente antes de un piloto:** que ese envío no lleve ubicación.
+- **No confirmado:** si PCAPdroid se detuvo después de ver "Aviso simulado registrado". El último paquete es de las 11:29:19,64 y el aviso, de las 11:29:20,99 (hora del servidor). La cobertura del final del aviso queda **no confirmada**.
+- **R3 queda libre**, sin copia de la cola ni nivel 2. El pcap se borra en la limpieza (e.2 y e.3).
+- **Para el ARCH, por el PM:** la subida automática de la telemetría ocurre y puede coincidir con un aviso (ADR-0017 punto 3, brecha 10).
