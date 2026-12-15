@@ -395,9 +395,19 @@ String hora(String iso) {
 String numeroCorto(String consultaId) =>
     'V-${consultaId.length <= 4 ? consultaId : consultaId.substring(consultaId.length - 4)}';
 
-/// "control_vehicular" → "Control vehicular" (cuando no se tiene el catálogo de motivos).
+const _etiquetasMotivo = {
+  'control_vehicular': 'Control vehicular',
+  'intervencion_policial': 'Intervención policial',
+  'denuncia': 'Denuncia',
+  'operativo': 'Operativo',
+  'otro': 'Otro',
+};
+
+/// Texto del catálogo inicial de HU-03 cuando la pantalla solo recibe el código.
 String motivoLegible(String codigo, String? texto) {
   if (codigo == 'otro' && texto != null && texto.isNotEmpty) return texto;
+  final etiqueta = _etiquetasMotivo[codigo];
+  if (etiqueta != null) return etiqueta;
   final legible = codigo.replaceAll('_', ' ');
   return legible.isEmpty ? legible : legible[0].toUpperCase() + legible.substring(1);
 }

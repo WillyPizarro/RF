@@ -57,10 +57,10 @@ String _resultado(String resultado) => etiquetaResultado[resultado] ?? 'Resultad
 
 /// "control_vehicular" → "Control vehicular"; "otro: texto" → "Otro: texto".
 String _textoMotivo(String motivo) {
-  final partes = motivo.split(': ');
-  final legible = partes.first.replaceAll('_', ' ');
-  final inicial = legible.isEmpty ? legible : legible[0].toUpperCase() + legible.substring(1);
-  return partes.length > 1 ? '$inicial: ${partes.sublist(1).join(': ')}' : inicial;
+  final separador = motivo.indexOf(': ');
+  if (separador < 0) return motivoLegible(motivo, null);
+  final etiqueta = motivoLegible(motivo.substring(0, separador), null);
+  return '$etiqueta${motivo.substring(separador)}';
 }
 
 /// dd/mm/aaaa (fecha local) → ISO (UTC) del inicio de ese día (más `diasExtra`); null si no es
