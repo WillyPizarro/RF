@@ -144,3 +144,10 @@ La prueba de vibración se compila en depuración. Usa el mismo identificador qu
 4. Al terminar: se desinstala la de depuración, se instala otra vez la de *release* y se comprueba que abre y deja ingresar.
 
 El guion y la prueba los prepara el TESTER **sin conectar el teléfono**.
+
+**Precisión de la adenda 6 (PM, 2026-12-16).** El APK de *release* es el de M-19, sha256 que empieza en `ca8237dd2610`; el archivo lo tiene el PM. Antes de desinstalar, con el S23 conectado:
+
+1. `adb shell pm path pe.prototipo.movilbuscador` da la ruta del `base.apk`, y `adb shell sha256sum <ruta>` su sha256. Tiene que ser **igual, completo**, al del archivo del PM, calculado en ese momento.
+2. Si no coincide, si sale más de un archivo o si no se puede leer: **no se desinstala** y se avisa al LEAD.
+3. Aunque coincida, sin el sí del humano, que llega por el PM, **no se desinstala**.
+4. Al reponer la app, se repite el punto 1 y el sha256 tiene que volver a ser el mismo.
