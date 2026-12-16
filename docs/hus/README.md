@@ -16,6 +16,7 @@ Fuente: `PRD.md` (2026-11-18). Rol: BA. Skill: `escribir-hus`. Estado: **aprobad
 | [HU-08](HU-08-simuladores-fuentes.md) | Consultar fuentes a través de servicios con simuladores | Área técnica | Servicios e interoperabilidad |
 | [HU-09](HU-09-aviso-simulado-105.md) | Avisar al 105 (simulado) tras una placa con requisitoria o una coincidencia confirmada | Usuario en campo | Aviso simulado al 105 (decisión del 2026-11-20) |
 | [HU-10](HU-10-consultas-complementarias-placa.md) | Consultar datos del vehículo y papeletas de una placa (simulado) | Usuario en campo | Consultas complementarias de placa (decisión del 2026-11-20) |
+| [HU-11](HU-11-revisor-web-alarmas.md) | Revisar coincidencias en una página web, con alarmas | Revisor humano | Revisor en web y alarmas (decisión del 2026-12-16; **propuesta, pendiente de aprobación**) |
 
 ## Otros documentos del BA
 
@@ -43,6 +44,8 @@ Fuente: `PRD.md` (2026-11-18). Rol: BA. Skill: `escribir-hus`. Estado: **aprobad
 | C5 | El aviso simulado al 105 muestra el código de requisitoria y el nombre sintético, pero el PA #15 no decidió qué datos muestra el resultado | HU-09 los incluye porque la decisión del 2026-11-20 los nombra; con datos sintéticos no hay riesgo | PA #15 y #32 |
 | C7 | HU-10 muestra datos del vehículo (SUNARP) a pedido, pero el PA #15 no decidió si el resultado de placa muestra algo más que "con/sin requisitoria" | Solo a pedido y nunca datos del propietario (decisión del 2026-11-20) | PA #15 y #35 |
 | C6 | La foto con varias personas (2026-11-20) contradice ADR-0002 y ADR-0004, que exigen "un solo rostro" en el dispositivo y en el servidor | HU-05 E2 deja de rechazar por varios rostros; ARCH debe actualizar los ADR | Nada de negocio: es tarea de ARCH |
+| C8 | HU-11 pide sonido, número de pendientes y vibración, pero HU-06 E3 y CONTRATO-HU-06 dicen "ninguna alerta" y "sin badges, sonidos ni notificaciones" | Los avisos solo informan que hay trabajo pendiente o que un caso se cerró; ninguna alerta ni acción operativa antes de la revisión humana | Nada de negocio si se aprueba HU-11: LEAD y UX ajustan contrato y wireframes |
+| C9 | HU-11 exige que la consulta automática no prolongue la sesión, pero CONTRATO-HU-01 §3 cuenta toda solicitud autenticada y toda renovación como actividad | HU-11 E5 manda: solo cuentan las acciones de la persona | Nada de negocio: LEAD y ARCH definen cómo distinguir la consulta automática |
 
 ## Puntos abiertos nuevos (surgidos al escribir las HUs)
 
@@ -109,3 +112,10 @@ Aprobados HU-05 E8 y E9, HU-09 y la propuesta de UX (vista previa con confirmaci
 - PRD: PA #35 (del PM) propagado y PA #36 nuevo (PLA-08, detalle de la marca y si se puede deshacer, repetición de la consulta). Conflicto C7 con el PA #15.
 - Pantallas coordinadas con UX: sección en PLA-05 y PLA-06, COM-01 a COM-05. Aprobados con la HU: la confirmación previa de la marca (COM-03) y el estado "Placa no registrada en SUNARP (simulado)". Diseño decidido por el humano: dos fuentes separadas sin propietario por esquema cerrado, y solo eventos en la bitácora (`CONSULTA_VEHICULO_REGISTRAL`, `CONSULTA_PAPELETAS`, `MARCA_NO_COINCIDE`), sin guardar los datos devueltos.
 - OSIGP: RU009 / RF013. Sin desarrollo hasta que el PM lo autorice.
+
+## HU-11 revisor en web con alarmas (decisión del humano, 2026-12-16; pendiente de aprobación)
+
+- HU-11 nueva, siete escenarios: revisar en la web, alarma del revisor, alarma del agente (revisada o vencida), consulta automática que falla (nunca "sin pendientes"), sesión inactiva, su propia consulta y otro rol en la web.
+- La revisión sigue las reglas y los textos de HU-06, que no cambia. Sin notificaciones push ni otros roles en la web.
+- Conflictos C8 y C9. Ocho puntos abiertos con propuesta por defecto en la HU; el principal es que, con 10 minutos de inactividad, el revisor que solo espera pierde la sesión y los avisos (PA #18).
+- Corte: 2026-12-23. Si no está probada para entonces, queda como propuesta para el piloto.
