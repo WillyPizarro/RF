@@ -551,6 +551,7 @@
           "revisiones"
         ],
         "summary": "Cola",
+        "description": "Excluye las consultas propias del revisor.",
         "operationId": "cola_v1_revisiones_get",
         "parameters": [
           {
@@ -654,7 +655,7 @@
             }
           },
           "403": {
-            "description": "El rol del usuario no tiene permiso para esta funcion",
+            "description": "SIN_PERMISO: el rol no es revisor o la consulta es propia (registra ACCESO_DENEGADO)",
             "content": {
               "application/json": {
                 "schema": {
@@ -745,7 +746,7 @@
             }
           },
           "403": {
-            "description": "El rol del usuario no tiene permiso para esta funcion",
+            "description": "SIN_PERMISO: el rol no es revisor o la consulta es propia (registra ACCESO_DENEGADO)",
             "content": {
               "application/json": {
                 "schema": {
@@ -860,7 +861,7 @@
             }
           },
           "403": {
-            "description": "El rol del usuario no tiene permiso para esta funcion",
+            "description": "SIN_PERMISO: el rol no es revisor o la consulta es propia (registra ACCESO_DENEGADO)",
             "content": {
               "application/json": {
                 "schema": {

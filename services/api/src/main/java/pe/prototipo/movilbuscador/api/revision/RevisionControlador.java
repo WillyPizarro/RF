@@ -64,7 +64,7 @@ public class RevisionControlador {
             FROM revision r
             JOIN consulta c ON c.id = r.consulta_id
             JOIN usuario_perfil p ON p.id = c.agente_id
-            WHERE %s
+            WHERE %s AND c.agente_id <> CAST(:revisor_id AS uuid)
             ORDER BY r.creada_en, r.id""".formatted(PENDIENTE);
     private static final String DETALLE = """
             SELECT r.id, r.consulta_id, r.estado, (%s) AS vigente, r.creada_en, r.vence_en,
@@ -142,8 +142,8 @@ public class RevisionControlador {
         return m;
     }
 
-    private Detalle detalle(String revisionId) {
-        Optional<String> rid = Py.uuid(revisionId);
+    private Detalle detalle(HttpServletRequest request, UsuarioSesion revisor) {
+        Optional<String> rid = Py.uuid(segmento(request, 3));
         if (rid.isEmpty()) {
             throw noEncontrada();
         }
@@ -154,28 +154,40 @@ public class RevisionControlador {
                     rs.getObject("creada_en", OffsetDateTime.class), rs.getObject("vence_en", OffsetDateTime.class),
                     rs.getString("nombre"), rs.getString("motivo_codigo"), rs.getString("motivo_texto"),
                     rs.getString("agente_id"), List.of())).optional();
-            if (fila.isPresent()) {
-                List<Integer> ordenes = jdbc.sql(ORDENES).param("consulta_id", fila.get().consultaId())
-                        .query((rs, n) -> rs.getInt("orden")).list();
-                Detalle d = fila.get();
-                fila = Optional.of(new Detalle(d.id(), d.consultaId(), d.estado(), d.vigente(), d.creadaEn(),
-                        d.venceEn(), d.nombre(), d.motivoCodigo(), d.motivoTexto(), d.agenteId(), ordenes));
-            }
         } catch (RuntimeException e) {
             LOG.atWarn().addKeyValue("tipo", e.getClass().getSimpleName()).log("revision_no_leida");
             throw ErrorApi.servicioNoDisponible();
         }
-        return fila.orElseThrow(RevisionControlador::noEncontrada);
+        Detalle d = fila.orElseThrow(RevisionControlador::noEncontrada);
+        if (d.agenteId().equals(revisor.id())) {
+            try {
+                transacciones.executeWithoutResult(tx -> bitacora.evento(request, "ACCESO_DENEGADO")
+                        .usuario(revisor.id(), revisor.rol()).parametros(Acceso.rutaYMetodo(request))
+                        .codigoError("SIN_PERMISO").consulta(d.consultaId()).registrar());
+            } catch (RuntimeException e) {
+                throw ErrorApi.servicioNoDisponible();
+            }
+            throw ErrorApi.sinPermiso();
+        }
+        try {
+            List<Integer> ordenes = jdbc.sql(ORDENES).param("consulta_id", d.consultaId())
+                    .query((rs, n) -> rs.getInt("orden")).list();
+            return new Detalle(d.id(), d.consultaId(), d.estado(), d.vigente(), d.creadaEn(),
+                    d.venceEn(), d.nombre(), d.motivoCodigo(), d.motivoTexto(), d.agenteId(), ordenes);
+        } catch (RuntimeException e) {
+            LOG.atWarn().addKeyValue("tipo", e.getClass().getSimpleName()).log("revision_no_leida");
+            throw ErrorApi.servicioNoDisponible();
+        }
     }
 
     // --- cola y detalle (§1) ---------------------------------------------------------------------------
 
     @GetMapping("/v1/revisiones")
     public ResponseEntity<Object> cola(HttpServletRequest request) {
-        acceso.requiereRol(request, "revisor");
+        UsuarioSesion revisor = acceso.requiereRol(request, "revisor");
         List<Map<String, Object>> revisiones;
         try {
-            revisiones = jdbc.sql(COLA).query((rs, n) -> {
+            revisiones = jdbc.sql(COLA).param("revisor_id", revisor.id()).query((rs, n) -> {
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("revision_id", rs.getString("id"));
                 m.put("consulta_id", rs.getString("consulta_id"));
@@ -195,8 +207,8 @@ public class RevisionControlador {
 
     @GetMapping("/v1/revisiones/{id}")
     public ResponseEntity<Object> verDetalle(HttpServletRequest request) {
-        acceso.requiereRol(request, "revisor");
-        Detalle f = detalle(segmento(request, 3));
+        UsuarioSesion revisor = acceso.requiereRol(request, "revisor");
+        Detalle f = detalle(request, revisor);
         Map<String, Object> r = new LinkedHashMap<>();
         r.put("revision_id", f.id());
         r.put("consulta_id", f.consultaId());
@@ -218,7 +230,7 @@ public class RevisionControlador {
     @GetMapping("/v1/revisiones/{id}/captura")
     public ResponseEntity<byte[]> verCaptura(HttpServletRequest request) {
         UsuarioSesion revisor = acceso.requiereRol(request, "revisor");
-        Detalle f = detalle(segmento(request, 3));
+        Detalle f = detalle(request, revisor);
         if (!f.estadoVisible().equals("pendiente")) {
             throw capturaEliminada();
         }
@@ -254,7 +266,7 @@ public class RevisionControlador {
     @GetMapping("/v1/revisiones/{id}/referencia/{orden}")
     public ResponseEntity<byte[]> verReferencia(HttpServletRequest request) {
         UsuarioSesion revisor = acceso.requiereRol(request, "revisor");
-        Detalle f = detalle(segmento(request, 3));
+        Detalle f = detalle(request, revisor);
         if (!f.estadoVisible().equals("pendiente")) {
             throw capturaEliminada();
         }
@@ -332,17 +344,7 @@ public class RevisionControlador {
             throw new ErrorApi(422, "MOTIVO_REQUERIDO", "Escriba el motivo de su decisión");
         }
 
-        Detalle f = detalle(segmento(request, 3));
-        if (f.agenteId().equals(revisor.id())) { // ADR-0003: nunca sobre la consulta propia
-            try {
-                transacciones.executeWithoutResult(tx -> bitacora.evento(request, "ACCESO_DENEGADO")
-                        .usuario(revisor.id(), revisor.rol()).parametros(Acceso.rutaYMetodo(request))
-                        .codigoError("SIN_PERMISO").consulta(f.consultaId()).registrar());
-            } catch (RuntimeException e) {
-                throw ErrorApi.servicioNoDisponible();
-            }
-            throw ErrorApi.sinPermiso();
-        }
+        Detalle f = detalle(request, revisor);
 
         OffsetDateTime decididaEn;
         try {
