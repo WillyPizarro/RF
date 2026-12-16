@@ -71,3 +71,38 @@ Corrida del LEAD sobre `5762ac7` con todo `apps/movil/test/`: **306 verdes y 2 r
 | "escribir durante refresh automático…" (línea 943, no hay renovación automática) | §5: escribir cuenta como actividad. Cómo y cuándo renueva la app es libre (CONTRATO-HU-01 §4) | La escritura previa de "ZZA-100" ya provoca una renovación normal y el token no llega a vencer. Prepara el caso **sin** escribir antes. Lo que se comprueba no cambia: lo escrito durante la renovación automática llega al servidor sin otro toque |
 
 **Precisión de la adenda 2:** "ni detiene la consulta automática" significa que sigue en el intervalo siguiente, no que corra a la vez.
+
+## Adenda 4 (2026-12-16): prueba corta de vibración en el S23, jueves 17 o viernes 18
+
+Pedido del PM. **Pregunta:** ¿el aviso vibra con la "vibración al tocar" de Android encendida y apagada? La app usa `HapticFeedback.lightImpact`, que en Android es la respuesta táctil de una tecla (`VIRTUAL_KEY`). Que dependa de ese ajuste está **NO VERIFICADO**.
+
+**M-4 · TESTER (cuando la app esté en verde):** `apps/movil/integration_test/hu12_vibracion_test.dart`. Monta la app real con un cliente HTTP simulado y datos sintéticos, como en `hu12_test.dart`, y con la vibración **real** (`HapticFeedback.lightImpact`, la misma llamada de `main.dart`). Entra el revisor y llega un caso nuevo cada 5 s, cinco veces. No usa API, Docker, certificados, cámara ni cuentas reales. Termina mostrando cuántas veces pidió vibrar.
+
+**Sesión, con el S23 conectado (solo el S23; nada en el S26):**
+
+| Paso | Quién | Qué |
+|---|---|---|
+| 1 | Humano | Conecta el S23, lo desbloquea y anota el modo: sonido, vibración o silencio |
+| 2 | Humano | **Enciende** la "vibración al tocar" en Ajustes, Sonidos y vibración |
+| 3 | TESTER | Corre la prueba. El humano tiene el teléfono en la mano y dice cuántas de las 5 sintió |
+| 4 | TESTER | Lee en `adb shell dumpsys vibrator_manager` si Android aceptó o ignoró cada vibración de `pe.prototipo.movilbuscador` |
+| 5 | Humano | **Apaga** ese ajuste. Se repiten los pasos 3 y 4 |
+| 6 | Humano | Deja el ajuste como estaba |
+
+Los nombres de los ajustes pueden cambiar según la versión del teléfono. `adb` solo lee: el ajuste lo cambia el humano. El resultado va a `informes/TESTER-HU-12.md`. No reemplaza la prueba del martes 22 con el APK de *release*.
+
+**Cómo se decide (el humano):**
+
+| Resultado | Recomendación del LEAD |
+|---|---|
+| Vibra en los dos casos | No cambiar nada |
+| Vibra solo con el ajuste encendido | Dejarlo así para la demo, con ese ajuste encendido en los teléfonos. El aviso se ve igual |
+| No vibra en ninguno, o casi no se siente | Aplicar la alternativa |
+
+### Alternativa con el permiso `VIBRATE` (ADR-0022 §4). **Escrita, sin aplicar**
+
+- **Qué cambia:** la línea `<uses-permission android:name="android.permission.VIBRATE" />` en el manifiesto, una función corta en `MainActivity.kt` que hace vibrar el teléfono con el servicio de Android, y la función `vibrar` de `main.dart`, que pasa a llamarla. Sin dependencias nuevas. `Dependencias.vibrar` no cambia, así que las pruebas de la app tampoco.
+- **Para el usuario:** `VIBRATE` es un permiso normal. Android lo concede al instalar y no muestra ninguna pregunta.
+- **Costo:** un permiso más en el APK, que hay que declarar en el contrato y en los documentos que listan los permisos; una revisión del manifiesto; todas las pruebas de la app otra vez, y repetir esta sesión en el S23. Si se decide después de compilar el APK de *release*, también hay que compilarlo y probarlo de nuevo.
+- **Límite:** puede seguir sin vibrar en silencio, con "No molestar" o con la intensidad en cero. **NO VERIFICADO.**
+- **Fecha límite para decidirlo sin mover el plan:** viernes 18, antes del control del lunes 21.
