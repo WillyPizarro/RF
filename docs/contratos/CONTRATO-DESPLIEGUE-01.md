@@ -1,8 +1,8 @@
 # CONTRATO — DESPLIEGUE-01 Despliegue temprano en el VPS y APK para probadores
 
 **Tipo:** Feature (despliegue)
-**Versión:** v3.8
-**Estado:** v1 aprobada (2026-11-19, humano vía PM) · v2 aprobada (humano vía PM, 2026-11-24) · v2.1 aprobada tal cual (humano vía PM, 2026-11-25) · **v2.2 aprobada (humano vía PM, 2026-11-25)** · **v3 SIN aprobación expresa del humano (vía PM, 2026-12-15):** el humano autorizó instalar en el VPS, hizo los pasos de Supabase y aceptó que rostro quedara fuera ese día al seguir el plan. El PM le pedirá el OK expreso del documento · v3.1 a v3.8: resultados (v3.10), encargos (v3.11), M-19 (v3.12) y rostro en el VPS (v3.13)
+**Versión:** v3.9
+**Estado:** v1 aprobada (2026-11-19, humano vía PM) · v2 aprobada (humano vía PM, 2026-11-24) · v2.1 aprobada tal cual (humano vía PM, 2026-11-25) · **v2.2 aprobada (humano vía PM, 2026-11-25)** · **v3 SIN aprobación expresa del humano (vía PM, 2026-12-15):** el humano autorizó instalar en el VPS, hizo los pasos de Supabase y aceptó que rostro quedara fuera ese día al seguir el plan. El PM le pedirá el OK expreso del documento · v3.1 a v3.8: resultados (v3.10), encargos (v3.11), M-19 (v3.12) y rostro en el VPS (v3.13) · v3.9 (2026-12-16): D1 a D8 y T1 a T3 bis en marcha, en local, por decisión del humano vía PM (ENCARGO, M-20); foto de P2, **solo propuesta** (v3.14)
 **Origen:** encargo PM → LEAD (2026-11-19, decisión del humano): el MININTER y el equipo prueban desde **sus** celulares en el demo del **jueves 10-dic**. **v2:** encargo PM → LEAD (2026-11-24, tarea 2): NGINX en lugar de Caddy (ADR-0018) y el APK de Flutter descargable desde una ruta protegida del VPS (ADR-0018 punto 5, decisión 4 del humano), en lugar del enlace de EAS
 **Alcance:** lo que esté en `main` después del merge de la migración a Flutter (CONTRATO-MIGRACION-FLUTTER: HU-08, HU-01, HU-02, HU-03, HU-07 y HU-04 en la app Flutter). Las HU siguientes se suben después con los mismos comandos (§6)
 **Rama de trabajo:** `despliegue-01` (worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-despliegue`), con la fase A de la v1 ya hecha. **v2.1:** rebasada el 2026-11-25 sobre `main` `7c81105` (merge de MIGRACION-FLUTTER, PR #1) y después sobre `889a91b` (solo `docs/arch`: propuesta de verificación de red de ML Kit). La fase A quedó en `fb2eef2` (DEV), `5b2d45e` (TESTER), `3186a95` y `c98d3ec` (LEAD). La rama anterior se conserva en `backup/despliegue-01-pre-rebase-4fb531c`. `origin/despliegue-01` tiene la historia previa al rebase, así que subirla exige un push forzado de **esta** rama, con autorización del humano
@@ -309,6 +309,46 @@ D1 a D3 se prueban en la PC, sin el VPS.
 - Por eso la cámara de rostro en *release*, que sigue **NO VERIFICADA**, es el paso que falta: esos controles dependen de `FaceRegistrar` (M-19). Hay que ver en el teléfono "Mire de frente" y "Abra los ojos".
 - **Brecha para producción:** repetir esos controles en el servidor. No entra en el MVP, porque el alcance está congelado; pasa al ARCH para el TECH-DESIGN.
 
+### v3.14 PROPUESTA: foto de P2 en la galería del VPS (2026-12-16, no se ejecuta todavía)
+
+> **Pendiente de aprobación.** Decisión del humano del 16-dic (PRD `104ded0`): la galería tendrá los 18 sintéticos y una foto de P2. Hasta que se aprueben esta sección y las condiciones de abajo, **rige D8 como está: ninguna foto real va al servidor**.
+
+**Ajuste de contrato.** Donde D8 y v3.13 dicen que ninguna foto real va al servidor, quedaría:
+
+> Ninguna foto real va al servidor, **con una sola excepción: una foto de P2**, integrante del equipo con consentimiento firmado, como `SIM-P-0020__1.jpg`. P1 (`SIM-P-0019`) y cualquier otra persona siguen fuera.
+
+`SIM-P-0020` ya existe en la semilla, con nombre y requisitoria ficticios, y ya era el lugar de P2 (ENCARGO-HU-05, M-30). No hay que cambiar código.
+
+**Condiciones, todas antes de cargar:**
+
+| # | Condición | Quién |
+|---|---|---|
+| C1 | D7 y T3 bis en verde, con la revisión del LEAD | DEV, TESTER, LEAD |
+| C2 | El consentimiento firmado de P2 cubre la nube **fuera del Perú**: la galería y la comparación en **Miami (Estados Unidos)**, y las capturas de P2 que den candidato, cifradas hasta 24 h en la base de **São Paulo (Brasil)**. También, que el revisor y quien asista a la demo vean su foto | Humano, vía PM |
+| C3 | Foto nueva de P2, en la carpeta local de consentidas; nunca por chat, correo ni repositorio | Humano |
+| C4 | Foto procesada con el recorte de la app: un solo rostro y sin EXIF | TESTER, en local |
+| C5 | Sin copias automáticas ni *snapshots* del VPS mientras la foto esté cargada; si existen, entran en el borrado | PM |
+
+**Carga (la hace el PM):**
+
+1. Anotar la versión de galería y las 18 personas de antes.
+2. La carpeta de origen temporal lleva **las 19 fotos**. **El origen es un espejo: si solo tiene la de P2, el simulador borra las 18 sintéticas.**
+3. Cargar con la misma `SIM_FOTOS_LLAVE` y comprobar 19 personas y una versión de galería nueva.
+4. Volver a `SIM_FOTOS_DIR` vacío, borrar la carpeta de origen del VPS, recrear `simuladores` y comprobar las mismas 19 personas y la misma versión.
+5. Probar el flujo: P2 da candidato, el revisor decide y la captura queda borrada (`410`). Los umbrales siguen **NO CALIBRADOS**: el resultado no mide precisión.
+
+**Borrado al cierre (lo hace el PM; va al acta FR-10):**
+
+1. Resolver o dejar vencer las revisiones de P2: cero capturas pendientes en la base.
+2. Borrar `SIM-P-0020__1.jpg.enc` del volumen `fotos-galeria` y reiniciar `motor`, que guarda en memoria los datos del rostro.
+3. Comprobar 18 personas y **la misma versión de galería del paso 1 de la carga**.
+4. Borrar los *snapshots* y respaldos que la incluyan y las copias de la PC y del teléfono, también de la papelera.
+5. Anotar fecha y hora, quién, qué, método y verificación.
+
+**Plazo:** al terminar la validación y, a más tardar, al borrar el VPS (§8). Si P2 retira su consentimiento, se borra ese mismo día. La bitácora conserva solo el identificador `SIM-P-0020`, sin imagen, hasta borrar el ambiente.
+
+**Ensayo propuesto (T6, TESTER, local):** repetir la carga y el borrado con una cara **sintética** en el lugar de `SIM-P-0020`. Debe pasar de 18 a 19 y volver a 18 con la versión inicial.
+
 ---
 
 ## Paquete de contexto
@@ -524,3 +564,4 @@ Respuestas del humano a la v2 (vía PM, 2026-11-24):
 | v3.6 | 2026-12-15 | M-19: la cámara lee la placa también en el S26; rostro en el servidor, más adelante | Humano vía PM | **Sin OK expreso del humano** |
 | v3.7 | 2026-12-15 | Rostro en el VPS con galería sintética, riesgo de borrado, D7, D8 y T3 bis; la calidad por ángulo y ojos es solo del teléfono, según lo acordado (v3.13) | Aviso del PM | **Sin OK expreso del humano** |
 | v3.8 | 2026-12-15 | Llaves confirmadas en el VPS; D6 las genera sin reemplazarlas; persistencia al recrear, en T3 bis | Respuesta del PM | PM, como trabajo local; **sin OK expreso del humano** |
+| v3.9 | 2026-12-16 | Inicio de D1 a D8 y T1 a T3 bis en local; nombres comunes de los scripts (ENCARGO, M-20); propuesta de la foto de P2, con condiciones, carga y borrado (v3.14) | Encargo del PM, decisiones del humano del 16-dic | Inicio de los encargos: humano vía PM. **v3.14: pendiente** |
