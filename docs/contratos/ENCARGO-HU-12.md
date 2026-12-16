@@ -133,3 +133,14 @@ Mira cada una antes de entregarla. Si un aviso tapa o saca de la pantalla "←",
 | C | `vibrate()` → `LONG_PRESS` |
 
 "Heavy" es el nombre de Flutter: en Android no garantiza que se sienta más fuerte, por eso entra también la C. Las tres se corren con la "vibración al tocar" encendida y apagada. El humano dice cuántas sintió y cuál fue la más clara. Pasar de A a B o C cambia una línea de `main.dart`, sin permisos. `VIBRATE` queda como último recurso.
+
+## Adenda 6 (2026-12-16): la sesión del S23 reemplaza la app instalada
+
+La prueba de vibración se compila en depuración. Usa el mismo identificador que la app de *release*, pero otra firma: Android no instala una sobre la otra. Por eso, en la sesión:
+
+1. Antes: el PM tiene a mano el APK de *release* que hoy usa el S23. **Sin ese archivo no se empieza.**
+2. Se desinstala la app de *release* **con el visto bueno del humano** en ese momento. Se cierra la sesión que hubiera; los datos del VPS no se tocan.
+3. Se corre la prueba con las tres opciones de la adenda 5, con `--no-uninstall` y el método de la 0.10 de `GUION-HU05-HU06-dispositivo.md`.
+4. Al terminar: se desinstala la de depuración, se instala otra vez la de *release* y se comprueba que abre y deja ingresar.
+
+El guion y la prueba los prepara el TESTER **sin conectar el teléfono**.
