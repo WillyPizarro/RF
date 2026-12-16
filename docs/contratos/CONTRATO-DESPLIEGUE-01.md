@@ -1,8 +1,8 @@
 # CONTRATO — DESPLIEGUE-01 Despliegue temprano en el VPS y APK para probadores
 
 **Tipo:** Feature (despliegue)
-**Versión:** v3 (propuesta)
-**Estado:** v1 aprobada (2026-11-19, humano vía PM) · v2 aprobada (humano vía PM, 2026-11-24) · v2.1 aprobada tal cual (humano vía PM, 2026-11-25) · **v2.2 aprobada (humano vía PM, 2026-11-25)** · **v3 propuesta (2026-12-15), sin aprobar**
+**Versión:** v3.1
+**Estado:** v1 aprobada (2026-11-19, humano vía PM) · v2 aprobada (humano vía PM, 2026-11-24) · v2.1 aprobada tal cual (humano vía PM, 2026-11-25) · **v2.2 aprobada (humano vía PM, 2026-11-25)** · **v3 aplicada por el PM en la instalación del 2026-12-15; aprobación formal del humano por anotar** · v3.1: resultados (v3.10) y encargos (v3.11)
 **Origen:** encargo PM → LEAD (2026-11-19, decisión del humano): el MININTER y el equipo prueban desde **sus** celulares en el demo del **jueves 10-dic**. **v2:** encargo PM → LEAD (2026-11-24, tarea 2): NGINX en lugar de Caddy (ADR-0018) y el APK de Flutter descargable desde una ruta protegida del VPS (ADR-0018 punto 5, decisión 4 del humano), en lugar del enlace de EAS
 **Alcance:** lo que esté en `main` después del merge de la migración a Flutter (CONTRATO-MIGRACION-FLUTTER: HU-08, HU-01, HU-02, HU-03, HU-07 y HU-04 en la app Flutter). Las HU siguientes se suben después con los mismos comandos (§6)
 **Rama de trabajo:** `despliegue-01` (worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-despliegue`), con la fase A de la v1 ya hecha. **v2.1:** rebasada el 2026-11-25 sobre `main` `7c81105` (merge de MIGRACION-FLUTTER, PR #1) y después sobre `889a91b` (solo `docs/arch`: propuesta de verificación de red de ML Kit). La fase A quedó en `fb2eef2` (DEV), `5b2d45e` (TESTER), `3186a95` y `c98d3ec` (LEAD). La rama anterior se conserva en `backup/despliegue-01-pre-rebase-4fb531c`. `origin/despliegue-01` tiene la historia previa al rebase, así que subirla exige un push forzado de **esta** rama, con autorización del humano
@@ -14,14 +14,14 @@
 
 ## v3 (2026-12-15): instalación mínima con la API en Java
 
-> **Propuesta, sin aprobar.** Esta sección manda sobre el resto del contrato donde se contradigan. Todo salió de leer el código de `main` `464ee8a`: **nada se ejecutó contra el VPS ni contra Supabase**.
+> Esta sección manda sobre el resto del contrato donde se contradigan. De v3.1 a v3.9 está el plan, escrito en seco antes de instalar. **Lo que pasó al instalar está en v3.10.**
 
 ### v3.1 Alcance de esta instalación
 
 | Entra | Queda fuera |
 |---|---|
 | Login y roles, consulta de placa, bitácora y aviso simulado al 105 por placa | **Rostro y revisión**, hasta que el humano decida sobre la galería en el servidor |
-| Vultr Santiago (Ubuntu 24.04, 2 vCPU, 4 GB), Supabase Free São Paulo, nombre por `sslip.io` | Dominio propio, deploy key de GitHub (el repositorio es público y se clona por `https`) |
+| Vultr (plan: Santiago; **quedó en Miami**, v3.10; Ubuntu 24.04, 2 vCPU, 4 GB), Supabase Free São Paulo, nombre por `sslip.io` | Dominio propio, deploy key de GitHub (el repositorio es público y se clona por `https`) |
 | Solo datos sintéticos | `docker-compose.fotos.yml` y cualquier foto |
 
 **Rostro sin galería:**
@@ -158,7 +158,7 @@ Dura unos 6 días, así que depende de la renovación automática (cada 12 h; NG
 
 La bitácora es de solo inserción: lo que se registre en estas pruebas queda hasta borrar el proyecto de Supabase.
 
-### v3.8 NO VERIFICADO hasta instalar
+### v3.8 NO VERIFICADO hasta instalar (lo que se cerró está en v3.10)
 
 - `api_app.<ref>` y Flyway por el Session pooler.
 - La carga de usuarios con una `sb_secret_…`. El código la manda en `apikey` y en `Authorization` con el mismo valor, que es la excepción que admite la documentación de Supabase.
@@ -167,11 +167,74 @@ La bitácora es de solo inserción: lo que se registre en estas pruebas queda ha
 - La memoria durante la construcción de las imágenes en 4 GB.
 - Con Supabase Free, el proyecto se pausa por falta de uso. Si `api` arranca con la base pausada, `migrar` falla y el contenedor se reinicia hasta que vuelva.
 
-### v3.9 Después de instalar
+### v3.9 Después de instalar (detalle en v3.11)
 
 - **DEV:** B4 y B5 en `desplegar.ps1`; manual §2, §4 y §5 (B3, B7, B8, B9 y las variables que faltan); clonado por `https`.
 - **TESTER:** las pruebas contra el VPS, con `URL_VPS`.
 - **Humano:** rostro y galería en el servidor; dominio propio; Supabase Pro antes de una demo.
+
+### v3.10 Instalación del 2026-12-15 (hechos informados por el PM)
+
+El PM instaló `464ee8a` siguiendo la v3. **El LEAD no entró al VPS ni repitió estas comprobaciones.** La IP y el dominio no se escriben aquí, porque el repositorio es público.
+
+| Punto | Resultado |
+|---|---|
+| Servidor | Vultr **Miami**: Santiago solo ofrecía Windows. La base sigue en São Paulo |
+| Consulta A (B1 y B2) | Sin objetos en `public`. El SQL B no hizo falta |
+| Data API (B3) | Responde `503`. SQL C corrido |
+| Migraciones | V1 a V4 aplicadas por el Session pooler |
+| Consulta D | Cero filas |
+| Certificado (B6) | `sslip.io`, al primer intento; vence el 2027-03-15. El plan B no hizo falta |
+| Usuarios | Cargados con una `sb_secret_…`; Supabase aceptó los correos `.test` |
+| Salud | `200` |
+| Humo por internet | Login; `inactivo1` `401`; las 3 placas; aviso `201` y, repetido, `409`; bitácora `200` y `403` |
+| Memoria en marcha | Cerca de 1 GB |
+| APK de *release* | Publicado, con el SHA-256 comprobado |
+
+**Diferencia con el paso 6:** no se usó `desplegar.ps1`. El PM corrió sus pasos uno a uno, con scripts propios en la carpeta de `deploy` (`c.sh` y `sql.sh`, sin versionar). Por eso **`desplegar.ps1` sigue sin haberse ejecutado nunca**, y B4 y B5 siguen abiertos.
+
+**Sigue NO VERIFICADO:**
+
+- `api_app` en `pg_stat_activity`, el trigger de solo inserción en la nube y `printenv` de `api` sin credenciales de administración.
+- Que las claves no queden en los logs de `proxy` y `api`.
+- Los puertos desde internet y que SSH rechace las claves (B8).
+- La renovación del certificado, en seco y real.
+- La app en el teléfono: la prueba el humano.
+- El efecto de la distancia entre Miami y São Paulo: cada consulta a la base cruza esa red.
+
+### v3.11 Encargos preparados (no empiezan hasta el aviso del PM)
+
+**Nadie entra al VPS ni corre pruebas contra él sin aviso del PM.**
+
+**DEV** (`scripts/`, `docs/despliegue/`, `infra/.env.example`, `informes/DEV-*.md`):
+
+| # | Cambio | Se acepta cuando |
+|---|---|---|
+| D1 (B4) | `CERTBOT_EMAIL` y `DOMINIO` se leen sin cortar el script si falta la línea | Sin `CERTBOT_EMAIL`, sigue y registra sin correo. Sin `DOMINIO`, termina con error y muestra "Falta DOMINIO en infra/.env" |
+| D2 (B5) | El script remoto no comparte la entrada estándar con `docker compose`: siempre va como archivo temporal, como ya hace `-CargarUsuarios`, o cada `run` y `exec` lleva `</dev/null`. La petición de la credencial sigue funcionando | Con un `docker` falso que consume la entrada estándar, el script llega al paso 6 con y sin `-CargarUsuarios` |
+| D3 | "Despliegue terminado" solo sale si el remoto llegó al final | Si el remoto se corta antes del paso 6, el comando termina con error |
+| D4 | Manual §1 y §2: región, B8, B9, clonado por `https`, *swap* y límite de logs. `LLAVE-SSH.md` §3: la deploy key pasa a opcional, solo si el repositorio es privado | Los pasos se pueden seguir como `root` y como `deploy`, sin `sudo` |
+| D5 | Manual §4 y §5: consulta A, SQL B y C, consulta D, Data API, claves hexadecimales, `?sslmode=require`, `CERTBOT_EMAIL` siempre presente y las variables de motor y captura | Coincide con v3.3 y v3.4 |
+| D6 | Manual §6: plan B con la IP y el despliegue paso a paso que usó el PM. Si el PM entrega `c.sh` y `sql.sh`, revisar que no tengan secretos antes de versionar nada | Sin IP, dominio ni claves |
+
+D1 a D3 se prueban en la PC, sin el VPS.
+
+**TESTER** (`services/api/tests/`, `pruebas/`, `informes/TESTER-*.md`):
+
+| # | Trabajo | Nota |
+|---|---|---|
+| T1 | Pruebas de D1 a D3, en rojo antes del cambio del DEV | Con un `docker` falso; sin VPS |
+| T2 | Corregir `pruebas/despliegue/COMANDOS-VPS.md` | §2: faltan `motor` y `certbot`. §6: `cargar-usuarios` necesita la credencial por teclado. §7: `deploy` no tiene `sudo`. §9: el servicio `certbot` tiene otro *entrypoint*; el comando es `$C run --rm --entrypoint certbot certbot renew --dry-run` |
+| T3 | Agregar a `test_despliegue_vps.py` el aviso simulado: `201` y, repetido, `409` | Hoy tiene 21 casos y no cubre el aviso. Es el único hueco del alcance v3.1 |
+| T4 | Una corrida de `test_despliegue_vps.py`, sin `--integracion` | Variables en la sesión, puestas por el humano: `URL_VPS`, `CLAVE_USUARIOS_PRUEBA`, `DESCARGA_APK_USUARIO`, `DESCARGA_APK_CLAVE` y `APK_SHA256` |
+| T5 | `COMANDOS-VPS.md`, quien el PM autorice | Cierra lo NO VERIFICADO de v3.10 |
+
+**Cuidados de T4 y T5:**
+- Cada corrida agrega registros a la bitácora, que no se pueden borrar. Una sola corrida; si sale un rojo, se avisa antes de repetir.
+- No correrla mientras el humano prueba el teléfono: comparten usuarios.
+- Usar `--tb=short`. El arnés oculta las claves, pero **no** la dirección: la salida queda fuera del repositorio y el informe escribe `<DOMINIO>`.
+
+**Orden:** T1 y T2 → D1 a D6 → revisión del LEAD → T3 y T4 → T5 → veredicto. T4 no depende de D1 a D6: se puede adelantar si el PM lo pide.
 
 ---
 
@@ -380,3 +443,4 @@ Respuestas del humano a la v2 (vía PM, 2026-11-24):
 | v2.1 (anotación) | 2026-11-25 | Nombres: `DESCARGA_APK_DIR` es la carpeta del anfitrión montada de solo lectura en el `proxy`, con el archivo `movil-buscador.apk` adentro. Implementa la decisión 7 (ya aprobada) y no cambia el comportamiento | PREGUNTA TESTER de la M-3: el DEV y el TESTER necesitan el mismo nombre | — (decisión 7 aprobada, 2026-11-24) |
 | v2.2 | 2026-11-25 | §6, "Sin EAS": la verificación pasa a `git grep -niw eas -- apps/movil docs/despliegue`, sin coincidencias salvo `repositorio_test.dart`, que comprueba que `eas.json` no existe. El DEV borra la carpeta local `apps/movil/node_modules`, que no está versionada. La intención no cambia | ENTREGA DEV B1 (`71b5ef0`): `grep -r` encontraba `node_modules` sin versionar y la prueba que verifica la ausencia de `eas.json` | Humano (vía PM), 2026-11-25 |
 | v3 (propuesta) | 2026-12-15 | Sección nueva "v3": instalación mínima con la API en Java (Vultr, Supabase Free, `sslip.io`), alcance sin rostro, bloqueos con su arreglo, variables, orden de pasos y plan B del certificado | Encargo PM → LEAD (2026-12-15): el humano eligió VPS y quiere instalar | **Pendiente** |
+| v3.1 | 2026-12-15 | Resultados de la instalación (v3.10) y encargos de DEV y TESTER (v3.11) | Aviso del PM: instalado en el VPS | **Por anotar** |
