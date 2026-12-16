@@ -1,8 +1,8 @@
 # CONTRATO — DESPLIEGUE-01 Despliegue temprano en el VPS y APK para probadores
 
 **Tipo:** Feature (despliegue)
-**Versión:** v3.5
-**Estado:** v1 aprobada (2026-11-19, humano vía PM) · v2 aprobada (humano vía PM, 2026-11-24) · v2.1 aprobada tal cual (humano vía PM, 2026-11-25) · **v2.2 aprobada (humano vía PM, 2026-11-25)** · **v3 SIN aprobación expresa del humano (vía PM, 2026-12-15):** el humano autorizó instalar en el VPS, hizo los pasos de Supabase y aceptó que rostro quedara fuera ese día al seguir el plan. El PM le pedirá el OK expreso del documento · v3.1 a v3.5: resultados (v3.10), encargos (v3.11) y M-19 (v3.12)
+**Versión:** v3.6
+**Estado:** v1 aprobada (2026-11-19, humano vía PM) · v2 aprobada (humano vía PM, 2026-11-24) · v2.1 aprobada tal cual (humano vía PM, 2026-11-25) · **v2.2 aprobada (humano vía PM, 2026-11-25)** · **v3 SIN aprobación expresa del humano (vía PM, 2026-12-15):** el humano autorizó instalar en el VPS, hizo los pasos de Supabase y aceptó que rostro quedara fuera ese día al seguir el plan. El PM le pedirá el OK expreso del documento · v3.1 a v3.6: resultados (v3.10), encargos (v3.11) y M-19 (v3.12)
 **Origen:** encargo PM → LEAD (2026-11-19, decisión del humano): el MININTER y el equipo prueban desde **sus** celulares en el demo del **jueves 10-dic**. **v2:** encargo PM → LEAD (2026-11-24, tarea 2): NGINX en lugar de Caddy (ADR-0018) y el APK de Flutter descargable desde una ruta protegida del VPS (ADR-0018 punto 5, decisión 4 del humano), en lugar del enlace de EAS
 **Alcance:** lo que esté en `main` después del merge de la migración a Flutter (CONTRATO-MIGRACION-FLUTTER: HU-08, HU-01, HU-02, HU-03, HU-07 y HU-04 en la app Flutter). Las HU siguientes se suben después con los mismos comandos (§6)
 **Rama de trabajo:** `despliegue-01` (worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-despliegue`), con la fase A de la v1 ya hecha. **v2.1:** rebasada el 2026-11-25 sobre `main` `7c81105` (merge de MIGRACION-FLUTTER, PR #1) y después sobre `889a91b` (solo `docs/arch`: propuesta de verificación de red de ML Kit). La fase A quedó en `fb2eef2` (DEV), `5b2d45e` (TESTER), `3186a95` y `c98d3ec` (LEAD). La rama anterior se conserva en `backup/despliegue-01-pre-rebase-4fb531c`. `origin/despliegue-01` tiene la historia previa al rebase, así que subirla exige un push forzado de **esta** rama, con autorización del humano
@@ -263,9 +263,9 @@ D1 a D3 se prueban en la PC, sin el VPS.
 | Prueba | TESTER `ebb8ee7`, `pruebas/datos/revisar_registradores_mlkit_apk.py`: rojo con `c75301a6`, verde con `ca8237dd`. El LEAD repitió los dos resultados |
 | APK nuevo | `ca8237dd`: misma llave de firma, no depurable. El PM lo publica en el VPS |
 
-**Placa: VERDE en el S23 con `ca8237dd`** (informado por el PM): lectura correcta a las 20:08:56 y consulta `con_requisitoria` en la base a las 20:09:10.
+**Placa: VERDE en el S23 con `ca8237dd`** (informado por el PM): lectura correcta a las 20:08:56 y consulta `con_requisitoria` en la base a las 20:09:10. **También en el S26:** el humano confirma que la cámara lee la placa con `ca8237dd` (vía PM, 2026-12-15).
 
-**Rostro: NO VERIFICADO en *release*.** El humano omitió ese paso. El constructor de `FaceRegistrar` está en el APK, pero nadie capturó un rostro con él. Se prueba antes de habilitar rostro.
+**Rostro: NO VERIFICADO en *release*.** El humano omitió ese paso. El constructor de `FaceRegistrar` está en el APK, pero nadie capturó un rostro con él. Se prueba antes de habilitar rostro en el servidor, que el humano deja para más adelante (vía PM, 2026-12-15).
 
 **Regla desde ahora:** antes de publicar un APK se corre `revisar_registradores_mlkit_apk.py` sobre ese archivo y se prueba la cámara en un teléfono con el APK de *release*.
 
@@ -481,3 +481,4 @@ Respuestas del humano a la v2 (vía PM, 2026-11-24):
 | v3.3 | 2026-12-15 | Puertos desde internet y base de D6 | Aviso del PM | **Sin OK expreso del humano** |
 | v3.4 | 2026-12-15 | Corrección: el humo y la descarga del APK se hicieron desde dentro del VPS; el flujo completo desde fuera queda NO VERIFICADO. Rechazo real de las tres operaciones sobre la bitácora | Aviso del PM | **Sin OK expreso del humano** |
 | v3.5 | 2026-12-15 | M-19: constructores de ML Kit quitados por R8, arreglo, prueba y regla antes de publicar (v3.12) | Rojo del humano en el S26 | **Sin OK expreso del humano** |
+| v3.6 | 2026-12-15 | M-19: la cámara lee la placa también en el S26; rostro en el servidor, más adelante | Humano vía PM | **Sin OK expreso del humano** |
