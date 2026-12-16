@@ -25,6 +25,7 @@ Estado: **aprobado por el usuario (vía BA) el 2026-11-18**: elementos no solici
 | [wireframes/HU-05-variante-varias-personas.md](wireframes/HU-05-variante-varias-personas.md) | HU-05 E8 a E10: foto con varias personas, se elige un rostro (aprobado 2026-11-20). **Fuera de la construcción del MVP desde el 24-nov**: no está en la app ni en el prototipo; queda como referencia |
 | [wireframes/HU-09-aviso-simulado-105.md](wireframes/HU-09-aviso-simulado-105.md) | HU-09: aviso simulado al 105, solo en el celular (aprobado 2026-11-20; alineado con CONTRATO-HU-09 v1, 2026-12-02) |
 | [wireframes/HU-10-consultas-complementarias-placa.md](wireframes/HU-10-consultas-complementarias-placa.md) | HU-10: datos del vehículo (SUNARP) y papeletas (SAT Lima), simulados, a pedido (aprobado 2026-11-20; sin desarrollo) |
+| [wireframes/HU-11-revisor-web-alarmas.md](wireframes/HU-11-revisor-web-alarmas.md) | HU-11: página web del revisor con alarmas y aviso al agente en la app (2026-12-16; corte 23-dic; no está en el prototipo) |
 | [prototipo/index.html](prototipo/index.html) | Prototipo navegable local, HU-01 a HU-10, tres roles ([notas de entrega](prototipo/README.md)) |
 | [prototipo/GUION-VALIDACION.md](prototipo/GUION-VALIDACION.md) | Guion de recorrido de 15 min para la validación del 1-dic-2026 |
 | [bolt-prompt.md](bolt-prompt.md) | Solo referencia: no se usa bolt.new (decisión del humano, 2026-11-19) |
@@ -134,6 +135,10 @@ flowchart TD
 | COM-03 | Confirmar "No coincide con lo registrado" | HU-10 · E5 (aprobado 2026-11-20) |
 | COM-04 | Papeletas (SAT Lima, simulado); sin papeletas en SAT Lima | HU-10 · E2 y E3 |
 | COM-05 | No se pudo completar la consulta complementaria | HU-10 · E4 (regla 7) |
+| WEB-01 a WEB-04 | Web del revisor: ingreso, pendientes con número y avisos, comparación con decisión, decisión registrada | HU-11 · E1, E2, E4, E5 y E6 |
+| WEB-05 | ¿Sigue ahí? | HU-11 · E8 |
+| WEB-06 | Rol sin acceso a la web; caso de su propia consulta abierto por otra vía | HU-11 · E7 y E6 |
+| ALA-01 / ALA-02 | App del agente: su verificación se cerró / no se está actualizando | HU-11 · E3 y E4 |
 | DEMO | Panel de demo (solo prototipo) | HU-08 · E1–E3 (simular respuestas); alterna variantes de PA |
 
 ## Cómo se aplican las reglas de negocio clave
