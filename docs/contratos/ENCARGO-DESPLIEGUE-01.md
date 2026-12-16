@@ -244,3 +244,9 @@ Reemplaza en la M-20 la frase "La v3.14 es una propuesta: no se ejecuta" y el pu
 1. **DEV-A, D8:** el manual dice que ninguna foto real va al servidor, **con una sola excepción**: la foto de P2 (`SIM-P-0020`), con consentimiento firmado, cargada solo por el responsable del despliegue y borrada al cierre con acta. Incluye los pasos de carga y de borrado de la v3.14, con el aviso de que el origen es un espejo y lleva las 19 fotos. En el manual se escribe "una persona del equipo", sin nombre.
 2. **TESTER, T6, después de T3 bis (b) y en el mismo turno de Docker:** cargar 18 caras sintéticas, agregar una 19.ª **sintética** en el lugar de `SIM-P-0020` y borrarla como dice la v3.14. Se espera 18, 19 y 18 personas, y que la versión final de la galería sea igual a la inicial. Incluye que el `motor`, reiniciado, vuelva a 18. Si el entorno temporal no puede incluir el `motor`, esa parte queda **NO VERIFICADA** y se dice.
 3. **Nadie usa la foto real de P2 en estas pruebas.** La C4 (procesar la foto) se encarga aparte, cuando exista.
+
+**M-20, adenda 3 (2026-12-16), TESTER: caras para T3 bis (b) y T6**
+
+1. Carpeta: `C:\Willy\Trabajo\MININTER\pruebas-rostros\galeria-sintetica-t6\`, fuera del repositorio. Tiene 19 JPEG de SFHQ: `SIM-P-0001__1.jpg` a `SIM-P-0018__1.jpg` y una cara distinta, también sintética, como `SIM-P-0020__1.jpg` (`SFHQ_pt1_00000242`). No hay que repetir ninguna.
+2. La prueba la lee y copia a su carpeta temporal lo que necesita; no escribe en ella. La ruta se recibe por variable u opción, y sin ella la prueba se omite con un motivo claro.
+3. **No uses `hu08-fotos-origen`:** también contiene las fotos reales de P1 y P2.
