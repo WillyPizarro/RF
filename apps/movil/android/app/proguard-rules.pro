@@ -12,3 +12,9 @@
 -keep class okhttp3.** { *; }
 -keep class okio.** { *; }
 -keep class com.example.ok_http.** { *; }
+
+# ML Kit descubre estos registradores por nombre y llama por reflexión a su constructor vacío.
+# R8 debe conservar el nombre de la clase y ese constructor.
+-keep class * implements com.google.firebase.components.ComponentRegistrar {
+    public <init>();
+}
