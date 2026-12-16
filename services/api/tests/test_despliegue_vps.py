@@ -18,7 +18,7 @@ de `--integracion`: el arnés deja correr este archivo sin esa opción.
   variables. No se manda ninguna credencial incorrecta de la descarga a propósito: con la
   correcta y sin ninguna alcanza (la incorrecta se prueba en local, `test_proxy_nginx.py`).
 - Flujo (§1 "Mismo comportamiento"): login de agente1, las 3 placas del demo, la bitácora del
-  supervisor con esas consultas, y el 403 por rol.
+  supervisor con esas consultas, aviso simulado (201 y 409 al repetirlo) y el 403 por rol.
 
 Las claves (`CLAVE_USUARIOS_PRUEBA` y `DESCARGA_APK_CLAVE`) se leen SOLO de variables de entorno
 y nunca se escriben: no va en mensajes de error, en archivos ni en la salida. Las pruebas no mandan claves
@@ -250,6 +250,31 @@ def test_flujo_del_demo(clave):
     vistos = {str(reg.get("consulta_id")) for reg in r.json()["registros"]}
     faltan = {p for p, i in ids.items() if str(i) not in vistos}
     assert not faltan, f"la bitácora no muestra las consultas de {sorted(faltan)}"
+
+
+def test_aviso_simulado_201_y_repetido_409(clave):
+    """v3.11 T3 y HU-09 §1.2: se registra una vez para una consulta propia con requisitoria."""
+    token = _token("agente1", clave)
+    consulta = pedir(
+        "POST", "/v1/consultas/placa",
+        {"placa": "ZZA-101", "motivo_codigo": "control_vehicular", "motivo_texto": None},
+        token,
+    )
+    assert consulta.estado == 200, consulta.estado
+    datos = consulta.json()
+    assert datos["resultado"] == "con_requisitoria"
+    consulta_id = datos["consulta_id"]
+    ruta = f"/v1/consultas/{consulta_id}/aviso-105"
+    cuerpo = {"ubicacion_disponible": False}
+
+    aviso = pedir("POST", ruta, cuerpo, token)
+    assert aviso.estado == 201, aviso.estado
+    assert aviso.json()["consulta_id"] == consulta_id
+    assert aviso.json()["registrado_en"].endswith("Z")
+
+    repetido = pedir("POST", ruta, cuerpo, token)
+    assert repetido.estado == 409, repetido.estado
+    assert repetido.json()["codigo"] == "AVISO_YA_REGISTRADO"
 
 
 @pytest.mark.parametrize("usuario,metodo,ruta,cuerpo", [

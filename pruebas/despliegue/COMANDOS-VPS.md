@@ -1,7 +1,7 @@
 # Comandos para correr DENTRO del VPS — DESPLIEGUE-01 (fase B)
 
-**Contrato:** `docs/contratos/CONTRATO-DESPLIEGUE-01.md` **v2.1** (§2, §3, §4 y §5; proxy NGINX y `certbot`). **Quién:** quien tenga el SSH con la llave dedicada (el humano, o el TESTER o el DEV si el humano los autoriza).
-**Estos comandos no se corrieron todavía:** no hay VPS hasta la fase B2.
+**Contrato:** `docs/contratos/CONTRATO-DESPLIEGUE-01.md` **v3.15** (§2 a §5 y v3.11 T2). **Quién:** el humano o quien este autorice.
+**M-20:** el guion se actualizó en local. Su ejecución en el VPS queda para T5, cuando la autorice el PM.
 
 Lo que se ve desde afuera (puertos, certificado, `/v1/salud`, el flujo del demo y el 403) lo cubre `services/api/tests/test_despliegue_vps.py`, que se corre desde la PC con `URL_VPS`.
 
@@ -37,7 +37,7 @@ psql_con() {   # $1 = nombre de la variable del .env (MIGRACION_DATABASE_URL o D
 
 | Comando | Esperado |
 |---|---|
-| `$C ps --services --status running` | `api`, `proxy`, `simuladores` (sin `db`, `auth` ni `herramientas`) |
+| `$C ps --services --status running` | `api`, `proxy`, `simuladores`, `motor`, `certbot` (sin `db`, `auth` ni `herramientas`) |
 | `$C exec -T api printenv \| cut -d= -f1 \| grep -E '^(AUTH_ADMIN_CLAVE\|AUTH_JWT_SECRETO\|MIGRACION_DATABASE_URL\|API_APP_CLAVE\|CLAVE_USUARIOS_PRUEBA)$'` | Ninguna salida |
 | `$C exec -T api printenv \| grep -ciE 'service_role\|sb_secret_'` | `0` |
 | `grep -E '^DATABASE_URL=' infra/.env \| sed -E 's#^[^:]+://([^:@]+).*#\1#'` | El usuario de la API: `api_app` (en el *Session pooler* de Supabase, `api_app.<ref del proyecto>`). **Nunca** `postgres` ni `service_role` |
@@ -93,8 +93,15 @@ unset CL
 
 ## 6. Usuarios cargados e idempotencia (§3 "Usuarios", §6 "Idempotente")
 
+Digitar la credencial de administración de Auth cuando Bash la pida. La entrada queda oculta.
+
 ```bash
-$C --profile herramientas run --rm herramientas cargar-usuarios   # dos veces seguidas
+read -rsp 'Credencial de administración de Auth: ' AUTH_ADMIN_CLAVE
+printf '\n'
+export AUTH_ADMIN_CLAVE
+$C --profile herramientas run --rm -e AUTH_ADMIN_CLAVE herramientas cargar-usuarios
+$C --profile herramientas run --rm -e AUTH_ADMIN_CLAVE herramientas cargar-usuarios
+unset AUTH_ADMIN_CLAVE
 ```
 
 **Esperado:**
@@ -106,7 +113,7 @@ $C --profile herramientas run --rm herramientas cargar-usuarios   # dos veces se
 
 | Comando | Esperado |
 |---|---|
-| `sudo ss -tlnp \| awk 'NR>1 {print $4}' \| sort -u` | Hacia afuera, solo `:22`, `:80` y `:443` (más lo que escuche solo en `127.0.0.1`) |
+| `ss -tln \| awk 'NR>1 {print $4}' \| sort -u` | Hacia afuera, solo `:22`, `:80` y `:443` (más lo que escuche solo en `127.0.0.1`) |
 | `$C ps --format '{{.Service}} {{.Ports}}'` | Solo `proxy` con `0.0.0.0:80` y `0.0.0.0:443`; `certbot` sin puertos |
 | `$C exec proxy nginx -v` | `nginx version: nginx/<x.y.z>`, la **misma** versión fijada en el compose del VPS (`image: nginx:<x.y.z>` o el `FROM nginx:<x.y.z>` del `Dockerfile`; M-4) |
 
@@ -130,7 +137,7 @@ $aapt = (Get-ChildItem C:\Android\build-tools\*\aapt.exe | Sort-Object FullName 
 ## 9. Renovación del certificado en seco (§2, v2; "Qué prueba quién")
 
 ```bash
-$C run --rm certbot renew --dry-run    # o el comando que indique el manual del DEV para el servicio certbot
+$C run --rm --entrypoint certbot certbot renew --dry-run
 ```
 
 **Esperado:** termina con "Congratulations, all simulated renewals succeeded" (o equivalente, sin errores), y no cambia el certificado en uso.
