@@ -1,8 +1,8 @@
 # CONTRATO — DESPLIEGUE-01 Despliegue temprano en el VPS y APK para probadores
 
 **Tipo:** Feature (despliegue)
-**Versión:** v3.3
-**Estado:** v1 aprobada (2026-11-19, humano vía PM) · v2 aprobada (humano vía PM, 2026-11-24) · v2.1 aprobada tal cual (humano vía PM, 2026-11-25) · **v2.2 aprobada (humano vía PM, 2026-11-25)** · **v3 SIN aprobación expresa del humano (vía PM, 2026-12-15):** el humano autorizó instalar en el VPS, hizo los pasos de Supabase y aceptó que rostro quedara fuera ese día al seguir el plan. El PM le pedirá el OK expreso del documento · v3.1 a v3.3: resultados (v3.10) y encargos (v3.11)
+**Versión:** v3.4
+**Estado:** v1 aprobada (2026-11-19, humano vía PM) · v2 aprobada (humano vía PM, 2026-11-24) · v2.1 aprobada tal cual (humano vía PM, 2026-11-25) · **v2.2 aprobada (humano vía PM, 2026-11-25)** · **v3 SIN aprobación expresa del humano (vía PM, 2026-12-15):** el humano autorizó instalar en el VPS, hizo los pasos de Supabase y aceptó que rostro quedara fuera ese día al seguir el plan. El PM le pedirá el OK expreso del documento · v3.1 a v3.4: resultados (v3.10) y encargos (v3.11)
 **Origen:** encargo PM → LEAD (2026-11-19, decisión del humano): el MININTER y el equipo prueban desde **sus** celulares en el demo del **jueves 10-dic**. **v2:** encargo PM → LEAD (2026-11-24, tarea 2): NGINX en lugar de Caddy (ADR-0018) y el APK de Flutter descargable desde una ruta protegida del VPS (ADR-0018 punto 5, decisión 4 del humano), en lugar del enlace de EAS
 **Alcance:** lo que esté en `main` después del merge de la migración a Flutter (CONTRATO-MIGRACION-FLUTTER: HU-08, HU-01, HU-02, HU-03, HU-07 y HU-04 en la app Flutter). Las HU siguientes se suben después con los mismos comandos (§6)
 **Rama de trabajo:** `despliegue-01` (worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-despliegue`), con la fase A de la v1 ya hecha. **v2.1:** rebasada el 2026-11-25 sobre `main` `7c81105` (merge de MIGRACION-FLUTTER, PR #1) y después sobre `889a91b` (solo `docs/arch`: propuesta de verificación de red de ML Kit). La fase A quedó en `fb2eef2` (DEV), `5b2d45e` (TESTER), `3186a95` y `c98d3ec` (LEAD). La rama anterior se conserva en `backup/despliegue-01-pre-rebase-4fb531c`. `origin/despliegue-01` tiene la historia previa al rebase, así que subirla exige un push forzado de **esta** rama, con autorización del humano
@@ -187,9 +187,10 @@ El PM instaló `464ee8a` siguiendo la v3. **El LEAD no entró al VPS ni repitió
 | Certificado (B6) | `sslip.io`, al primer intento; vence el 2027-03-15. El plan B no hizo falta |
 | Usuarios | Cargados con una `sb_secret_…`; Supabase aceptó los correos `.test` |
 | Salud | `200` |
-| Humo por internet | Login; `inactivo1` `401`; las 3 placas; aviso `201` y, repetido, `409`; bitácora `200` y `403` |
+| Humo, **desde dentro del VPS** contra la URL pública (`humo.py`) | Login; `inactivo1` `401`; las 3 placas; aviso `201` y, repetido, `409`; bitácora `200` y `403` |
+| Visto desde fuera (desde la PC) | Salud `200` con certificado válido; `404` y `401` de las rutas; redirección a HTTPS; puertos |
 | Memoria en marcha | Cerca de 1 GB |
-| APK de *release* | Publicado, con el SHA-256 comprobado |
+| APK de *release* | Publicado. La descarga completa, con el SHA-256 comprobado, también se hizo desde dentro del VPS |
 
 **Diferencia con el paso 6:** no se usó `desplegar.ps1`. El PM corrió sus pasos uno a uno, con scripts propios en la carpeta de `deploy` (`c.sh` y `sql.sh`, sin versionar). Por eso **`desplegar.ps1` sigue sin haberse ejecutado nunca**, y B4 y B5 siguen abiertos.
 
@@ -200,7 +201,7 @@ El PM instaló `464ee8a` siguiendo la v3. **El LEAD no entró al VPS ni repitió
 | Punto | Resultado |
 |---|---|
 | Rol de la base | La API entra como `api_app` |
-| Bitácora de solo inserción | `bitacora_sin_modificar` y `bitacora_sin_truncar` activos; `api_app` solo tiene `INSERT` y `SELECT` |
+| Bitácora de solo inserción | `bitacora_sin_modificar` y `bitacora_sin_truncar` activos; `api_app` solo tiene `INSERT` y `SELECT`. Como dueño y con `ROLLBACK`, `UPDATE`, `DELETE` y `TRUNCATE`: los tres rechazados por `bitacora_solo_insercion()` |
 | Entorno de `api` | Sin credenciales de administración; `JWT_SECRETO` está porque la API firma con él |
 | Logs | 0 claves y 0 tokens en 662 líneas |
 | Puertos en el servidor | Docker publica solo 80 y 443; además, 22 para SSH |
@@ -210,9 +211,9 @@ El PM instaló `464ee8a` siguiendo la v3. **El LEAD no entró al VPS ni repitió
 
 **Sigue NO VERIFICADO:**
 
-- El rechazo real de `UPDATE`, `DELETE` y `TRUNCATE` en la nube, con `ROLLBACK` (`COMANDOS-VPS.md` §4). El PM ya hizo el intento como dueño; **falta recibir el resultado**. Como `api_app` no consta.
+- El mismo intento como `api_app`: consta que no tiene esos permisos, no el intento (`COMANDOS-VPS.md` §4).
 - La renovación real del certificado, hasta que toque.
-- El humo desde fuera del servidor: `humo.py` lee la clave del `.env` del VPS, así que, tal como está, corre dentro de él aunque use la dirección pública. Lo cubren T4 y la prueba del humano.
+- **El flujo completo desde fuera del servidor:** login, placas, aviso, bitácora y descarga del APK. Lo cierran la prueba del humano en el S26 y T4.
 - La app en el teléfono: la prueba el humano.
 - El efecto de la distancia entre Miami y São Paulo: cada consulta a la base cruza esa red.
 
@@ -460,3 +461,4 @@ Respuestas del humano a la v2 (vía PM, 2026-11-24):
 | v3.1 | 2026-12-15 | Resultados de la instalación (v3.10) y encargos de DEV y TESTER (v3.11) | Aviso del PM: instalado en el VPS | **Por anotar** |
 | v3.2 | 2026-12-15 | Estado exacto de la aprobación, comprobaciones del PM en el VPS y orden de los encargos | Respuesta del PM | **Sin OK expreso del humano** |
 | v3.3 | 2026-12-15 | Puertos desde internet y base de D6 | Aviso del PM | **Sin OK expreso del humano** |
+| v3.4 | 2026-12-15 | Corrección: el humo y la descarga del APK se hicieron desde dentro del VPS; el flujo completo desde fuera queda NO VERIFICADO. Rechazo real de las tres operaciones sobre la bitácora | Aviso del PM | **Sin OK expreso del humano** |
