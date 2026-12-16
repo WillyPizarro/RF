@@ -782,6 +782,12 @@ void main() {
       expect(find.text(A.avisar), findsNothing);
       await p.avanzar(const Duration(seconds: 5));
       await esperarTexto(t, A.preparar);
+      expect(p.sondeos, hasLength(2), reason: 'el sondeo que coincide con la vista previa se salta');
+      pendiente.complete(Resp(200, av.vista));
+      await asentar(t);
+      expect(find.text(A.preparar), findsOneWidget);
+      expect(find.text(A.avisar), findsNothing);
+      await p.avanzar();
       expect(find.bySemanticsLabel(A.reintentarEtiqueta), findsOneWidget);
       expect(find.textContaining(H.resultadoInicial), findsOneWidget);
       expect(find.textContaining(ala02), findsNothing);
@@ -936,7 +942,8 @@ void main() {
       await p.iniciar();
       await tocar(t, T.consultarPlaca);
       await esperar(t, campo(T.placa));
-      await escribir(t, T.placa, 'ZZA-100');
+      await t.showKeyboard(campo(T.placa));
+      expect(valor(t, T.placa), isEmpty);
       for (var i = 0; i < 5 && p.servidor.a(refresh).where(automatica).isEmpty; i++) {
         await p.avanzar();
       }

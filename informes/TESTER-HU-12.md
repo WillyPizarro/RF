@@ -40,9 +40,10 @@ Ejecutar desde `apps/movil`.
 
 ```powershell
 C:/Programas_Portables/flutter_3.50.1/flutter/bin/flutter.bat test --no-pub --reporter expanded test/hu12_test.dart
+C:/Programas_Portables/flutter_3.50.1/flutter/bin/flutter.bat test --no-pub --reporter expanded test
 ```
 
-La prueba monta `MovilBuscadorApp` con `MockClient` y un reloj que avanza con `WidgetTester`. El arnés registra las solicitudes y las llamadas al doble de vibración. La interfaz visual, la lectura con TalkBack y la vibración física siguen pendientes de la revisión UX y las sesiones con S23 y S26. La suite completa queda para el commit definitivo y la orden del LEAD.
+La prueba monta `MovilBuscadorApp` con `MockClient` y un reloj que avanza con `WidgetTester`. El arnés registra las solicitudes y las llamadas al doble de vibración. La interfaz visual, la lectura con TalkBack y la vibración física siguen pendientes de la revisión UX y las sesiones con S23 y S26.
 
 ### Evidencia contra `c13e7e8`
 
@@ -50,3 +51,12 @@ La prueba monta `MovilBuscadorApp` con `MockClient` y un reloj que avanza con `W
 - Una copia temporal de la suite, con solo los argumentos `intervaloNovedades` y `vibrar` retirados de la llamada al constructor, ejecutó 44 casos tras la adenda 2. Resultado **40 rojos y 4 verdes**. La base no envía sondeos automáticos al entrar, no muestra el cero confirmado en el inicio del revisor y no comunica al servidor la edición en los cuatro campos autenticados probados. Los casos que requieren un sondeo automático, incluida la vista previa del 105, se detuvieron en esa precondición. Los verdes fueron supervisor, sondeo apagado, escritura en AUTH-01 y GET manual y POST del 105 sin cabecera automática.
 
 Las pruebas existentes de HU-01 y HU-06 se conservaron. Las de HU-01 que esperan actividad al renovar hacen renovaciones normales y la prueba previa de inicio de HU-06 monta la app sin sondeos.
+
+### Verificación de la app de `5762ac7` · Adenda 3
+
+La corrida inicial del LEAD obtuvo **306 verdes y 2 rojas**. La adenda 3 atribuyó ambas fallas a la preparación o a la expectativa de la prueba. Se corrigieron estos dos casos en `hu12_test.dart`.
+
+- La vista previa automática del 105 conserva su límite de 15 s. La prueba verifica A13, comprueba que se omite el sondeo que coincide con la vista previa, completa la respuesta tarde y constata que el siguiente intervalo consulta sin mostrar ALA-02.
+- La prueba de escritura enfoca la placa vacía. Escribe con el teclado durante la renovación automática y verifica que la actividad llega al servidor sin otro toque y que se conserva la placa.
+
+La corrida de TESTER de `hu12_test.dart` dio **44 verdes y 0 rojas**. A continuación, la suite completa de `apps/movil/test/` dio **308 verdes y 0 rojas**.
