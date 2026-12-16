@@ -1,8 +1,8 @@
 # CONTRATO — HU-06 Revisar una posible coincidencia facial
 
 **Tipo:** Feature
-**Versión:** v1.2
-**Estado:** v1 aprobada (humano vía PM, 2026-11-25), decisiones 1 a 12 en bloque · **v1.1**: la respuesta P5 agrega `CAPTURA_VISTA` (aprobada) · las etiquetas de la bitácora (§6, CONTRATO-HU-07 v7) quedan aprobadas como PROVISIONALES (humano vía PM, 2026-11-25; las revisa el UX)
+**Versión:** v1.3
+**Estado:** v1 aprobada (humano vía PM, 2026-11-25), decisiones 1 a 12 en bloque · **v1.1**: la respuesta P5 agrega `CAPTURA_VISTA` (aprobada) · las etiquetas de la bitácora (§6, CONTRATO-HU-07 v7) quedan aprobadas como PROVISIONALES (humano vía PM, 2026-11-25; las revisa el UX) · **v1.3 aprobada (humano vía PM, 2026-12-16)** (CONTRATO-HU-12 v1)
 **Origen:** `docs/hus/HU-06-revisar-coincidencia.md` (escenarios 1 a 4). El humano autorizó escribirlo el 2026-11-25 (vía PM), solo el contrato y sin código.
 **Bloque:** HU-05 + HU-06. Se construye sobre CONTRATO-HU-05 **v1.4**, en la misma rama `hu-05` (decisión 1), y se prueba en el teléfono en la misma sesión (§9).
 **PA #2:** opción A, un revisor separado (ADR-0003, variante A de los wireframes). Un agente nunca revisa su propia consulta.
@@ -50,6 +50,7 @@ GET /v1/revisiones/{id}       (revisor)
 | La decidida no aparece | Una revisión `decidida` sale de la cola | REV-04 |
 | Detalle | `200` `{"revision_id","consulta_id","estado","creada_en","vence_en","agente":{"nombre"},"motivo":{…},"candidatos":[{"orden":1},…]}`. **Sin score** ni datos de la persona de referencia | Gherkin 1 · REV-02 · DECISIONES PROPUESTAS 3 y 4 |
 | No existe | `404 REVISION_NO_ENCONTRADA` | DECISIÓN PROPUESTA 5 |
+| Consulta propia (**v1.3**) | La revisión de una consulta que hizo el mismo usuario **no aparece** en la cola. Su detalle responde `403 SIN_PERMISO` y deja `ACCESO_DENEGADO` con la `consulta_id`, también si ya está decidida o vencida | ADR-0003 · CONTRATO-HU-12 §2 |
 | Otro rol | `agente` o `supervisor` → `403 SIN_PERMISO` y `ACCESO_DENEGADO` | CONTRATO-HU-02 (matriz) · ADR-0003 |
 
 ### 2. Imágenes lado a lado
@@ -66,6 +67,7 @@ GET /v1/revisiones/{id}/referencia/{orden}    (revisor) → image/jpeg
 | Referencia | `200 image/jpeg` (o `image/png`): la primera foto de la persona del candidato `orden`, traída del simulador. `Cache-Control: no-store` | Gherkin 1 · CONTRATO-HU-08 |
 | Orden fuera de rango | `404 CANDIDATO_NO_ENCONTRADO` | DECISIÓN PROPUESTA 5 |
 | Revisión no pendiente | Si la revisión ya está `decidida` o `vencida`, `410 CAPTURA_ELIMINADA` en las dos rutas: la captura ya no existe | ADR-0008 · DECISIÓN PROPUESTA 5 |
+| Consulta propia (**v1.3**) | `403 SIN_PERMISO` y `ACCESO_DENEGADO` en las dos rutas, antes de mirar el estado. Ningún byte de las fotos y sin `CAPTURA_VISTA` | ADR-0003 · CONTRATO-HU-12 §2 |
 | Simulador caído | `503 FUENTE_NO_DISPONIBLE` para la referencia, con `ERROR_FUENTE` (`fuente = "requisitorias-personas"`) | ADR-0014 · CONTRATO-HU-03 |
 | Otro rol | `403 SIN_PERMISO` y `ACCESO_DENEGADO` | ADR-0003 |
 | Nada en los logs | Ningún log de `api` ni de `proxy` contiene la imagen ni su base64 | ADR-0014 |
@@ -110,7 +112,7 @@ GET /v1/consultas/{id}          (agente) → el detalle de una propia
 
 | Pantalla | Acción o respuesta | Resultado visible | Origen |
 |---|---|---|---|
-| Inicio del revisor | — | "Pendientes de revisión" abre REV-01. Sin badges, sonidos ni notificaciones | CONTRATO-HU-02 · Gherkin 3 |
+| Inicio del revisor | — | "Pendientes de revisión" abre REV-01. **v1.3 (C8):** sin sonidos ni notificaciones push. El número de pendientes y los avisos de HU-12 solo informan que hay trabajo o que un caso se cerró; sigue prohibida toda alerta o acción sobre la persona | CONTRATO-HU-02 · Gherkin 3 |
 | REV-01 | Con pendientes | Título "Pendientes de revisión" y una tarjeta por revisión, las más antiguas primero, con ⏳, el número corto (`V-` + los últimos 4 caracteres de `consulta_id`), "dd/mm hh:mm", "Usuario: <nombre>" y "Motivo: <texto>" | REV-01 · DECISIÓN PROPUESTA 11 |
 | REV-01 vacía | — | "No hay coincidencias pendientes" | REV-01 |
 | REV-02 | Abrir una tarjeta | "Revisar V-xxxx", "Motivo de la consulta:" con el motivo, el usuario y la hora. **CAPTURA** y **REFERENCIA** lado a lado, del mismo tamaño. "Candidato ‹ n de N ›" solo si hay más de 1. **Sin score ni datos de la referencia.** "Decisión *" con tres opciones **sin preselección**: "Confirmar coincidencia", "Descartar" y "No concluyente". "Motivo de la decisión *" y "Guardar decisión" | REV-02 · Gherkin 1 · decisiones 3 y 4 |
@@ -226,3 +228,4 @@ Las de `AGENTS.md`, con las del motor (CONTRATO-HU-05 decisión 18). HU-06 no ag
 | v1 | 2026-11-25 | Versión inicial: cola, imágenes, decisión, lo que ve el agente, pantallas REV y VER, y R7 en el bloque del teléfono | Autorización del humano (vía PM), 2026-11-25 | Humano (vía PM), 2026-11-25 |
 | v1.1 | 2026-11-25 | §2 y §6: `CAPTURA_VISTA` en cada apertura de la captura, *fail-closed*. Respuestas P1 a P5. §6 y decisión 13: etiquetas de los eventos del bloque en la bitácora (CONTRATO-HU-07 v7), en **propuesta** | Respuesta P5 del humano; hueco de las etiquetas que se vio al agregar el evento | Humano (vía PM), 2026-11-25; etiquetas provisionales |
 | v1.2 | 2026-11-26 | §4: `revision.decidida_en` en la lista y en el detalle del agente, para la hora de la decisión que muestra VER-02 | VER-02 pedía la hora y §4 no nombraba el campo (rojos de VER-02 de la M-3) | Humano (vía PM), 2026-11-26 |
+| v1.3 | 2026-12-16 | §1 y §2: la consulta propia no se lista ni se entrega. §5 (C8): se admiten el número de pendientes y los avisos de HU-12 | Brecha vista en el ADR-0022; avisos en la app (HU-12) | Humano (vía PM), 2026-12-16 (con CONTRATO-HU-12 v1) |

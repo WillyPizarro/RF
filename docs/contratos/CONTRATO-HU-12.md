@@ -2,8 +2,8 @@
 
 **Tipo:** Feature
 **Versión:** v1
-**Estado:** **PROPUESTA** (2026-12-16). Espera la aprobación del humano, vía PM. **Nadie escribe código ni pruebas antes.**
-**Origen:** `docs/hus/HU-12-avisos-en-la-app.md` (`96ae3b4`, se aprueba junto con este contrato) · wireframes `docs/ux/wireframes/HU-12-avisos-en-la-app.md` (`24f60ad`) · PRD `f8204f4`. Reemplaza a `CONTRATO-HU-11.md` v1, que queda **postergado**
+**Estado:** **APROBADO por el humano (vía PM), 2026-12-16**, con los ajustes de §7, la ✕, la versión base del aviso del agente y la sesión de 10 minutos sin aviso previo
+**Origen:** `docs/hus/HU-12-avisos-en-la-app.md` (`ed0f31e`, aprobada) · wireframes `docs/ux/wireframes/HU-12-avisos-en-la-app.md` (`24f60ad`) · PRD `f8204f4`. Reemplaza a `CONTRATO-HU-11.md` v1, que queda **postergado**
 **Rama:** `revisor-web` · **Control:** lunes 2026-12-21 · **Corte:** miércoles 2026-12-23
 
 **Entra:** avisos con la app abierta y la sesión activa. **No entra:** web, NGINX, sonido, push, "¿Sigue ahí?" ni avisos con la app cerrada.
@@ -112,7 +112,7 @@ Se empieza solo si las partes 1 y 2 están en verde en el control del **lunes 21
 
 ## 7. Ajustes a contratos anteriores
 
-Se aplican con una versión nueva de cada uno **cuando el humano apruebe este**.
+**Aplicados el 2026-12-16** en CONTRATO-HU-01 v7 y CONTRATO-HU-06 v1.3.
 
 | Contrato | Ajuste |
 |---|---|
@@ -128,7 +128,7 @@ Se aplican con una versión nueva de cada uno **cuando el humano apruebe este**.
 | Tipo | Valor exacto |
 |---|---|
 | Cabecera | `X-Consulta-Automatica: 1` |
-| `Dependencias.intervaloNovedades` | `Duration?`. `null` = apagado, así las pruebas actuales no cambian. La app real usa 15 s (DECISIÓN PROPUESTA 3) |
+| `Dependencias.intervaloNovedades` | `Duration?`. `null` = apagado del todo, también la consulta al entrar, así las pruebas actuales no cambian. La app real usa 15 s (DECISIÓN PROPUESTA 3) |
 | `Dependencias.vibrar` | `Future<void> Function()?`. `null` = no vibra (DECISIÓN PROPUESTA 3) |
 | Textos | La tabla "Textos nuevos" del wireframe |
 | Palabra prohibida | "identificado" |
@@ -153,7 +153,7 @@ Se aplican con una versión nueva de cada uno **cuando el humano apruebe este**.
 | 2 | La actividad durante una renovación automática no se pierde | Hoy `_renovar()` sale sin hacer nada si ya hay otra en curso (`controlador_sesion.dart:371`). Se cerraría la sesión de alguien activo |
 | 3 | Los dos bordes nuevos de la app | TESTER y DEV no se ven |
 
-## Decisiones del humano
+## Decisiones del humano (**aprobadas las cuatro el 2026-12-16**; la fecha en los teléfonos se reconfirma el lunes 21)
 
 1. ¿Se aprueban juntos la HU-12, este contrato con los ajustes de §7, las partes del ADR-0022 que usa y la ✕ para cerrar los avisos?
 2. ¿Se acepta la **versión base** del aviso del agente? Desde el inicio y "Mis verificaciones" abre el resultado; en placa, cámara y rostro solo informa y espera. Recomiendo aceptarla, porque evita cambiar la navegación a días del corte. La preferida de UX queda como parte 3. Si se acepta, el E2 de la HU tiene que decirlo.
@@ -177,10 +177,10 @@ Después del PR vienen el despliegue en el VPS, T4 y T5.
 
 **Orden de recorte:** parte 3 · aviso al volver del segundo plano · aviso del agente · aviso del revisor. **No se recortan** la consulta propia ni, mientras haya consulta automática, la cabecera y el aviso de "no se está actualizando".
 
-**Riesgo principal:** con un solo PR al final, si HU-12 se atrasa también se atrasan las correcciones de DESPLIEGUE-01. Si el lunes 21 no está en verde, propongo subir DESPLIEGUE-01 por separado desde su rama.
+**Riesgo principal:** con un solo PR al final, si HU-12 se atrasa también se atrasan las correcciones de DESPLIEGUE-01. Si el lunes 21 no está en verde, se sube DESPLIEGUE-01 por separado, desde su rama (aprobado; el push se pide ese día).
 
 ## Changelog
 
 | Versión | Fecha | Cambio | Motivo | Aprobado por |
 |---|---|---|---|---|
-| v1 (propuesta) | 2026-12-16 | Solo avisos en la app; recorta CONTRATO-HU-11 | PRD `f8204f4` | **Pendiente** |
+| v1 (propuesta) | 2026-12-16 | Solo avisos en la app; recorta CONTRATO-HU-11 | PRD `f8204f4` | Humano (vía PM), 2026-12-16 |

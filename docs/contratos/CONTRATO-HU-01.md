@@ -1,8 +1,8 @@
 # CONTRATO — HU-01 Iniciar sesión y mantener una sesión segura
 
 **Tipo:** Feature
-**Versión:** v6
-**Estado:** Aprobado (v1 a v5: 2026-11-19, humano) · **v6 aprobada (humano vía PM, 2026-11-24)** (migración a Flutter, CONTRATO-MIGRACION-FLUTTER v1)
+**Versión:** v7
+**Estado:** Aprobado (v1 a v5: 2026-11-19, humano) · **v6 aprobada (humano vía PM, 2026-11-24)** (migración a Flutter, CONTRATO-MIGRACION-FLUTTER v1) · **v7 aprobada (humano vía PM, 2026-12-16)** (avisos en la app, CONTRATO-HU-12 v1)
 **Origen:** `docs/hus/HU-01-iniciar-sesion.md` · encargo PM → LEAD (2026-11-19), Iteración 1, contrato 2 de 5
 **Rama de trabajo:** `hu-01`, desde `main` después de que el humano mergee `hu-08`
 **Pasa por UX:** Sí. Pantallas AUTH-01 a AUTH-04 (`docs/ux/wireframes/HU-01-iniciar-sesion.md`).
@@ -75,7 +75,7 @@ POST /v1/auth/logout    (con Authorization: Bearer <token_acceso>)
 | Renovar | `token_renovacion` válido dentro del tiempo de inactividad | `200` con la misma forma que el login | ADR-0011 ("renovable mientras haya actividad") |
 | Token de acceso vencido o firma inválida | Cualquier ruta autenticada | `401` `{"codigo":"NO_AUTENTICADO","mensaje":"Inicie sesión nuevamente",…}` | TDD |
 | Sin token | Cualquier ruta autenticada | `401` `NO_AUTENTICADO` | ADR-0003 §4 |
-| Inactividad en el servidor | Una solicitud autenticada o una renovación más de `SESION_INACTIVIDAD_S` después de la última solicitud autenticada **o renovación** de esa sesión (**una renovación exitosa cuenta como actividad**, v3) | `401` `{"codigo":"SESION_VENCIDA","mensaje":"Su sesión se cerró por inactividad",…}` · bitácora `SESION_VENCIDA` · la sesión queda invalidada (renovar después también da `401`) | Gherkin esc. 3, TDD (evento `SESION_VENCIDA`) · DECISIÓN PROPUESTA 6 |
+| Inactividad en el servidor | Una solicitud autenticada o una renovación más de `SESION_INACTIVIDAD_S` después de la última solicitud autenticada **o renovación** de esa sesión (**una renovación exitosa cuenta como actividad**, v3). **v7:** una solicitud o renovación con la cabecera `X-Consulta-Automatica: 1` **no** cuenta como actividad; todo lo demás sigue igual (CONTRATO-HU-12 §1) | `401` `{"codigo":"SESION_VENCIDA","mensaje":"Su sesión se cerró por inactividad",…}` · bitácora `SESION_VENCIDA` · la sesión queda invalidada (renovar después también da `401`) | Gherkin esc. 3, TDD (evento `SESION_VENCIDA`) · DECISIÓN PROPUESTA 6 |
 | Cerrar sesión | `POST /v1/auth/logout` con un token válido | `204` · bitácora `LOGOUT` · el `token_renovacion` de esa sesión deja de servir (`401`) | ADR-0003 §3, "Salir" aprobado en UX |
 
 ### 4. App
@@ -88,7 +88,7 @@ POST /v1/auth/logout    (con Authorization: Bearer <token_acceso>)
 | AUTH-02 | `401 CREDENCIALES_INVALIDAS` | Muestra "Usuario o clave incorrectos". El usuario queda escrito y la clave se vacía. No muestra los intentos restantes | Gherkin esc. 2, AUTH-02 |
 | AUTH-04 | `423 CUENTA_BLOQUEADA` | Muestra "Cuenta bloqueada temporalmente. Podrá volver a intentar a las HH:MM (en N min).", con la hora local calculada desde `bloqueado_hasta`. Vacía la clave y "Ingresar" sigue activo | Gherkin esc. 4, AUTH-04 |
 | AUTH-03 | `inactividad_s` sin que el usuario toque la pantalla, o un `401 SESION_VENCIDA` | Vuelve al login con "Su sesión se cerró por inactividad. Ingrese de nuevo.". El almacenamiento seguro queda sin ninguna clave (`almacen.leerTodo()` vacío, **v6**); si después inicia sesión otro usuario, no aparece ningún dato del anterior (nombre, rol, pantallas); la app no vuelve a enviar el token anterior en ninguna solicitud; y "atrás" del sistema (`handlePopRoute`, **v6**) no vuelve a la pantalla anterior | Gherkin esc. 3, AUTH-03, TDD · **v2** · **v6** |
-| Sesión activa | El usuario interactúa con la app | La sesión no vence mientras haya interacción (la app renueva a tiempo; cómo lo hace es libre). **Cuenta como interacción** un toque que empieza dentro de la vista raíz de la app, que lleva `Key('app-raiz')` (**v6**) | ADR-0011 · **v2** · **v6** |
+| Sesión activa | El usuario interactúa con la app | La sesión no vence mientras haya interacción (la app renueva a tiempo; cómo lo hace es libre). **Cuenta como interacción** un toque que empieza dentro de la vista raíz de la app, que lleva `Key('app-raiz')` (**v6**), **y escribir o borrar en un campo de texto (v7)** | ADR-0011 · **v2** · **v6** |
 | Otro error | Error de red o `5xx` en el login | Muestra "No se pudo completar la operación; intente nuevamente". Nunca muestra un mensaje de credenciales | AGENTS.md regla 7 · DECISIÓN PROPUESTA 7 |
 | Valor de inactividad | — | La app toma el tiempo de `inactividad_s` del login; no lo tiene fijo en el código | ADR-0011 ("sin cambiar código") |
 
@@ -178,3 +178,4 @@ Respondidas por el humano el 2026-11-19:
 | v4 | 2026-11-19 | §4: AUTH-01 con campos vacíos muestra "Ingrese su usuario y su clave" y no envía la solicitud | Revisión UX #5 (`docs/ux/revisiones/HU-01-02.md`) | Humano, 2026-11-19 |
 | v5 | 2026-11-19 | §2: un fallo después de `bloqueado_hasta` es el fallo 1 (el contador empieza de nuevo al terminar el bloqueo) | Hueco que apareció al arbitrar el veredicto de la vuelta 0 (A2): el contrato solo fijaba la clave correcta después del bloqueo | Humano, 2026-11-19 |
 | v6 | 2026-11-24 | §4 y §4 bis: la interfaz de la app para las pruebas es la de CONTRATO-MIGRACION-FLUTTER §2 (`MovilBuscadorApp`, `MockClient`, `AlmacenSeguro`, `Key('app-raiz')`, `handlePopRoute`); rutas del TESTER en `apps/movil/test/` e `integration_test/`. Ningún comportamiento ni texto cambia | Migración de la app a Flutter (ADR-0017, decisión del humano del 2026-11-24) | Humano (vía PM), 2026-11-24 (con CONTRATO-MIGRACION-FLUTTER v1) |
+| v7 | 2026-12-16 | §3: las solicitudes y renovaciones con `X-Consulta-Automatica: 1` no cuentan como actividad. §4: escribir o borrar en un campo de texto cuenta como interacción | HU-12: la consulta automática no debe mantener viva una sesión, y escribir no contaba (ADR-0022 §1) | Humano (vía PM), 2026-12-16 (con CONTRATO-HU-12 v1) |
