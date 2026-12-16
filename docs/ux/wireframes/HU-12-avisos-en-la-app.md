@@ -125,7 +125,7 @@ REV-02 no cambia: si el caso dejó de estar pendiente, se avisa al guardar, como
 | Texto | Estado |
 |---|---|
 | "Nuevo caso pendiente de revisión" | Validado |
-| "N casos nuevos pendientes de revisión" | Validado por UX; falta en la HU |
+| "N casos nuevos pendientes de revisión" | Validado; ya incluido en la HU (`ed0f31e`) |
 | "La lista de pendientes no se está actualizando. Última actualización: hh:mm" | **Validado** (la HU lo pedía) |
 | "Su verificación V-xxxx ya fue revisada" · "Su verificación V-xxxx venció sin revisión" | Validados |
 | "El estado de sus verificaciones no se está actualizando. Última actualización: hh:mm" | Validado |
