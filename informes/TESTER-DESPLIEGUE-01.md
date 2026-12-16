@@ -201,3 +201,9 @@ Sin el sistema también se comprobó: los archivos compilan (`py_compile` con `-
 | Sesión 2 del teléfono, la (d): la descarga del release sin cable | Necesita el VPS (fase B2) |
 | Que el pcap se borró del correo (M-6 p.7) | Pendiente: lo confirma el humano por el PM |
 | La copia del pcap en `Downloads\` (§5.5) | Pendiente: falta confirmar que tampoco quedó en la papelera |
+
+## M-19. Registradores de ML Kit en el APK release
+
+`python -I pruebas/datos/revisar_registradores_mlkit_apk.py <app-release.apk>` revisa todos los `classes*.dex` y distingue una clase ausente de un constructor `<init>()V` ausente. La lectura de DEX se hace en memoria. Si `dexdump` de Windows no puede mapear una entrada comprimida, el script verifica la integridad y lee las tablas de cada DEX en memoria.
+
+El APK rojo (SHA-256 `c75301a6…`) devolvió **1**. Encontró las cuatro clases y reportó el constructor ausente en CommonComponentRegistrar, VisionCommonRegistrar, TextRegistrar y FaceRegistrar. Un APK multidex sintético comprobó la salida verde, ambos diagnósticos de ausencia y los fallos de entrada. La verificación del APK corregido queda pendiente del aviso de DEV-A.
