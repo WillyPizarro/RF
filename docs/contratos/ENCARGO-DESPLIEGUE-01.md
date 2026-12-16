@@ -229,3 +229,10 @@ T4 y T5 **no** entran: esperan el aviso del PM.
 6. Informe en `informes/DEV-DESPLIEGUE-01.md` y `ENTREGA DEV: <resumen y commit>`.
 
 **Cierre:** turno de Docker para T3 bis (b), revisión del LEAD y avisos de vuelta con `herdr agent prompt lead "..."`. Este ciclo no cambia nada visible en la app, así que no pasa por el UX.
+
+**M-20, adenda 1 (2026-12-16), para los dos**
+
+1. **Parámetros públicos de `desplegar.ps1`** (pregunta del TESTER; D1 a D3 no los cambian): `-Referencia` (obligatorio, posición 0), `-Servidor` (`usuario@ip`; por defecto `MOVIL_VPS`), `-Llave` (archivo que debe existir; por defecto `MOVIL_VPS_LLAVE` o `~/.ssh/movil_vps`), `-Carpeta` (ruta absoluta en el servidor, solo con letras, números y `. _ / -`; por defecto `/opt/movil-buscador`) y `-CargarUsuarios`. En las pruebas, `-Servidor`, `-Llave` y `-Carpeta` se pasan **siempre**, con valores falsos: la llave es un archivo vacío temporal, nunca la real.
+2. **Credencial en `-CargarUsuarios`:** si `AUTH_ADMIN_CLAVE` tiene valor en el `.env` del servidor, el script no la pide por teclado. La prueba usa un valor ficticio en su `.env` temporal.
+3. **T2:** `pruebas/despliegue/COMANDOS-VPS.md` es del TESTER.
+4. **Docker:** el PM aprobó el turno para T3 bis (b). Lo enciende y lo apaga el LEAD. Empieza con mi aviso, después de D7. No se toca el compose de `-hu05` ni los volúmenes `datos-bd` y `datos-bd-java`; al terminar se borra solo lo temporal.
