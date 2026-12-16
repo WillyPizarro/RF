@@ -36,7 +36,7 @@
 │   pendientes")               │
 └──────────────────────────────┘
 ```
-- Las más antiguas primero. Sin badges rojos, sonidos ni notificaciones (E3). Sigue así en la app; la web del revisor sí avisa, ver [HU-11](HU-11-revisor-web-alarmas.md) (C8).
+- Las más antiguas primero. Sin badges rojos, sonidos ni notificaciones (E3). HU-12 (propuesta) agrega vibración, un aviso y el número de pendientes: ver [HU-12](HU-12-avisos-en-la-app.md) (C8).
 - Vencida (HU-06 E4, provisional ADR-0008, PA 23): a las 24 h sin revisión la coincidencia **sale de esta lista y no se muestra en ninguna parte de REV-01**, porque la captura ya se borró. El supervisor la ve en la bitácora (BIT-01/02). Sin estado "Escalada".
 
 ### REV-02 — Revisión

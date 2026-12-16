@@ -1,5 +1,7 @@
 # Wireframes — HU-11: Revisar coincidencias en una página web, con alarmas
 
+> **POSTERGADO por el humano el 2026-12-16 (PRD f8204f4): sin desarrollo hasta nueva orden.** Se conserva como se entregó. Los avisos en la app (ALA-01 y ALA-02) pasan a [HU-12](HU-12-avisos-en-la-app.md), que es el que rige.
+
 ## Proyecto / herramienta
 - Herramienta: texto estructurado. No está en el prototipo navegable (no se pidió).
 - Canal/formato: **web de escritorio** para el revisor (desde 1024 px de ancho) y **app móvil Android** para el aviso al agente.
