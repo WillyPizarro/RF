@@ -4,7 +4,7 @@
 
 **Propuesto (2026-12-16)** por el ARCH, a pedido del PM. Falta la aprobación del humano (vía PM).
 
-- Origen: [HU-11](../../hus/HU-11-revisor-web-alarmas.md), aprobada (`874fbf6`, ocho escenarios). Corte: 2026-12-23.
+- Origen: [HU-11](../../hus/HU-11-revisor-web-alarmas.md), aprobada (`874fbf6`, ocho escenarios), y los [wireframes de UX](../../ux/wireframes/HU-11-revisor-web-alarmas.md) (`46830c6`). Corte: 2026-12-23.
 - Al aceptarse, **precisa** el [ADR-0013](0013-estado-app.md) (el sondeo de 10 s por consulta se reemplaza por el del punto 4) y el [ADR-0018](0018-proxy-nginx.md) (segunda excepción a "solo `/v1/*`"). No cambia los [ADR-0003](0003-autenticacion-roles.md) y [ADR-0008](0008-retencion-datos-personales.md).
 - El número 0021 es el de la API en Java, que está en la rama `arch-api-java`.
 
@@ -17,6 +17,8 @@ Comprobado en el código de `main` (`464ee8a`). `API` = `services/api/src/main/j
 | Toda solicitud autenticada y toda renovación pasan por `controlarSesion`, que primero comprueba la inactividad y después actualiza `ultima_actividad`. Es el único punto que la actualiza | `API/seguridad/Acceso.java:71`, `:96`, `:106`; `API/auth/AuthControlador.java:186` |
 | Inactividad de 600 s; token de acceso de 900 s; el de renovación no cambia al renovar | `API/config/Config.java:68-69`; `AuthControlador.java:196` |
 | En la app, toda llamada autenticada renueva si al token le quedan menos de 30 s y marca `ultimoContacto`, que decide cuándo renovar por un toque | `apps/movil/lib/sesion/controlador_sesion.dart:416-420`, `:458`, `:463` |
+| La app cuenta como actividad solo un toque sobre su vista. Las teclas del teclado en pantalla no pasan por ella, y ningún campo de texto avisa al escribir | `apps/movil/lib/app.dart:127`; campos en `comunes.dart:325`, `pantalla_ocr.dart:284`, `pantalla_placa.dart:600` |
+| La app muestra una pantalla a la vez y, al cambiar, desmonta la anterior con lo que tenía escrito | `app.dart:138-166` |
 | La app hoy no consulta nada sola, y `llamar` no tiene tiempo máximo | `apps/movil/lib/api/cliente_api.dart:43-64` |
 | `GET /v1/revisiones` da los pendientes y `GET /v1/consultas?tipo=rostro` el estado de las propias; una vencida se informa aunque la purga no haya corrido | `API/revision/RevisionControlador.java:59-68`; `ConsultasControlador.java:43-53`, `:75-78` |
 | **Brecha con el Escenario 6:** la consulta propia solo se rechaza al decidir. La lista, el detalle y las dos fotos no lo comprueban | `RevisionControlador.java:336` frente a `:174`, `:197`, `:219`, `:255` |
@@ -39,9 +41,11 @@ La cabecera solo puede acortar una sesión, nunca alargarla, así que no abre un
 3. corta a los 10 s y no se superpone con la anterior;
 4. ante un 401 cierra la sesión como hoy; ante un 403 se detiene, sin cambiar de pantalla.
 
-**Web.** Cada acción de la persona (clic, tecla, toque) renueva sin la cabecera, como máximo una vez cada 15 s. El plazo se cuenta desde **el envío de la última renovación o solicitud de la persona que respondió bien**, no desde el último clic. Así la página nunca cree tener más plazo que el servidor. Como el token dura más que la inactividad (900 s frente a 600 s), la consulta automática normalmente no necesita renovar.
+**Web.** Cada clic, tecla o toque en la página cuenta como actividad **también en el servidor, aunque no pida datos**: renueva sin la cabecera, como máximo una vez cada 15 s. Así no se cierra la sesión de quien tarda escribiendo el motivo. Mover el mouse, desplazarse con la rueda o volver a la pestaña no cuentan. El plazo se cuenta desde **el envío de la última renovación o solicitud de la persona que respondió bien**, no desde el último clic. Así la página nunca cree tener más plazo que el servidor. Como el token dura más que la inactividad (900 s frente a 600 s), la consulta automática normalmente no necesita renovar.
 
-**"¿Sigue ahí?" (Escenario 8).** Sale 60 s antes de ese plazo. Mientras está visible, solo el botón cuenta como actividad: renueva sin la cabecera, y el aviso se cierra solo si la API responde 200. Si falla, se dice y se puede reintentar hasta que venza el plazo.
+**"¿Sigue ahí?" (Escenario 8).** Sale 60 s antes de ese plazo. Mientras está visible, solo "Continuar" (o Escape) cuenta como actividad: renueva sin la cabecera, y **el plazo empieza de nuevo solo si la API responde 200**. Si falla, el aviso se queda, lo dice y permite reintentar hasta la hora indicada; a esa hora la sesión se cierra igual.
+
+**La app tiene hoy parte de ese hueco.** Un toque sí llega al servidor, con hasta 60 s de atraso. Escribir con el teclado en pantalla no cuenta ni en la app ni en el servidor: quien escribe 10 minutos seguidos sin tocar otra cosa pierde la sesión y el texto. Es poco probable con los textos cortos de hoy, y afecta también al revisor que usa la app. Arreglo: llamar a `registrarInteraccion()` al cambiar el texto en los tres campos. Entra en el mismo APK de la alarma del agente; si ese APK se recorta, queda como límite conocido. El LEAD ajusta CONTRATO-HU-01 §4, que solo nombra los toques.
 
 **Al vencer**, la página y la app borran tokens, casos, fotos y número, y detienen la consulta. El servidor rechaza la sesión por su cuenta; el evento `SESION_VENCIDA` queda cuando llega otra solicitud de esa sesión, como hoy.
 
@@ -73,13 +77,25 @@ No se agrega ningún endpoint. Cada 15 s (configurable), con la cabecera del pun
 | Novedad | Un `revision_id` no visto en esta sesión: un sonido por actualización | Una consulta que pasa de pendiente a revisada o vencida, o que aparece ya cerrada: vibra y avisa |
 | Memoria | Solo en la página | Solo en la app. Al volver del segundo plano, compara con lo que tenía |
 
-- **Falla:** error de red, más de 10 s, estado distinto de 200 o un cuerpo que no calza. Se conserva lo último correcto con el aviso y su hora, y lo conocido no se borra. Así, al recuperarse, se avisa de lo ocurrido durante la falla. Nunca se muestra cero por un error (regla 7).
-- **Aviso del agente:** no abre nada solo. Al tocarlo se usa `abrirVerificacion`, que ya existe (`controlador_sesion.dart:124`). No lleva la decisión, aunque la respuesta de la API la traiga.
+- **Falla:** error de red, más de 10 s, estado distinto de 200 o un cuerpo que no calza. Sale el aviso con la hora de lo último correcto. Las tarjetas se quedan, el número se oculta (WEB-02c) y la memoria de lo conocido no se borra. Así, al recuperarse, se avisa de lo ocurrido durante la falla. Nunca se muestra cero por un error (regla 7).
+- **Aviso del agente:** no abre nada solo. No lleva la decisión, aunque la respuesta de la API la traiga. Al tocarlo abre VER-02 (punto 5).
 - **Sonido:** generado con Web Audio, sin archivo. Se habilita con el clic de "Ingresar"; si el navegador lo bloquea, la página lo dice y ofrece un botón.
 - **Pestaña en segundo plano:** los navegadores frenan los temporizadores de una pestaña oculta, hasta uno por minuto, y se perdería el aviso de 60 s. El reloj va en un *Web Worker* propio y los plazos se calculan con la hora, no contando ticks. **NO VERIFICADO:** se prueba con la pestaña oculta más de 10 minutos en el navegador de la demo.
 - **Vibración:** primero `HapticFeedback` de Flutter, sin dependencia ni permiso nuevos. **NO VERIFICADO** que vibre en el S23 y el S26 con su configuración; si no, hace falta el permiso `VIBRATE`.
 
-### 5. Carpeta y dueño (propuesta; `AGENTS.md` lo cambia el LEAD)
+### 5. VER-02 encima de la pantalla actual (ALA-01)
+
+**Es viable antes del corte con la navegación actual**, sin `Navigator` ni dependencias, siempre que la alarma del agente entre. `_Pantallas` pasa a un `Stack`: abajo, siempre montada, la pantalla actual; encima, cuando se toca el aviso, `PantallaVerificaciones` en modo "solo este detalle". Como la de abajo no se desmonta, conserva la placa, el motivo y la comparación en curso. "Atrás" ya atiende primero al último manejador registrado (`controlador_sesion.dart:153-156`).
+
+Condiciones:
+1. En ese modo, "←" y "atrás" cierran la capa, también desde el error. Hoy llevan a la lista (`pantalla_verificaciones.dart:118-125`).
+2. `cerrarSesion` y `mostrar` quitan la capa: nada queda sobre el login ni sobre ERR-01.
+3. La pantalla de abajo no recibe toques, foco ni lector de pantalla.
+4. Con la capa abierta, el visor de la cámara se apaga: `visorCamara` ya recibe `activo`, hoy fijo en `true` (`pantalla_rostro.dart:538`, `pantalla_ocr.dart:182`). Si hay una captura en curso, el aviso espera a que termine para poder abrirse.
+
+**Si no llega:** el aviso usa `abrirVerificacion` (`controlador_sesion.dart:124`), que ya existe y reemplaza la pantalla. Desde placa o rostro pregunta antes si quiere salir y perder lo que estaba haciendo; desde las demás abre directo. Cumple el Escenario 3 y nada se pierde sin avisar, pero se aparta de ALA-01: UX debe aprobarlo y escribir el texto.
+
+### 6. Carpeta y dueño (propuesta; `AGENTS.md` lo cambia el LEAD)
 
 | Ruta | Dueño |
 |---|---|
@@ -118,15 +134,16 @@ El volumen es `../apps/revisor-web/publico:/srv/revisor:ro` en `infra/docker-com
 | Compite con la foto de P2 y `despliegue-01-v3` por las mismas personas y el mismo VPS | El PM fija el orden. Control propuesto: lunes 21-dic, web y API probadas en local; si no, se recorta |
 
 **Orden de recorte** (cada uno lo decide el humano, porque la HU está aprobada completa):
-1. El aviso al volver del segundo plano (punto 6 de la HU).
-2. Toda la alarma del agente: no hay APK nuevo y el agente mira "Mis verificaciones", como hoy.
-3. El sonido de la web: quedan el número y los avisos en pantalla.
-4. La web completa: se revisa en la app, que se mantiene como respaldo.
+1. VER-02 encima: queda la alternativa del punto 5.
+2. El aviso al volver del segundo plano (punto 6 de la HU).
+3. Toda la alarma del agente: no hay APK nuevo y el agente mira "Mis verificaciones", como hoy.
+4. El sonido de la web: quedan el número y los avisos en pantalla.
+5. La web completa: se revisa en la app, que se mantiene como respaldo.
 
 **No se recorta** si la web sale: la cabecera del punto 1, el rechazo de la consulta propia, el aviso de "no se está actualizando", la CSP y el manejo de las fotos.
 
 ## Decisiones que se piden al humano (vía PM)
 
-1. Aceptar los puntos 1 a 4.
+1. Aceptar los puntos 1 a 5.
 2. Aceptar que recargar la página obliga a iniciar sesión de nuevo.
 3. Aceptar el orden de recorte y el control del 21-dic.
