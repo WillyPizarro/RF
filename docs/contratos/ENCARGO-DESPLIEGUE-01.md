@@ -250,3 +250,26 @@ Reemplaza en la M-20 la frase "La v3.14 es una propuesta: no se ejecuta" y el pu
 1. Carpeta: `C:\Willy\Trabajo\MININTER\pruebas-rostros\galeria-sintetica-t6\`, fuera del repositorio. Tiene 19 JPEG de SFHQ: `SIM-P-0001__1.jpg` a `SIM-P-0018__1.jpg` y una cara distinta, también sintética, como `SIM-P-0020__1.jpg` (`SFHQ_pt1_00000242`). No hay que repetir ninguna.
 2. La prueba la lee y copia a su carpeta temporal lo que necesita; no escribe en ella. La ruta se recibe por variable u opción, y sin ella la prueba se omite con un motivo claro.
 3. **No uses `hu08-fotos-origen`:** también contiene las fotos reales de P1 y P2.
+
+**M-21 (2026-12-16), TESTER: C4, preparar la foto de P2 (contrato v3.15, sección v3.14)**
+
+C1, C2 y C3 están cumplidas. Se prepara todo **en local**; la carga al VPS la hace el PM.
+
+**Nadie abre, muestra ni pega una foto**: ni en un visor, ni en un chat, ni como imagen para el modelo. Solo se leen con un script que imprime números y nombres de archivo. Docker no hace falta. `<C>` es `C:\Willy\Trabajo\MININTER\pruebas-rostros\Consentidas`.
+
+1. **Entrada:** `P2_VPS_1.jpg`, `P2_VPS_2.jpg` y `P2_VPS_3.jpg`, en `<C>`. Copia solo esas tres a `<C>\vps-entrada\`. Los originales no se modifican.
+2. **Recorte:** `pruebas/datos/procesar_fotos_consentidas.py`, con salida en `<C>\vps-procesadas\`. Confirma en cada salida un solo rostro y cero metadatos (EXIF, XMP, IPTC, comentario), leyendo el archivo ya escrito.
+3. **Descarte.** Una foto queda fuera si no tiene exactamente un rostro, si conserva metadatos, si el motor la rechazaría por calidad, o si su score contra **alguna** de las 18 sintéticas es 0,28 o más. Usa la misma cadena del motor (`services/motor/app/vision.py` y los modelos de `pruebas-rostros\modelos`).
+4. **Elección entre las que quedan**, con estos números por foto: ancho del rostro en píxeles y en % de la foto, nitidez, frontalidad (giro e inclinación según los puntos de YuNet), luz (media y contraste del rostro), score mínimo y mediano contra las otras tomas de P2 (días 1 y 2 ya procesadas, y `P2_GAL`) y score máximo contra las 18. Explica la elección en una o dos frases. Si hay empate, gana la mediana más alta contra las tomas de P2.
+5. **Ojos:** no hay un detector de ojos abiertos en esa cadena. Si no lo puedes medir, escribe **NO MEDIDO**; lo confirma el humano mirando la foto en su PC. No lo deduzcas.
+6. **Si ninguna pasa**, no armes la carpeta: avisa con los números.
+7. **Carpeta de carga:** `<C>\carga-vps\`, con **exactamente 19 archivos**: `SIM-P-0001__1.jpg` a `SIM-P-0018__1.jpg`, copiados de `pruebas-rostros\galeria-sintetica-t6\`, y la elegida como `SIM-P-0020__1.jpg`. **No copies de ahí el `SIM-P-0020__1.jpg`: es sintético.**
+8. **Lista de sha256:** `<C>\carga-vps.sha256`, **fuera** de la carpeta, con fin de línea LF y formato de `sha256sum` (`<hash>  <archivo>`).
+9. **Comprueba al final:** 19 archivos y ninguno más, los nombres exactos, sin `SIM-P-0019`, 19 hashes distintos, las 18 iguales a su origen y `SIM-P-0020` distinta de la sintética y de las fotos de P1.
+10. **Copias:** borra `vps-entrada` y deja `vps-procesadas` solo si la necesitas como evidencia. Anota en el informe cada copia que quede, porque entra en el borrado del acta FR-10.
+
+**En el repositorio** van solo el script, si hace falta uno nuevo (`pruebas/datos/`), y los números en `informes/TESTER-DESPLIEGUE-01.md`. Ninguna foto, recorte ni hash de una foto real. En el informe se escribe "P2", sin nombre.
+
+Los umbrales siguen **NO CALIBRADOS**: estos scores sirven para elegir la foto, no para medir precisión.
+
+Aviso: `ENTREGA TESTER: C4, elegida <n>, <números> y commit`.

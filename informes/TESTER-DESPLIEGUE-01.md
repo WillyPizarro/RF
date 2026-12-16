@@ -238,3 +238,23 @@ Sobre `11ec589`, T1 y T3 bis (a) y (c) dieron **10 verdes** con el primer comand
 En el turno de Docker, la corrida final dio **2 verdes en 67,75 s**. Dos intentos de T6 sirvieron para corregir el arnés. El primero pasó un valor sin protocolo al motor y se corrigió la configuración temporal para usar la URL interna del simulador. El segundo pasó las aserciones de galería y motor, pero falló al imprimir una flecha que la consola Windows no podía codificar. La corrida final incorporó ambos ajustes.
 
 Se retiraron los directorios temporales. El arnés verificó que no quedaban contenedores, redes ni volúmenes de los proyectos de prueba. Una comprobación posterior tampoco encontró imágenes con el prefijo `tester-m20-`. La carpeta SFHQ se usó en lectura y Docker quedó encendido. T3 se conserva para la futura corrida autorizada contra el VPS.
+
+## M-21. C4, preparación local de la foto de P2
+
+Las tres tomas se procesaron con `procesar_fotos_consentidas.py --piloto`. Se verificó en los JPEG ya escritos un rostro en cada recorte y cero segmentos de EXIF, XMP, IPTC o comentario. Los tres pasaron la calidad del motor. La corrida usó OpenCV 5.1.0 y la cadena `services/motor/app/vision.py`, con los modelos YuNet y SFace verificados contra el catálogo del motor.
+
+| Toma | Rostro (px y % del ancho) | Nitidez | Giro aprox. / inclinación | Luz media / contraste | Mín. P2 | Mediana P2 | Máx. SFHQ |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 160 px / 22 % | 1016,66 | −0,76° / 0,90° | 133,74 / 58,30 | 0,61941 | 0,80106 | 0,16186 |
+| **2** | **224 px / 31 %** | **1221,63** | 4,32° / −1,97° | 141,51 / 56,66 | 0,60226 | 0,79713 | 0,20233 |
+| 3 | 164 px / 23 % | 1196,48 | −0,95° / 2,29° | 139,09 / 59,04 | 0,62199 | 0,81566 | 0,18734 |
+
+El ancho se midió en la foto orientada y redimensionada a 721 × 1280 px. La nitidez es la varianza del Laplaciano y el contraste es la desviación estándar de la luz en el rostro alineado. El giro se aproxima por el desplazamiento de la nariz respecto a los ojos y la inclinación por el ángulo de la línea entre los ojos, según YuNet. Los scores son cosenos SFace frente a 31 referencias de P2 (10 del día 1, 20 del día 2 y `P2_GAL`) y 18 sintéticas de SFHQ. Los umbrales siguen **NO CALIBRADOS**. Los scores se usaron para seleccionar entre estas tomas.
+
+**Elegida la toma 2.** Fue la única dentro del rango de encuadre de 25 % a 33 % y tuvo la mayor nitidez, con un máximo frente a SFHQ de 0,20233, inferior a 0,28. La toma 3 tuvo la mejor mediana frente a P2, pero quedó en 23 % de ancho y el recortador marcó el encuadre.
+
+**Ojos — NO MEDIDO.** Pendiente de confirmación por el humano en su PC.
+
+La carpeta `Consentidas/carga-vps/` quedó con los 19 nombres previstos, desde `SIM-P-0001__1.jpg` hasta `SIM-P-0018__1.jpg` y `SIM-P-0020__1.jpg`. Se comprobaron 19 hashes distintos y que las 18 copias de SFHQ coincidían byte por byte con el origen. La toma elegida difiere por bytes de la foto sintética adicional y de los 89 archivos revisados de P1. Una verificación independiente cotejó los 19 archivos con `Consentidas/carga-vps.sha256` y comprobó dos espacios entre cada hash y nombre y fin de línea LF.
+
+**Para el acta FR-10.** La única copia nueva de la foto de P2 que queda es `Consentidas/carga-vps/SIM-P-0020__1.jpg`. Queda también el manifiesto `Consentidas/carga-vps.sha256`, fuera de esa carpeta. Se retiraron `vps-entrada` y `vps-procesadas`, y se conservaron los originales. La carpeta quedó preparada en local para el PM.
