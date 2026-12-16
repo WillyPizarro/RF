@@ -1,8 +1,8 @@
 # CONTRATO — DESPLIEGUE-01 Despliegue temprano en el VPS y APK para probadores
 
 **Tipo:** Feature (despliegue)
-**Versión:** v3.7
-**Estado:** v1 aprobada (2026-11-19, humano vía PM) · v2 aprobada (humano vía PM, 2026-11-24) · v2.1 aprobada tal cual (humano vía PM, 2026-11-25) · **v2.2 aprobada (humano vía PM, 2026-11-25)** · **v3 SIN aprobación expresa del humano (vía PM, 2026-12-15):** el humano autorizó instalar en el VPS, hizo los pasos de Supabase y aceptó que rostro quedara fuera ese día al seguir el plan. El PM le pedirá el OK expreso del documento · v3.1 a v3.7: resultados (v3.10), encargos (v3.11), M-19 (v3.12) y rostro en el VPS (v3.13)
+**Versión:** v3.8
+**Estado:** v1 aprobada (2026-11-19, humano vía PM) · v2 aprobada (humano vía PM, 2026-11-24) · v2.1 aprobada tal cual (humano vía PM, 2026-11-25) · **v2.2 aprobada (humano vía PM, 2026-11-25)** · **v3 SIN aprobación expresa del humano (vía PM, 2026-12-15):** el humano autorizó instalar en el VPS, hizo los pasos de Supabase y aceptó que rostro quedara fuera ese día al seguir el plan. El PM le pedirá el OK expreso del documento · v3.1 a v3.8: resultados (v3.10), encargos (v3.11), M-19 (v3.12) y rostro en el VPS (v3.13)
 **Origen:** encargo PM → LEAD (2026-11-19, decisión del humano): el MININTER y el equipo prueban desde **sus** celulares en el demo del **jueves 10-dic**. **v2:** encargo PM → LEAD (2026-11-24, tarea 2): NGINX en lugar de Caddy (ADR-0018) y el APK de Flutter descargable desde una ruta protegida del VPS (ADR-0018 punto 5, decisión 4 del humano), en lugar del enlace de EAS
 **Alcance:** lo que esté en `main` después del merge de la migración a Flutter (CONTRATO-MIGRACION-FLUTTER: HU-08, HU-01, HU-02, HU-03, HU-07 y HU-04 en la app Flutter). Las HU siguientes se suben después con los mismos comandos (§6)
 **Rama de trabajo:** `despliegue-01` (worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-despliegue`), con la fase A de la v1 ya hecha. **v2.1:** rebasada el 2026-11-25 sobre `main` `7c81105` (merge de MIGRACION-FLUTTER, PR #1) y después sobre `889a91b` (solo `docs/arch`: propuesta de verificación de red de ML Kit). La fase A quedó en `fb2eef2` (DEV), `5b2d45e` (TESTER), `3186a95` y `c98d3ec` (LEAD). La rama anterior se conserva en `backup/despliegue-01-pre-rebase-4fb531c`. `origin/despliegue-01` tiene la historia previa al rebase, así que subirla exige un push forzado de **esta** rama, con autorización del humano
@@ -232,7 +232,7 @@ El PM instaló `464ee8a` siguiendo la v3. **El LEAD no entró al VPS ni repitió
 | D3 | "Despliegue terminado" solo sale si el remoto llegó al final | Si el remoto se corta antes del paso 6, el comando termina con error |
 | D4 | Manual §1 y §2: región, B8, B9, clonado por `https`, *swap* y límite de logs. `LLAVE-SSH.md` §3: la deploy key pasa a opcional, solo si el repositorio es privado | Los pasos se pueden seguir como `root` y como `deploy`, sin `sudo` |
 | D5 | Manual §4 y §5: consulta A, SQL B y C, consulta D, Data API, claves hexadecimales, `?sslmode=require`, `CERTBOT_EMAIL` siempre presente y las variables de motor y captura | Coincide con v3.3 y v3.4 |
-| D6 | Manual §6: plan B con la IP y el despliegue paso a paso que usó el PM. Base: `c.sh`, `sql.sh`, `configurar.sh`, `usuarios.sh` y `humo.py`, que entregó el PM fuera del repositorio y el LEAD revisó (sin secretos, IP ni dominio). Si se versionan en `scripts/`: el dominio se **pide** en vez de quedar como `<DOMINIO>` literal en `configurar.sh`, `usuarios.sh` no muestra las claves salvo que se pida, y se quitan los "avisa en el chat". `humo.py` es solo referencia para el TESTER (T3) | Sin IP, dominio ni claves; `bash -n` sin errores |
+| D6 | Manual §6: plan B con la IP y el despliegue paso a paso que usó el PM. Base: `c.sh`, `sql.sh`, `configurar.sh`, `usuarios.sh` y `humo.py`, que entregó el PM fuera del repositorio y el LEAD revisó (sin secretos, IP ni dominio). Si se versionan en `scripts/`: el dominio se **pide** en vez de quedar como `<DOMINIO>` literal en `configurar.sh`, `usuarios.sh` no muestra las claves salvo que se pida, y se quitan los "avisa en el chat". **`SIM_FOTOS_LLAVE` y `CAPTURA_LLAVE` (v3.13):** se generan las dos, de 32 bytes en base64, si faltan o están vacías, y **nunca se reemplazan si ya tienen valor**; no se muestran. `humo.py` es solo referencia para el TESTER (T3) | Sin IP, dominio ni claves; `bash -n` sin errores. Con un `.env` de prueba: si faltan, las crea; en una segunda corrida quedan idénticas |
 | D7 (v3.13) | `infra/docker-compose.vps.yml`: `SIM_FOTOS_DIR: ""` en `simuladores`. Así cada despliegue conserva la galería sin depender de un tercer archivo, y `desplegar.ps1` no cambia por esto | Con los dos compose del repositorio, `docker compose config` muestra `SIM_FOTOS_DIR` vacío. En local no cambia nada |
 | D8 (v3.13) | Manual §5 y §6: con rostro, `SIM_FOTOS_LLAVE` y `CAPTURA_LLAVE` son **obligatorias y fijas**; cómo cargar la galería sintética y cómo comprobar que sigue después de desplegar | Sin valores; aclara que ninguna foto real va al servidor |
 
@@ -245,7 +245,7 @@ D1 a D3 se prueban en la PC, sin el VPS.
 | T1 | Pruebas de D1 a D3, en rojo antes del cambio del DEV | Con un `docker` falso; sin VPS |
 | T2 | Corregir `pruebas/despliegue/COMANDOS-VPS.md` | §2: faltan `motor` y `certbot`. §6: `cargar-usuarios` necesita la credencial por teclado. §7: `deploy` no tiene `sudo`. §9: el servicio `certbot` tiene otro *entrypoint*; el comando es `$C run --rm --entrypoint certbot certbot renew --dry-run` |
 | T3 | **Solo escribirla, sin correrla contra el VPS.** Agregar a `test_despliegue_vps.py` el aviso simulado: `201` y, repetido, `409` | Hoy tiene 21 casos y no cubre el aviso. Es el único hueco del alcance v3.1 |
-| T3 bis (v3.13) | Prueba de D7 en `test_compose_vps.py` y prueba de que, con `SIM_FOTOS_DIR` vacío, las fotos ya cifradas siguen | Rojo antes de D7 en la primera. Sin VPS |
+| T3 bis (v3.13) | Pruebas locales de D7 y de las llaves de D6: (a) `SIM_FOTOS_DIR` vacío con los dos compose; (b) **persistencia:** cargar fotos sintéticas en un volumen propio, **recrear** el contenedor `simuladores` con `SIM_FOTOS_DIR` vacío y la misma llave, y comprobar que siguen las mismas fotos y la misma versión de galería; (c) las llaves no cambian en una segunda corrida | (a) en rojo antes de D7. Proyecto y volumen temporales: no tocar los volúmenes ni el `.env` existentes, y borrar solo lo creado por la prueba. Requiere turno de Docker. Sin VPS |
 | T4 | Una corrida de `test_despliegue_vps.py`, sin `--integracion` | Variables en la sesión, puestas por el humano: `URL_VPS`, `CLAVE_USUARIOS_PRUEBA`, `DESCARGA_APK_USUARIO`, `DESCARGA_APK_CLAVE` y `APK_SHA256` |
 | T5 | `COMANDOS-VPS.md`, quien el PM autorice | Cierra lo NO VERIFICADO de v3.10 |
 
@@ -292,6 +292,8 @@ D1 a D3 se prueban en la PC, sin el VPS.
 - El compose base pone `SIM_FOTOS_DIR=/fotos-origen`. En el VPS esa carpeta no existe, y `fotos.py` borra del volumen todo lo que no esté en el origen.
 - Hoy lo evita `galeria.yml`, un tercer compose que vive fuera del repositorio y que usa `c.sh`.
 - **`desplegar.ps1` y los comandos del manual no lo incluyen: hasta que entre D7, no se usan contra el VPS.**
+- **Llaves, confirmado por el PM (2026-12-15):** `SIM_FOTOS_LLAVE` y `CAPTURA_LLAVE` están en el `.env` del VPS, de 32 bytes, y `simuladores` usa la misma. Las puso un script aparte, no `configurar.sh`.
+- **NO VERIFICADO:** que la galería siga al recrear `simuladores`. No se recreó después de cifrar; se prueba en local con D7 (T3 bis).
 - Si la galería se borra, rostro responde `503`, no un negativo.
 - Si `SIM_FOTOS_LLAVE` falta o cambia, las fotos guardadas no se pueden descifrar y la galería también queda vacía.
 
@@ -521,3 +523,4 @@ Respuestas del humano a la v2 (vía PM, 2026-11-24):
 | v3.5 | 2026-12-15 | M-19: constructores de ML Kit quitados por R8, arreglo, prueba y regla antes de publicar (v3.12) | Rojo del humano en el S26 | **Sin OK expreso del humano** |
 | v3.6 | 2026-12-15 | M-19: la cámara lee la placa también en el S26; rostro en el servidor, más adelante | Humano vía PM | **Sin OK expreso del humano** |
 | v3.7 | 2026-12-15 | Rostro en el VPS con galería sintética, riesgo de borrado, D7, D8 y T3 bis; la calidad por ángulo y ojos es solo del teléfono, según lo acordado (v3.13) | Aviso del PM | **Sin OK expreso del humano** |
+| v3.8 | 2026-12-15 | Llaves confirmadas en el VPS; D6 las genera sin reemplazarlas; persistencia al recrear, en T3 bis | Respuesta del PM | PM, como trabajo local; **sin OK expreso del humano** |
