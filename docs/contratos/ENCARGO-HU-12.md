@@ -106,3 +106,30 @@ Los nombres de los ajustes pueden cambiar según la versión del teléfono. `adb
 - **Costo:** un permiso más en el APK, que hay que declarar en el contrato y en los documentos que listan los permisos; una revisión del manifiesto; todas las pruebas de la app otra vez, y repetir esta sesión en el S23. Si se decide después de compilar el APK de *release*, también hay que compilarlo y probarlo de nuevo.
 - **Límite:** puede seguir sin vibrar en silencio, con "No molestar" o con la intensidad en cero. **NO VERIFICADO.**
 - **Fecha límite para decidirlo sin mover el plan:** viernes 18, antes del control del lunes 21.
+
+## Adenda 5 (2026-12-16): revisión del UX (`3f497ba`, 0 BLOQUEA, 3 MEJORA)
+
+**M-5 · DEV-A, ya.** Seis capturas sintéticas, con `a94102b` o posterior, en `C:\Willy\Trabajo\MININTER\Movil_Buscador_capturas\HU-12\vuelta2\`, **fuera** del repositorio. Mismo tamaño que las anteriores:
+
+| # | Captura |
+|---|---|
+| 1 | ALA-01 sobre la cámara: OCR-01 y ROS-02, con "←" y el obturador a la vista (dos archivos) |
+| 2 | ALA-03 en REV-02 con el **teclado abierto**: el campo del motivo a la vista |
+| 3 | Avisos con la **letra al máximo** de Android. Como mínimo, el inicio y REV-02 |
+| 4 | **Los dos avisos juntos**: ALA-04 con ALA-03 y ALA-02 con ALA-01 |
+| 5 | REV-01 **vacía** con la consulta fallando: solo ALA-04 |
+| 6 | ALA-01 en la placa, con la **placa legible** y un motivo elegido. Si hace falta, carga una fuente real en el arnés |
+
+Mira cada una antes de entregarla. Si un aviso tapa o saca de la pantalla "←", el obturador, el campo o un botón, **es BLOQUEA**: corrígelo, dime qué cambió y repite la captura. Si no, no cambies la app. La cámara puede ir con el doble; dilo en el informe. Aviso: `ENTREGA DEV: HU-12 capturas vuelta 2, <commit o "sin cambios">`.
+
+**MEJORA 2** (el "›" en VER-02 de la misma verificación): se deja así. Decisión del PM.
+
+**Cambio en la M-4 (vibración).** Se comparan **tres** opciones sin permiso, en este orden, con 5 avisos cada una y el humano sin saber cuál es cuál:
+
+| Opción | Qué usa en Android, según el código de Flutter |
+|---|---|
+| A, la actual | `lightImpact` → `VIRTUAL_KEY` |
+| B | `heavyImpact` → `CONTEXT_CLICK` |
+| C | `vibrate()` → `LONG_PRESS` |
+
+"Heavy" es el nombre de Flutter: en Android no garantiza que se sienta más fuerte, por eso entra también la C. Las tres se corren con la "vibración al tocar" encendida y apagada. El humano dice cuántas sintió y cuál fue la más clara. Pasar de A a B o C cambia una línea de `main.dart`, sin permisos. `VIBRATE` queda como último recurso.
