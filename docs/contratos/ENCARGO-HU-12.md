@@ -51,3 +51,12 @@ Veredicto de las partes 1 y 2 el lunes 21. La suite completa corre una sola vez,
 
 1. **`403` en la consulta automática** (contrato §3; pregunta de DEV-A). Valen las dos filas a la vez: sale ALA-02 o ALA-04, sin número de pendientes, y la consulta se detiene hasta un nuevo ingreso, también al volver del segundo plano. No cambia de pantalla ni muestra ERR-01. El aviso se queda, porque la información sigue sin actualizarse.
 2. **Docker, parte 1.** El LEAD levanta dos proyectos aislados, uno a la vez: `hu12rojo` (worktree `Movil_Buscador-hu12-rojo`, `c13e7e8`) y `hu12verde` (worktree `Movil_Buscador-revisorweb`). Cada uno tiene su `infra/.env`, que **no se versiona**, y su nombre de proyecto va ahí. El TESTER corre sus pruebas con mi aviso. Nadie los apaga ni los recrea a mano.
+
+## Adenda 2 (2026-12-16), para los dos: la vista previa del aviso al 105
+
+Si VER-02 está abierta y la **consulta automática** trae la decisión "Confirmar", la app monta la sección de HU-09 y pide `GET …/aviso-105` sin que la persona haga nada. Ese pedido lleva `X-Consulta-Automatica: 1` y no cuenta como actividad, ni en la app ni en el servidor.
+
+- Conserva su límite de 15 s (CONTRATO-HU-09, A19). Si falla, rige A13. **No** hace salir ALA-02 ni detiene la consulta automática.
+- `401` cierra la sesión como hoy. `403` no muestra ERR-01.
+- No pide el permiso de ubicación ni lee la ubicación (A4 y A5).
+- Cuando la persona abre VER-02, el `GET` va **sin** la cabecera, como hoy. El `POST` nunca la lleva.
