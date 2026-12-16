@@ -1,5 +1,7 @@
 # HU-11: decisiones del humano y plan
 
+> **POSTERGADO** (2026-12-16). Rige `CONTRATO-HU-12.md`.
+
 **Fecha:** 2026-12-16 · **Contrato:** `CONTRATO-HU-11.md` v1, PROPUESTA · Todo va al humano por medio del PM.
 
 ## Decisiones

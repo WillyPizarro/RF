@@ -1,5 +1,7 @@
 # ENCARGO LEAD → DEV y TESTER — HU-11
 
+> **POSTERGADO** (2026-12-16). Rige `CONTRATO-HU-12.md`.
+
 > **BORRADOR. Nadie empieza** hasta que el humano apruebe `CONTRATO-HU-11.md` y el LEAD avise.
 
 **Spec:** `CONTRATO-HU-11.md`, en la versión que se apruebe · wireframe de HU-11 · ADR-0022

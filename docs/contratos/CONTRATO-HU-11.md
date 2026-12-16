@@ -2,7 +2,7 @@
 
 **Tipo:** Feature
 **Versión:** v1
-**Estado:** **PROPUESTA** (2026-12-16). Espera la aprobación del humano, vía PM. **Nadie escribe código ni pruebas antes.**
+**Estado:** **POSTERGADO** (decisión del humano, 2026-12-16, PRD `f8204f4`). No se construye. Los avisos en la app pasaron a `CONTRATO-HU-12.md`, que es el que rige; este se conserva como propuesta para la web.
 **Origen:** `docs/hus/HU-11-revisor-web-alarmas.md` (`874fbf6`, aprobada) · wireframes `docs/ux/wireframes/HU-11-revisor-web-alarmas.md` (`46830c6`) · ADR-0022 (`a0a288b`, **Propuesto**: se aprueba junto con este contrato)
 **Rama:** `revisor-web`, worktree `Movil_Buscador-revisorweb`
 **Control:** lunes 2026-12-21. **Corte:** miércoles 2026-12-23
