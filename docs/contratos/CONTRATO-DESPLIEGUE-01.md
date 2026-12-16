@@ -1,8 +1,8 @@
 # CONTRATO — DESPLIEGUE-01 Despliegue temprano en el VPS y APK para probadores
 
 **Tipo:** Feature (despliegue)
-**Versión:** v3.4
-**Estado:** v1 aprobada (2026-11-19, humano vía PM) · v2 aprobada (humano vía PM, 2026-11-24) · v2.1 aprobada tal cual (humano vía PM, 2026-11-25) · **v2.2 aprobada (humano vía PM, 2026-11-25)** · **v3 SIN aprobación expresa del humano (vía PM, 2026-12-15):** el humano autorizó instalar en el VPS, hizo los pasos de Supabase y aceptó que rostro quedara fuera ese día al seguir el plan. El PM le pedirá el OK expreso del documento · v3.1 a v3.4: resultados (v3.10) y encargos (v3.11)
+**Versión:** v3.5
+**Estado:** v1 aprobada (2026-11-19, humano vía PM) · v2 aprobada (humano vía PM, 2026-11-24) · v2.1 aprobada tal cual (humano vía PM, 2026-11-25) · **v2.2 aprobada (humano vía PM, 2026-11-25)** · **v3 SIN aprobación expresa del humano (vía PM, 2026-12-15):** el humano autorizó instalar en el VPS, hizo los pasos de Supabase y aceptó que rostro quedara fuera ese día al seguir el plan. El PM le pedirá el OK expreso del documento · v3.1 a v3.5: resultados (v3.10), encargos (v3.11) y M-19 (v3.12)
 **Origen:** encargo PM → LEAD (2026-11-19, decisión del humano): el MININTER y el equipo prueban desde **sus** celulares en el demo del **jueves 10-dic**. **v2:** encargo PM → LEAD (2026-11-24, tarea 2): NGINX en lugar de Caddy (ADR-0018) y el APK de Flutter descargable desde una ruta protegida del VPS (ADR-0018 punto 5, decisión 4 del humano), en lugar del enlace de EAS
 **Alcance:** lo que esté en `main` después del merge de la migración a Flutter (CONTRATO-MIGRACION-FLUTTER: HU-08, HU-01, HU-02, HU-03, HU-07 y HU-04 en la app Flutter). Las HU siguientes se suben después con los mismos comandos (§6)
 **Rama de trabajo:** `despliegue-01` (worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-despliegue`), con la fase A de la v1 ya hecha. **v2.1:** rebasada el 2026-11-25 sobre `main` `7c81105` (merge de MIGRACION-FLUTTER, PR #1) y después sobre `889a91b` (solo `docs/arch`: propuesta de verificación de red de ML Kit). La fase A quedó en `fb2eef2` (DEV), `5b2d45e` (TESTER), `3186a95` y `c98d3ec` (LEAD). La rama anterior se conserva en `backup/despliegue-01-pre-rebase-4fb531c`. `origin/despliegue-01` tiene la historia previa al rebase, así que subirla exige un push forzado de **esta** rama, con autorización del humano
@@ -213,8 +213,8 @@ El PM instaló `464ee8a` siguiendo la v3. **El LEAD no entró al VPS ni repitió
 
 - El mismo intento como `api_app`: consta que no tiene esos permisos, no el intento (`COMANDOS-VPS.md` §4).
 - La renovación real del certificado, hasta que toque.
-- **El flujo completo desde fuera del servidor:** login, placas, aviso, bitácora y descarga del APK. Lo cierran la prueba del humano en el S26 y T4.
-- La app en el teléfono: la prueba el humano.
+- **Parte del flujo desde fuera del servidor.** El 15-dic, de 19:57 a 20:01, el humano hizo desde el S26 login, placa escrita y aviso simulado (informado por el PM). Faltan la bitácora del supervisor y la descarga completa del APK: T4.
+- La captura de **rostro** en el APK de *release* (v3.12).
 - El efecto de la distancia entre Miami y São Paulo: cada consulta a la base cruza esa red.
 
 ### v3.11 Encargos preparados (no empiezan hasta el aviso del PM)
@@ -250,6 +250,24 @@ D1 a D3 se prueban en la PC, sin el VPS.
 - Usar `--tb=short`. El arnés oculta las claves, pero **no** la dirección: la salida queda fuera del repositorio y el informe escribe `<DOMINIO>`.
 
 **Orden (PM, 2026-12-15):** el 16-dic se envían D1 a D6 a DEV-A y T1 a T3 a TESTER, todo local. Primero T1, en rojo; después D1 a D3. Luego, revisión del LEAD. T4 y T5 esperan el aviso del PM; después, veredicto.
+
+### v3.12 M-19: la cámara no capturaba en el APK de *release* (2026-12-15)
+
+| Punto | Detalle |
+|---|---|
+| Síntoma | En el S26, con el APK publicado (`c75301a6`), el login funcionaba, pero la cámara no capturaba y la consulta no llegaba a la API |
+| Causa | R8 quitó el constructor vacío de 4 clases que ML Kit crea por reflexión: `CommonComponentRegistrar`, `VisionCommonRegistrar`, `TextRegistrar` y `FaceRegistrar` |
+| Por qué no se vio antes | En teléfono, ML Kit solo se había probado con APK de depuración, que no pasa por R8 |
+| Arbitraje | **Se apartó el código** (configuración de R8). Faltaba además una prueba sobre el APK de *release* |
+| Arreglo | DEV-A `3602967`: regla `-keep` para las clases que implementan `ComponentRegistrar`, con su constructor vacío |
+| Prueba | TESTER `ebb8ee7`, `pruebas/datos/revisar_registradores_mlkit_apk.py`: rojo con `c75301a6`, verde con `ca8237dd`. El LEAD repitió los dos resultados |
+| APK nuevo | `ca8237dd`: misma llave de firma, no depurable. El PM lo publica en el VPS |
+
+**Placa: VERDE en el S23 con `ca8237dd`** (informado por el PM): lectura correcta a las 20:08:56 y consulta `con_requisitoria` en la base a las 20:09:10.
+
+**Rostro: NO VERIFICADO en *release*.** El humano omitió ese paso. El constructor de `FaceRegistrar` está en el APK, pero nadie capturó un rostro con él. Se prueba antes de habilitar rostro.
+
+**Regla desde ahora:** antes de publicar un APK se corre `revisar_registradores_mlkit_apk.py` sobre ese archivo y se prueba la cámara en un teléfono con el APK de *release*.
 
 ---
 
@@ -462,3 +480,4 @@ Respuestas del humano a la v2 (vía PM, 2026-11-24):
 | v3.2 | 2026-12-15 | Estado exacto de la aprobación, comprobaciones del PM en el VPS y orden de los encargos | Respuesta del PM | **Sin OK expreso del humano** |
 | v3.3 | 2026-12-15 | Puertos desde internet y base de D6 | Aviso del PM | **Sin OK expreso del humano** |
 | v3.4 | 2026-12-15 | Corrección: el humo y la descarga del APK se hicieron desde dentro del VPS; el flujo completo desde fuera queda NO VERIFICADO. Rechazo real de las tres operaciones sobre la bitácora | Aviso del PM | **Sin OK expreso del humano** |
+| v3.5 | 2026-12-15 | M-19: constructores de ML Kit quitados por R8, arreglo, prueba y regla antes de publicar (v3.12) | Rojo del humano en el S26 | **Sin OK expreso del humano** |
