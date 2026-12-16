@@ -114,6 +114,11 @@
         ],
         "summary": "Renovar",
         "operationId": "renovar_v1_auth_refresh_post",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ConsultaAutomatica"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -175,6 +180,11 @@
         ],
         "summary": "Cerrar Sesion",
         "operationId": "cerrar_sesion_v1_auth_logout_post",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ConsultaAutomatica"
+          }
+        ],
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -214,6 +224,11 @@
         ],
         "summary": "Mi Perfil",
         "operationId": "mi_perfil_v1_me_get",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ConsultaAutomatica"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -260,6 +275,11 @@
         ],
         "summary": "Listar Motivos",
         "operationId": "listar_motivos_v1_motivos_get",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ConsultaAutomatica"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -316,6 +336,11 @@
         ],
         "summary": "Consultar Placa",
         "operationId": "consultar_placa_v1_consultas_placa_post",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ConsultaAutomatica"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -402,6 +427,11 @@
         ],
         "summary": "Consultar Rostro",
         "operationId": "consultar_rostro_v1_consultas_rostro_post",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ConsultaAutomatica"
+          }
+        ],
         "requestBody": {
           "content": {
             "multipart/form-data": {
@@ -522,6 +552,11 @@
         ],
         "summary": "Cola",
         "operationId": "cola_v1_revisiones_get",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ConsultaAutomatica"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -592,6 +627,9 @@
               "type": "string",
               "title": "Id"
             }
+          },
+          {
+            "$ref": "#/components/parameters/ConsultaAutomatica"
           }
         ],
         "responses": {
@@ -679,6 +717,9 @@
               "type": "string",
               "title": "Id"
             }
+          },
+          {
+            "$ref": "#/components/parameters/ConsultaAutomatica"
           }
         ],
         "responses": {
@@ -786,6 +827,9 @@
               "type": "string",
               "title": "Orden"
             }
+          },
+          {
+            "$ref": "#/components/parameters/ConsultaAutomatica"
           }
         ],
         "responses": {
@@ -889,6 +933,9 @@
               "type": "string",
               "title": "Id"
             }
+          },
+          {
+            "$ref": "#/components/parameters/ConsultaAutomatica"
           }
         ],
         "responses": {
@@ -1017,6 +1064,9 @@
               "title": "Tipo"
             },
             "description": "Solo `rostro`: las verificaciones que fueron a revisión"
+          },
+          {
+            "$ref": "#/components/parameters/ConsultaAutomatica"
           }
         ],
         "responses": {
@@ -1094,6 +1144,9 @@
               "type": "string",
               "title": "Id"
             }
+          },
+          {
+            "$ref": "#/components/parameters/ConsultaAutomatica"
           }
         ],
         "responses": {
@@ -1300,6 +1353,9 @@
               ],
               "title": "Cursor"
             }
+          },
+          {
+            "$ref": "#/components/parameters/ConsultaAutomatica"
           }
         ],
         "responses": {
@@ -1378,6 +1434,9 @@
               "type": "string",
               "title": "Id"
             }
+          },
+          {
+            "$ref": "#/components/parameters/ConsultaAutomatica"
           }
         ],
         "responses": {
@@ -2634,6 +2693,17 @@
       "HTTPBearer": {
         "type": "http",
         "scheme": "bearer"
+      }
+    },
+    "parameters": {
+      "ConsultaAutomatica": {
+        "name": "X-Consulta-Automatica",
+        "in": "header",
+        "description": "El valor 1 indica una consulta automática y no prolonga la inactividad de la sesión. Si falta o tiene otro valor, cuenta como actividad.",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
       }
     }
   }
