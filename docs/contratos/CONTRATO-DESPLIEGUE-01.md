@@ -1,8 +1,8 @@
 # CONTRATO — DESPLIEGUE-01 Despliegue temprano en el VPS y APK para probadores
 
 **Tipo:** Feature (despliegue)
-**Versión:** v3.6
-**Estado:** v1 aprobada (2026-11-19, humano vía PM) · v2 aprobada (humano vía PM, 2026-11-24) · v2.1 aprobada tal cual (humano vía PM, 2026-11-25) · **v2.2 aprobada (humano vía PM, 2026-11-25)** · **v3 SIN aprobación expresa del humano (vía PM, 2026-12-15):** el humano autorizó instalar en el VPS, hizo los pasos de Supabase y aceptó que rostro quedara fuera ese día al seguir el plan. El PM le pedirá el OK expreso del documento · v3.1 a v3.6: resultados (v3.10), encargos (v3.11) y M-19 (v3.12)
+**Versión:** v3.7
+**Estado:** v1 aprobada (2026-11-19, humano vía PM) · v2 aprobada (humano vía PM, 2026-11-24) · v2.1 aprobada tal cual (humano vía PM, 2026-11-25) · **v2.2 aprobada (humano vía PM, 2026-11-25)** · **v3 SIN aprobación expresa del humano (vía PM, 2026-12-15):** el humano autorizó instalar en el VPS, hizo los pasos de Supabase y aceptó que rostro quedara fuera ese día al seguir el plan. El PM le pedirá el OK expreso del documento · v3.1 a v3.7: resultados (v3.10), encargos (v3.11), M-19 (v3.12) y rostro en el VPS (v3.13)
 **Origen:** encargo PM → LEAD (2026-11-19, decisión del humano): el MININTER y el equipo prueban desde **sus** celulares en el demo del **jueves 10-dic**. **v2:** encargo PM → LEAD (2026-11-24, tarea 2): NGINX en lugar de Caddy (ADR-0018) y el APK de Flutter descargable desde una ruta protegida del VPS (ADR-0018 punto 5, decisión 4 del humano), en lugar del enlace de EAS
 **Alcance:** lo que esté en `main` después del merge de la migración a Flutter (CONTRATO-MIGRACION-FLUTTER: HU-08, HU-01, HU-02, HU-03, HU-07 y HU-04 en la app Flutter). Las HU siguientes se suben después con los mismos comandos (§6)
 **Rama de trabajo:** `despliegue-01` (worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-despliegue`), con la fase A de la v1 ya hecha. **v2.1:** rebasada el 2026-11-25 sobre `main` `7c81105` (merge de MIGRACION-FLUTTER, PR #1) y después sobre `889a91b` (solo `docs/arch`: propuesta de verificación de red de ML Kit). La fase A quedó en `fb2eef2` (DEV), `5b2d45e` (TESTER), `3186a95` y `c98d3ec` (LEAD). La rama anterior se conserva en `backup/despliegue-01-pre-rebase-4fb531c`. `origin/despliegue-01` tiene la historia previa al rebase, así que subirla exige un push forzado de **esta** rama, con autorización del humano
@@ -17,6 +17,8 @@
 > Esta sección manda sobre el resto del contrato donde se contradigan. De v3.1 a v3.9 está el plan, escrito en seco antes de instalar. **Lo que pasó al instalar está en v3.10.**
 
 ### v3.1 Alcance de esta instalación
+
+> **Rostro se habilitó después, el mismo 15-dic, con OK del humano y solo con caras sintéticas: v3.13.** Lo que sigue describe la primera instalación.
 
 | Entra | Queda fuera |
 |---|---|
@@ -231,6 +233,8 @@ El PM instaló `464ee8a` siguiendo la v3. **El LEAD no entró al VPS ni repitió
 | D4 | Manual §1 y §2: región, B8, B9, clonado por `https`, *swap* y límite de logs. `LLAVE-SSH.md` §3: la deploy key pasa a opcional, solo si el repositorio es privado | Los pasos se pueden seguir como `root` y como `deploy`, sin `sudo` |
 | D5 | Manual §4 y §5: consulta A, SQL B y C, consulta D, Data API, claves hexadecimales, `?sslmode=require`, `CERTBOT_EMAIL` siempre presente y las variables de motor y captura | Coincide con v3.3 y v3.4 |
 | D6 | Manual §6: plan B con la IP y el despliegue paso a paso que usó el PM. Base: `c.sh`, `sql.sh`, `configurar.sh`, `usuarios.sh` y `humo.py`, que entregó el PM fuera del repositorio y el LEAD revisó (sin secretos, IP ni dominio). Si se versionan en `scripts/`: el dominio se **pide** en vez de quedar como `<DOMINIO>` literal en `configurar.sh`, `usuarios.sh` no muestra las claves salvo que se pida, y se quitan los "avisa en el chat". `humo.py` es solo referencia para el TESTER (T3) | Sin IP, dominio ni claves; `bash -n` sin errores |
+| D7 (v3.13) | `infra/docker-compose.vps.yml`: `SIM_FOTOS_DIR: ""` en `simuladores`. Así cada despliegue conserva la galería sin depender de un tercer archivo, y `desplegar.ps1` no cambia por esto | Con los dos compose del repositorio, `docker compose config` muestra `SIM_FOTOS_DIR` vacío. En local no cambia nada |
+| D8 (v3.13) | Manual §5 y §6: con rostro, `SIM_FOTOS_LLAVE` y `CAPTURA_LLAVE` son **obligatorias y fijas**; cómo cargar la galería sintética y cómo comprobar que sigue después de desplegar | Sin valores; aclara que ninguna foto real va al servidor |
 
 D1 a D3 se prueban en la PC, sin el VPS.
 
@@ -241,6 +245,7 @@ D1 a D3 se prueban en la PC, sin el VPS.
 | T1 | Pruebas de D1 a D3, en rojo antes del cambio del DEV | Con un `docker` falso; sin VPS |
 | T2 | Corregir `pruebas/despliegue/COMANDOS-VPS.md` | §2: faltan `motor` y `certbot`. §6: `cargar-usuarios` necesita la credencial por teclado. §7: `deploy` no tiene `sudo`. §9: el servicio `certbot` tiene otro *entrypoint*; el comando es `$C run --rm --entrypoint certbot certbot renew --dry-run` |
 | T3 | **Solo escribirla, sin correrla contra el VPS.** Agregar a `test_despliegue_vps.py` el aviso simulado: `201` y, repetido, `409` | Hoy tiene 21 casos y no cubre el aviso. Es el único hueco del alcance v3.1 |
+| T3 bis (v3.13) | Prueba de D7 en `test_compose_vps.py` y prueba de que, con `SIM_FOTOS_DIR` vacío, las fotos ya cifradas siguen | Rojo antes de D7 en la primera. Sin VPS |
 | T4 | Una corrida de `test_despliegue_vps.py`, sin `--integracion` | Variables en la sesión, puestas por el humano: `URL_VPS`, `CLAVE_USUARIOS_PRUEBA`, `DESCARGA_APK_USUARIO`, `DESCARGA_APK_CLAVE` y `APK_SHA256` |
 | T5 | `COMANDOS-VPS.md`, quien el PM autorice | Cierra lo NO VERIFICADO de v3.10 |
 
@@ -265,9 +270,42 @@ D1 a D3 se prueban en la PC, sin el VPS.
 
 **Placa: VERDE en el S23 con `ca8237dd`** (informado por el PM): lectura correcta a las 20:08:56 y consulta `con_requisitoria` en la base a las 20:09:10. **También en el S26:** el humano confirma que la cámara lee la placa con `ca8237dd` (vía PM, 2026-12-15).
 
-**Rostro: NO VERIFICADO en *release*.** El humano omitió ese paso. El constructor de `FaceRegistrar` está en el APK, pero nadie capturó un rostro con él. Se prueba antes de habilitar rostro en el servidor, que el humano deja para más adelante (vía PM, 2026-12-15).
+**Rostro: NO VERIFICADO en *release*.** El humano omitió ese paso. El constructor de `FaceRegistrar` está en el APK, pero nadie capturó un rostro con él. Se prueba antes de habilitar rostro en el servidor, que el humano dejaba para más adelante (vía PM, 2026-12-15); lo habilitó esa misma noche (v3.13).
 
 **Regla desde ahora:** antes de publicar un APK se corre `revisar_registradores_mlkit_apk.py` sobre ese archivo y se prueba la cámara en un teléfono con el APK de *release*.
+
+### v3.13 Rostro en el VPS con galería sintética (2026-12-15)
+
+**Humano vía PM:** rostro habilitado **solo** con los 18 sintéticos de SFHQ (`SIM-P-0001` a `SIM-P-0018`). Las 2 fotos reales **no** se subieron.
+
+**Verificado por el PM con la API, desde el propio VPS:**
+
+| Caso | Resultado |
+|---|---|
+| Motor | Listo, con 18 personas |
+| `r2_candidato` | Candidato; el revisor ve captura y referencia y decide (`200`) |
+| Captura después de decidir | `410` y 0 pendientes en la base |
+| `r1_dos_rostros` | `captura_rechazada` |
+| Agente en revisiones | `403` |
+
+**Riesgo: un despliegue puede borrar la galería.**
+- El compose base pone `SIM_FOTOS_DIR=/fotos-origen`. En el VPS esa carpeta no existe, y `fotos.py` borra del volumen todo lo que no esté en el origen.
+- Hoy lo evita `galeria.yml`, un tercer compose que vive fuera del repositorio y que usa `c.sh`.
+- **`desplegar.ps1` y los comandos del manual no lo incluyen: hasta que entre D7, no se usan contra el VPS.**
+- Si la galería se borra, rostro responde `503`, no un negativo.
+- Si `SIM_FOTOS_LLAVE` falta o cambia, las fotos guardadas no se pueden descifrar y la galería también queda vacía.
+
+**Calidad de la captura: es lo acordado, no un defecto.** `r1_inclinado` y `r1_ojos_cerrados`, enviados directo a la API, dieron `sin_coincidencia`.
+
+| Control | Dónde | Fuente |
+|---|---|---|
+| Ángulo, ojos abiertos y tamaño mínimo | **Solo en el teléfono** (ML Kit). No se envía nada | ADR-0004 §3 · CONTRATO-HU-05 §5 · TECH-DESIGN, criterio de HU-05 |
+| Exactamente 1 rostro | Teléfono y servidor | ADR-0004 §3 |
+| Nitidez y exposición | Servidor | ADR-0004 §3 · CONTRATO-HU-05 §1 (solo 4 códigos de rechazo) |
+
+- **La regla 3 se cumple por la app, no por la API sola.** Quien llame a la API sin la app puede comparar una captura inclinada o con los ojos cerrados.
+- Por eso la cámara de rostro en *release*, que sigue **NO VERIFICADA**, es el paso que falta: esos controles dependen de `FaceRegistrar` (M-19). Hay que ver en el teléfono "Mire de frente" y "Abra los ojos".
+- **Brecha para producción:** repetir esos controles en el servidor. No entra en el MVP, porque el alcance está congelado; pasa al ARCH para el TECH-DESIGN.
 
 ---
 
@@ -482,3 +520,4 @@ Respuestas del humano a la v2 (vía PM, 2026-11-24):
 | v3.4 | 2026-12-15 | Corrección: el humo y la descarga del APK se hicieron desde dentro del VPS; el flujo completo desde fuera queda NO VERIFICADO. Rechazo real de las tres operaciones sobre la bitácora | Aviso del PM | **Sin OK expreso del humano** |
 | v3.5 | 2026-12-15 | M-19: constructores de ML Kit quitados por R8, arreglo, prueba y regla antes de publicar (v3.12) | Rojo del humano en el S26 | **Sin OK expreso del humano** |
 | v3.6 | 2026-12-15 | M-19: la cámara lee la placa también en el S26; rostro en el servidor, más adelante | Humano vía PM | **Sin OK expreso del humano** |
+| v3.7 | 2026-12-15 | Rostro en el VPS con galería sintética, riesgo de borrado, D7, D8 y T3 bis; la calidad por ángulo y ojos es solo del teléfono, según lo acordado (v3.13) | Aviso del PM | **Sin OK expreso del humano** |
