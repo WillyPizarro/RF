@@ -2,8 +2,8 @@
 import 'dart:async';
 
 import 'package:clock/clock.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:movil_buscador/app.dart';
 import 'package:movil_buscador/bordes/bordes.dart';
 
@@ -247,6 +247,35 @@ void conReloj(String nombre, Future<void> Function(WidgetTester) caso) {
       semantica.dispose();
     }
   });
+}
+
+void visibleEnteroSobreTeclado(WidgetTester t, Finder control, String nombre) {
+  expect(control, findsOneWidget, reason: '$nombre debe seguir montado');
+  final rect = t.getRect(control);
+  final teclado = t.view.viewInsets.bottom;
+  final escala = t.view.devicePixelRatio;
+  final areaVisible = Rect.fromLTWH(
+    0,
+    0,
+    t.view.physicalSize.width / escala,
+    (t.view.physicalSize.height - teclado) / escala,
+  );
+  expect(rect.left, greaterThanOrEqualTo(areaVisible.left), reason: nombre);
+  expect(rect.right, lessThanOrEqualTo(areaVisible.right), reason: nombre);
+  expect(rect.top, greaterThanOrEqualTo(areaVisible.top), reason: nombre);
+  expect(
+    rect.bottom,
+    lessThanOrEqualTo(areaVisible.bottom),
+    reason: '$nombre debe quedar sobre el teclado',
+  );
+  for (final borde in [
+    const Alignment(0, -0.98),
+    const Alignment(0, 0.98),
+    const Alignment(-0.98, 0),
+    const Alignment(0.98, 0),
+  ]) {
+    expect(control.hitTestable(at: borde), findsOneWidget, reason: '$nombre queda recortado en $borde');
+  }
 }
 
 void main() {
@@ -587,6 +616,67 @@ void main() {
         'motivo': motivo,
       });
     });
+
+    for (final guardarVisible in [true, false]) {
+      final situacion = guardarVisible ? 'visible' : 'fuera de vista';
+      conReloj('REV-02 con teclado: llega ALA-03 con Guardar $situacion', (t) async {
+        t.view.devicePixelRatio = 1;
+        t.view.physicalSize = const Size(412, 915);
+        addTearDown(t.view.reset);
+
+        final p = Prueba(t, 'revisor');
+        await p.iniciar();
+        await p.abrirRevision();
+        await tocar(t, H.descartar);
+        const motivo = 'Motivo sintético de comparación';
+        final editableMotivo = campo(H.motivoDecision);
+        await t.ensureVisible(editableMotivo);
+        await escribir(t, H.motivoDecision, motivo);
+        t.view.viewInsets = const FakeViewPadding(bottom: 320);
+        await asentar(t);
+
+        final controlMotivo = find.ancestor(of: editableMotivo, matching: find.byType(TextField)).first;
+        final guardar = find
+            .ancestor(
+              of: find.text(H.guardar),
+              matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+            )
+            .first;
+        final alinear = guardarVisible ? guardar : controlMotivo;
+        await Scrollable.ensureVisible(t.element(alinear), alignment: 1);
+        await asentar(t);
+
+        expect(editable(t, H.motivoDecision).focusNode.hasFocus, isTrue);
+        expect(t.testTextInput.isVisible, isTrue);
+        visibleEnteroSobreTeclado(t, controlMotivo, H.motivoDecision);
+        if (guardarVisible) {
+          visibleEnteroSobreTeclado(t, guardar, H.guardar);
+        } else {
+          expect(guardar.hitTestable(at: const Alignment(0, -0.98)), findsNothing);
+        }
+
+        p.servidor.rutas[cola] = (_) => colaCon([caso1, caso2]);
+        await p.avanzar();
+        p.aviso(ala03, veces: 1);
+        expect(valor(t, H.motivoDecision), motivo);
+        expect(editable(t, H.motivoDecision).focusNode.hasFocus, isTrue);
+        expect(t.testTextInput.isVisible, isTrue);
+        visibleEnteroSobreTeclado(t, controlMotivo, H.motivoDecision);
+        if (guardarVisible) visibleEnteroSobreTeclado(t, guardar, H.guardar);
+
+        const rutaDecision = 'POST /v1/revisiones/$rid1/decision';
+        expect(p.servidor.a(rutaDecision), isEmpty);
+        p.servidor.rutas[rutaDecision] = (_) =>
+            const Resp(200, {'revision_id': rid1, 'decision': 'descartar', 'decidida_en': fecha3});
+        if (!guardarVisible) await t.ensureVisible(guardar);
+        await t.tap(guardar);
+        await esperarTexto(t, H.registrada);
+        expect(p.servidor.a(rutaDecision).single.cuerpoMapa, {
+          'decision': 'descartar',
+          'motivo': motivo,
+        });
+      });
+    }
   });
 
   group('§4 · agente', () {
