@@ -1,6 +1,8 @@
 # HU-11: Revisar coincidencias en una página web, con alarmas
 
-**Estado:** aprobada por el humano el 2026-12-16 (vía PM), con los valores por defecto y el aviso previo al cierre por inactividad (Escenario 8). **Corte: 2026-12-23**; si no está probada para entonces, no entra en la demo y queda como propuesta para el piloto.
+> **POSTERGADA por el humano el 2026-12-16 (PRD f8204f4): sin desarrollo hasta nueva orden.** El contenido se conserva como fue aprobado. El aviso al agente (Escenario 3) y lo que toca a la app en los Escenarios 4, 5 y 6 pasan a [HU-12](HU-12-avisos-en-la-app.md), que es la que rige. El corte del 2026-12-23 ya no aplica a esta HU.
+
+**Estado antes de postergarla:** aprobada por el humano el 2026-12-16 (vía PM), con los valores por defecto y el aviso previo al cierre por inactividad (Escenario 8). **Corte: 2026-12-23**; si no está probada para entonces, no entra en la demo y queda como propuesta para el piloto.
 
 ## Historia de usuario
 Como revisor humano de coincidencias
