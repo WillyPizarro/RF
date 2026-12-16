@@ -53,9 +53,15 @@ enum _EstadoSeccion { cargando, error, oculto, boton, registrado }
 ///
 /// [consultaId] null = la respuesta no trajo el id: bloque de error (nunca se oculta en silencio).
 class SeccionAviso105 extends StatefulWidget {
-  const SeccionAviso105({super.key, required this.consultaId, required this.alAbrir});
+  const SeccionAviso105({
+    super.key,
+    required this.consultaId,
+    required this.alAbrir,
+    this.consultaAutomatica = false,
+  });
 
   final String? consultaId;
+  final bool consultaAutomatica;
 
   /// Abre AVI-01 con la vista previa y el permiso ya resuelto (null = sin borde de ubicación o el
   /// sistema no respondió).
@@ -112,7 +118,10 @@ class _EstadoSeccionAviso105 extends State<SeccionAviso105> {
     VistaAviso105? vista;
     if (id != null) {
       try {
-        final r = await _sesion.llamarAutenticado(_ruta(id)).timeout(_limite);
+        final ruta = _ruta(id);
+        final r = widget.consultaAutomatica && !reintento
+            ? await _sesion.cargarVistaPreviaAutomatica(ruta, _limite)
+            : await _sesion.llamarAutenticado(ruta).timeout(_limite);
         if (!mounted || r == null) return;
         final leida = r.estado == 200 ? VistaAviso105.desde(r.cuerpo) : null;
         if (leida != null && leida.consultaId == id) vista = leida;

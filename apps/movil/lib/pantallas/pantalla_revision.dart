@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../api/modelos.dart';
 import '../sesion/ambito.dart';
 import '../sesion/controlador_sesion.dart';
 import 'comunes.dart';
@@ -15,7 +16,7 @@ import 'comunes.dart';
 ///   imágenes de Flutter, ni por el disco, ni por el almacenamiento seguro, y se liberan al salir de
 ///   REV-02. Cada apertura de la captura queda registrada en la API (`CAPTURA_VISTA`).
 /// - Sin las dos imágenes no se puede decidir (decisión 12). Ninguna opción viene preseleccionada.
-/// - Nada automático: no hay badges, sonidos ni notificaciones.
+/// - La consulta automática solo actualiza los pendientes y sus avisos.
 
 const _mensajeError = 'No se pudo completar la operación; intente nuevamente';
 const _mensajeImagen = 'No se pudo cargar la imagen; intente nuevamente';
@@ -27,45 +28,6 @@ const _decisiones = {
   'descartar': 'Descartar',
   'no_concluyente': 'No concluyente',
 };
-
-class _Pendiente {
-  const _Pendiente({
-    required this.revisionId,
-    required this.consultaId,
-    required this.creadaEn,
-    required this.agente,
-    required this.motivo,
-  });
-
-  final String revisionId;
-  final String consultaId;
-  final String creadaEn;
-  final String agente;
-  final String motivo;
-
-  static _Pendiente? desde(Object? json) {
-    if (json is! Map) return null;
-    final rid = json['revision_id'];
-    final cid = json['consulta_id'];
-    final creada = json['creada_en'];
-    final agente = json['agente'];
-    final motivo = json['motivo'];
-    if (rid is! String || cid is! String || creada is! String || agente is! Map || motivo is! Map) {
-      return null;
-    }
-    final nombre = agente['nombre'];
-    final codigo = motivo['codigo'];
-    final texto = motivo['texto'];
-    if (nombre is! String || codigo is! String) return null;
-    return _Pendiente(
-      revisionId: rid,
-      consultaId: cid,
-      creadaEn: creada,
-      agente: nombre,
-      motivo: motivoLegible(codigo, texto is String ? texto : null),
-    );
-  }
-}
 
 enum _Vista { cargando, lista, revisar, errorImagen, registrada, noPendiente, error }
 
@@ -79,10 +41,11 @@ class PantallaRevision extends StatefulWidget {
 class _EstadoPantallaRevision extends State<PantallaRevision> {
   late final ControladorSesion _sesion;
   _Vista _vista = _Vista.cargando;
-  List<_Pendiente> _lista = const [];
+  List<RevisionPendiente> _lista = const [];
+  List<RevisionPendiente>? _ultimaListaAutomatica;
 
   // REV-02
-  _Pendiente? _abierta;
+  RevisionPendiente? _abierta;
   List<int> _ordenes = const [];
   int _indice = 0;
   ui.Image? _captura;
@@ -107,6 +70,7 @@ class _EstadoPantallaRevision extends State<PantallaRevision> {
     super.initState();
     _sesion = AmbitoSesion.leer(context);
     _sesion.registrarAtras(_atras);
+    _sesion.addListener(_actualizarPendientes);
     unawaited(_cargarLista());
   }
 
@@ -115,6 +79,7 @@ class _EstadoPantallaRevision extends State<PantallaRevision> {
     _generacion += 1;
     _soltarImagenes();
     _sesion.quitarAtras(_atras);
+    _sesion.removeListener(_actualizarPendientes);
     _motivo.dispose();
     _focoMotivo.dispose();
     super.dispose();
@@ -143,20 +108,22 @@ class _EstadoPantallaRevision extends State<PantallaRevision> {
   }
 
   Future<void> _cargarLista() async {
-    _generacion += 1;
+    _sesion.descartarAvisoRevisor();
+    final actual = ++_generacion;
+    _ultimaListaAutomatica = _sesion.novedades.revisiones;
     _soltarImagenes();
     _abierta = null;
     _reintento = () => unawaited(_cargarLista());
     _ver(_Vista.cargando);
     try {
       final r = await _sesion.llamarAutenticado('/v1/revisiones');
-      if (!mounted || r == null) return;
+      if (!mounted || actual != _generacion || r == null) return;
       final cuerpo = r.objeto?['revisiones'];
       if (r.estado == 200 && cuerpo is List) {
-        final lista = cuerpo.map(_Pendiente.desde).toList();
+        final lista = cuerpo.map(RevisionPendiente.desde).toList();
         if (!lista.contains(null)) {
           setState(() {
-            _lista = lista.cast<_Pendiente>();
+            _lista = lista.cast<RevisionPendiente>();
             _vista = _Vista.lista;
           });
           return;
@@ -165,11 +132,35 @@ class _EstadoPantallaRevision extends State<PantallaRevision> {
     } catch (_) {
       // red caída: error
     }
-    _ver(_Vista.error);
+    if (actual != _generacion) return;
+    final confirmadas = _sesion.novedades.revisiones;
+    if (mounted && confirmadas != null && _sesion.novedades.sinActualizar) {
+      setState(() {
+        _lista = confirmadas;
+        _vista = _Vista.lista;
+      });
+    } else {
+      _ver(_Vista.error);
+    }
+  }
+
+  void _actualizarPendientes() {
+    final confirmadas = _sesion.novedades.revisiones;
+    if (_abierta != null || confirmadas == null || identical(confirmadas, _ultimaListaAutomatica)) return;
+    _ultimaListaAutomatica = confirmadas;
+    final porId = {for (final p in confirmadas) p.revisionId: p};
+    final conservadas = _vista == _Vista.lista
+        ? [for (final p in _lista) if (porId.containsKey(p.revisionId)) porId.remove(p.revisionId)!]
+        : <RevisionPendiente>[];
+    _generacion += 1;
+    setState(() {
+      _lista = [...conservadas, ...porId.values];
+      _vista = _Vista.lista;
+    });
   }
 
   /// Abre REV-02: el detalle (los órdenes de los candidatos) y las dos imágenes.
-  Future<void> _abrir(_Pendiente p) async {
+  Future<void> _abrir(RevisionPendiente p) async {
     final actual = ++_generacion;
     _soltarImagenes();
     _motivo.clear();
@@ -328,12 +319,17 @@ class _EstadoPantallaRevision extends State<PantallaRevision> {
   // --- vistas ----------------------------------------------------------------------------------
 
   Widget _marco({required String titulo, required Widget cuerpo}) {
+    final entrandoALista = _abierta == null && (_vista == _Vista.cargando || _vista == _Vista.error);
+    final puedeAbrirPendientes = _vista == _Vista.registrada || _vista == _Vista.noPendiente || _vista == _Vista.error;
     return Scaffold(
       backgroundColor: Colores.fondo,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const FranjaPrototipo(),
+          FranjaPrototipo(
+            abrirPendientes: puedeAbrirPendientes ? () => unawaited(_cargarLista()) : null,
+            ocultarFalla: entrandoALista && _sesion.novedades.revisiones == null,
+          ),
           Encabezado(titulo: titulo, alVolver: () => _atras()),
           Expanded(child: cuerpo),
         ],
@@ -343,13 +339,18 @@ class _EstadoPantallaRevision extends State<PantallaRevision> {
 
   @override
   Widget build(BuildContext context) {
+    final novedades = AmbitoSesion.de(context).novedades;
     final p = _abierta;
     final titulo = p == null ? 'Pendientes de revisión' : 'Revisar ${numeroCorto(p.consultaId)}';
     switch (_vista) {
       case _Vista.cargando:
         return _marco(titulo: titulo, cuerpo: const Espera());
       case _Vista.lista:
-        return _marco(titulo: 'Pendientes de revisión', cuerpo: _vistaLista());
+        final n = novedades.pendientes;
+        return _marco(
+          titulo: n == null ? 'Pendientes de revisión' : 'Pendientes de revisión (${_lista.length})',
+          cuerpo: _vistaLista(),
+        );
       case _Vista.revisar:
         return _marco(titulo: titulo, cuerpo: _vistaRevisar(p!));
       case _Vista.errorImagen:
@@ -413,6 +414,7 @@ class _EstadoPantallaRevision extends State<PantallaRevision> {
   // REV-01
   Widget _vistaLista() {
     if (_lista.isEmpty) {
+      if (_sesion.novedades.sinActualizar) return const SizedBox.shrink();
       return const Center(
         child: Padding(
           padding: EdgeInsets.all(24),
@@ -431,6 +433,7 @@ class _EstadoPantallaRevision extends State<PantallaRevision> {
       itemBuilder: (context, i) {
         final p = _lista[i];
         return Material(
+          key: ValueKey(p.revisionId),
           color: Colores.fondo,
           shape: RoundedRectangleBorder(
             side: const BorderSide(color: Colores.borde),
@@ -450,7 +453,7 @@ class _EstadoPantallaRevision extends State<PantallaRevision> {
                   ),
                   const SizedBox(height: 4),
                   Text('Usuario: ${p.agente}', style: const TextStyle(fontSize: 15, color: Colores.texto)),
-                  Text('Motivo: ${p.motivo}', style: const TextStyle(fontSize: 15, color: Colores.texto)),
+                  Text('Motivo: ${motivoLegible(p.motivoCodigo, p.motivoTexto)}', style: const TextStyle(fontSize: 15, color: Colores.texto)),
                 ],
               ),
             ),
@@ -489,7 +492,7 @@ class _EstadoPantallaRevision extends State<PantallaRevision> {
   }
 
   // REV-02 y REV-03
-  Widget _vistaRevisar(_Pendiente p) {
+  Widget _vistaRevisar(RevisionPendiente p) {
     const estiloEtiqueta = TextStyle(fontSize: 15, color: Colores.texto, fontWeight: FontWeight.w600);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -498,7 +501,7 @@ class _EstadoPantallaRevision extends State<PantallaRevision> {
         children: [
           const Text('Motivo de la consulta:', style: estiloEtiqueta),
           Text(
-            '${p.motivo} · ${p.agente} · ${hora(p.creadaEn)}',
+            '${motivoLegible(p.motivoCodigo, p.motivoTexto)} · ${p.agente} · ${hora(p.creadaEn)}',
             style: const TextStyle(fontSize: 15, color: Colores.texto),
           ),
           const SizedBox(height: 12),
@@ -590,7 +593,7 @@ class _EstadoPantallaRevision extends State<PantallaRevision> {
   }
 
   // REV-04 (el ✓ confirma la acción guardada, no un resultado sobre la persona)
-  Widget _vistaRegistrada(_Pendiente p) {
+  Widget _vistaRegistrada(RevisionPendiente p) {
     final decidida = _decididaEn;
     return Padding(
       padding: const EdgeInsets.all(20),

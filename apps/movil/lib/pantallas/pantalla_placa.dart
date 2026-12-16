@@ -599,6 +599,7 @@ class _CampoPlaca extends StatelessWidget {
       label: 'Placa',
       child: TextField(
         controller: controlador,
+        onChanged: (_) => AmbitoSesion.leer(context).registrarInteraccion(escritura: true),
         focusNode: foco,
         readOnly: soloLectura,
         autocorrect: false,

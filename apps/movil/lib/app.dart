@@ -42,7 +42,11 @@ class _EstadoMovilBuscadorApp extends State<MovilBuscadorApp> with WidgetsBindin
     _sesion = ControladorSesion(
       ClienteApi(urlApi: d.urlApi, clienteHttp: d.clienteHttp),
       d.almacen,
+      intervaloNovedades: d.intervaloNovedades,
+      vibrar: d.vibrar,
     );
+    final estado = WidgetsBinding.instance.lifecycleState;
+    _sesion.cambiarPrimerPlano(estado == null || estado == AppLifecycleState.resumed);
     // Se registra antes que el Navigator de MaterialApp: recibe primero el "atrás" del sistema.
     WidgetsBinding.instance.addObserver(this);
     unawaited(_sesion.restaurar());
@@ -57,7 +61,7 @@ class _EstadoMovilBuscadorApp extends State<MovilBuscadorApp> with WidgetsBindin
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState estado) {
-    if (estado == AppLifecycleState.resumed) _sesion.revisarAlVolver();
+    _sesion.cambiarPrimerPlano(estado == AppLifecycleState.resumed);
   }
 
   @override
@@ -152,7 +156,7 @@ class _Pantallas extends StatelessWidget {
       case Pantalla.revision when perfil != null:
         return const PantallaRevision();
       case Pantalla.verificaciones when perfil != null:
-        return const PantallaVerificaciones();
+        return PantallaVerificaciones(key: ValueKey(sesion.aperturaVerificacion));
       case Pantalla.bitacora when perfil != null:
         return const PantallaBitacora();
       case Pantalla.sinPermiso when perfil != null:

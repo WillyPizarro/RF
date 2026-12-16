@@ -46,7 +46,7 @@ class PantallaInicio extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sesion = AmbitoSesion.leer(context);
+    final sesion = AmbitoSesion.de(context);
     final opciones = _opciones[perfil.rol];
     final enlace = opciones?.enlace;
     return Scaffold(
@@ -101,7 +101,9 @@ class PantallaInicio extends StatelessWidget {
                 children: [
                   for (final o in opciones?.principales ?? const <_Opcion>[])
                     Boton(
-                      texto: o.texto,
+                      texto: o.abre == Pantalla.revision && sesion.novedades.pendientes != null
+                          ? '${o.texto} (${sesion.novedades.pendientes})'
+                          : o.texto,
                       icono: o.icono,
                       variante: VarianteBoton.opcion,
                       deshabilitado: o.abre == null,
