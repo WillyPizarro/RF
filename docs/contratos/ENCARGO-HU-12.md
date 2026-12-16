@@ -60,3 +60,14 @@ Si VER-02 está abierta y la **consulta automática** trae la decisión "Confirm
 - `401` cierra la sesión como hoy. `403` no muestra ERR-01.
 - No pide el permiso de ubicación ni lee la ubicación (A4 y A5).
 - Cuando la persona abre VER-02, el `GET` va **sin** la cabecera, como hoy. El `POST` nunca la lleva.
+
+## Adenda 3 (2026-12-16): arbitraje de la app, vuelta 1
+
+Corrida del LEAD sobre `5762ac7` con todo `apps/movil/test/`: **306 verdes y 2 rojas**. En las dos **se apartó la prueba**. Corrige el TESTER; DEV-A no cambia nada.
+
+| Prueba de `hu12_test.dart` | Qué dice el contrato | Qué hay que corregir |
+|---|---|---|
+| "vista previa automática: conserva 15 s y A13 sin interrumpir el sondeo" (línea 790, espera 3 sondeos y hay 2) | §3: "Nunca dos automáticas a la vez". La vista previa lleva la cabecera (adenda 2), así que es una de ellas | Mientras está en curso, el sondeo que coincide **se salta**. Con la vista previa terminada, el siguiente intervalo vuelve a consultar, y no sale ALA-02. El doble tiene que terminar la respuesta, tarde, después de los 15 s |
+| "escribir durante refresh automático…" (línea 943, no hay renovación automática) | §5: escribir cuenta como actividad. Cómo y cuándo renueva la app es libre (CONTRATO-HU-01 §4) | La escritura previa de "ZZA-100" ya provoca una renovación normal y el token no llega a vencer. Prepara el caso **sin** escribir antes. Lo que se comprueba no cambia: lo escrito durante la renovación automática llega al servidor sin otro toque |
+
+**Precisión de la adenda 2:** "ni detiene la consulta automática" significa que sigue en el intervalo siguiente, no que corra a la vez.
