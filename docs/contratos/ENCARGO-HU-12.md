@@ -46,3 +46,8 @@
 ## Cierre
 
 Veredicto de las partes 1 y 2 el lunes 21. La suite completa corre una sola vez, con mi orden, después de que el UX apruebe las capturas.
+
+## Adenda 1 (2026-12-16), para los dos
+
+1. **`403` en la consulta automática** (contrato §3; pregunta de DEV-A). Valen las dos filas a la vez: sale ALA-02 o ALA-04, sin número de pendientes, y la consulta se detiene hasta un nuevo ingreso, también al volver del segundo plano. No cambia de pantalla ni muestra ERR-01. El aviso se queda, porque la información sigue sin actualizarse.
+2. **Docker, parte 1.** El LEAD levanta dos proyectos aislados, uno a la vez: `hu12rojo` (worktree `Movil_Buscador-hu12-rojo`, `c13e7e8`) y `hu12verde` (worktree `Movil_Buscador-revisorweb`). Cada uno tiene su `infra/.env`, que **no se versiona**, y su nombre de proyecto va ahí. El TESTER corre sus pruebas con mi aviso. Nadie los apaga ni los recrea a mano.
