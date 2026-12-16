@@ -236,3 +236,11 @@ T4 y T5 **no** entran: esperan el aviso del PM.
 2. **Credencial en `-CargarUsuarios`:** si `AUTH_ADMIN_CLAVE` tiene valor en el `.env` del servidor, el script no la pide por teclado. La prueba usa un valor ficticio en su `.env` temporal.
 3. **T2:** `pruebas/despliegue/COMANDOS-VPS.md` es del TESTER.
 4. **Docker:** el PM aprobó el turno para T3 bis (b). Lo enciende y lo apaga el LEAD. Empieza con mi aviso, después de D7. No se toca el compose de `-hu05` ni los volúmenes `datos-bd` y `datos-bd-java`; al terminar se borra solo lo temporal.
+
+**M-20, adenda 2 (2026-12-16): foto de P2 aprobada (contrato v3.15, sección v3.14)**
+
+Reemplaza en la M-20 la frase "La v3.14 es una propuesta: no se ejecuta" y el punto 5 del DEV-A.
+
+1. **DEV-A, D8:** el manual dice que ninguna foto real va al servidor, **con una sola excepción**: la foto de P2 (`SIM-P-0020`), con consentimiento firmado, cargada solo por el responsable del despliegue y borrada al cierre con acta. Incluye los pasos de carga y de borrado de la v3.14, con el aviso de que el origen es un espejo y lleva las 19 fotos. En el manual se escribe "una persona del equipo", sin nombre.
+2. **TESTER, T6, después de T3 bis (b) y en el mismo turno de Docker:** cargar 18 caras sintéticas, agregar una 19.ª **sintética** en el lugar de `SIM-P-0020` y borrarla como dice la v3.14. Se espera 18, 19 y 18 personas, y que la versión final de la galería sea igual a la inicial. Incluye que el `motor`, reiniciado, vuelva a 18. Si el entorno temporal no puede incluir el `motor`, esa parte queda **NO VERIFICADA** y se dice.
+3. **Nadie usa la foto real de P2 en estas pruebas.** La C4 (procesar la foto) se encarga aparte, cuando exista.
