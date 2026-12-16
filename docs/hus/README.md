@@ -17,7 +17,7 @@ Fuente: `PRD.md` (2026-11-18). Rol: BA. Skill: `escribir-hus`. Estado: **aprobad
 | [HU-09](HU-09-aviso-simulado-105.md) | Avisar al 105 (simulado) tras una placa con requisitoria o una coincidencia confirmada | Usuario en campo | Aviso simulado al 105 (decisión del 2026-11-20) |
 | [HU-10](HU-10-consultas-complementarias-placa.md) | Consultar datos del vehículo y papeletas de una placa (simulado) | Usuario en campo | Consultas complementarias de placa (decisión del 2026-11-20) |
 | [HU-11](HU-11-revisor-web-alarmas.md) | Revisar coincidencias en una página web, con alarmas | Revisor humano | **Postergada** el 2026-12-16, sin desarrollo hasta nueva orden |
-| [HU-12](HU-12-avisos-en-la-app.md) | Recibir avisos de revisión en la app | Revisor humano y usuario en campo | Avisos en la app (decisión del 2026-12-16; **propuesta, pendiente de aprobación**) |
+| [HU-12](HU-12-avisos-en-la-app.md) | Recibir avisos de revisión en la app | Revisor humano y usuario en campo | Avisos en la app (decisión del 2026-12-16; **aprobada el 2026-12-16**) |
 
 ## Otros documentos del BA
 
@@ -123,7 +123,7 @@ Aprobados HU-05 E8 y E9, HU-09 y la propuesta de UX (vista previa con confirmaci
 - Conflictos C8 y C9. El humano aprobó los valores por defecto de los ocho puntos, con un cambio: se mantienen los 10 minutos de inactividad y, 1 minuto antes, la web avisa con un sonido y "¿Sigue ahí?"; pulsar el botón cuenta como actividad (E8). Los PA #2, #18 y #39 siguen abiertos para el MININTER.
 - Corte: 2026-12-23. Si no está probada para entonces, queda como propuesta para el piloto.
 
-## HU-12 avisos en la app (decisión del humano, 2026-12-16; pendiente de aprobación)
+## HU-12 avisos en la app (decisión del humano, 2026-12-16; aprobada el 2026-12-16)
 
 - HU-12 nueva, seis escenarios: aviso al revisor, aviso al agente (revisada o vencida), consulta automática que falla, sesión inactiva (escribir cuenta como actividad), su propia consulta y el revisor que vuelve del segundo plano.
 - Sin push, sin sonido, sin web y sin "¿Sigue ahí?".

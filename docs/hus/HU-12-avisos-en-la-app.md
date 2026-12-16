@@ -1,6 +1,6 @@
 # HU-12: Recibir avisos de revisión en la app
 
-**Estado:** propuesta del BA (2026-12-16), pendiente de aprobación humana (vía PM). **Corte: 2026-12-23**; si no está probada para entonces, no entra en la demo.
+**Estado:** aprobada por el humano el 2026-12-16 (vía PM), junto con CONTRATO-HU-12 v1 y la versión base del aviso al agente. **Corte: 2026-12-23**; si no está probada para entonces, no entra en la demo.
 
 ## Historia de usuario
 Como revisor o agente con la app abierta
@@ -33,13 +33,20 @@ Característica: Avisos de revisión en la app
     Cuando la verificación <cierre>
     Entonces el teléfono vibra y la app avisa que esa verificación <cierre>
     Y el aviso no muestra la decisión, nombres ni fotos
-    Cuando el agente toca el aviso
+    Cuando el agente toca el aviso desde el inicio o desde "Mis verificaciones"
     Entonces ve el detalle de esa verificación con los textos de resultado ya aprobados en HU-06
 
     Ejemplos:
       | cierre               |
       | ya fue revisada      |
       | venció sin revisión  |
+
+  Escenario: El aviso llega mientras el agente hace otra consulta
+    Dado que el agente está en una pantalla de placa, cámara, rostro o aviso al 105
+    Cuando su verificación se cierra
+    Entonces el aviso solo informa y no se puede abrir desde esa pantalla
+    Y no se pierde nada de lo que estaba haciendo
+    Y el aviso se queda, y se puede tocar al volver al inicio
 ```
 
 ### Escenario 3 — Error: la consulta automática falla
@@ -116,7 +123,7 @@ Los marcados *(HU-11)* son valores que el humano ya aprobó el 2026-12-16 para e
 - *(HU-11)* El agente que vuelve del segundo plano con la sesión activa recibe el aviso una vez; si debe iniciar sesión de nuevo, no hay aviso y ve el estado en "Mis verificaciones".
 - *(BA)* El revisor sigue la misma regla al volver del segundo plano (Escenario 6): así no pierde un caso por atender otra app.
 - *(BA)* Al tocar su aviso, el revisor va a la lista de pendientes, no directo al caso. Si está escribiendo un motivo, el aviso no lo interrumpe ni borra lo escrito.
-- *(BA)* Textos, ya validados por UX para HU-11: "Nuevo caso pendiente de revisión", "Su verificación V-xxxx ya fue revisada", "Su verificación V-xxxx venció sin revisión" y "El estado de sus verificaciones no se está actualizando. Última actualización: hh:mm". Para el revisor se propone "La lista de pendientes no se está actualizando. Última actualización: hh:mm"; falta que UX lo valide.
+- *(BA)* Textos, ya validados por UX para HU-11: "Nuevo caso pendiente de revisión", "N casos nuevos pendientes de revisión" (dos o más), "Su verificación V-xxxx ya fue revisada", "Su verificación V-xxxx venció sin revisión" y "El estado de sus verificaciones no se está actualizando. Última actualización: hh:mm". Para el revisor se propone "La lista de pendientes no se está actualizando. Última actualización: hh:mm"; UX lo validó.
 - "App abierta" significa en primer plano y con la sesión iniciada. La regla "sin nombres ni fotos" es para los avisos; la lista y la comparación no cambian.
 - Hoy un usuario tiene un solo rol (ADR-0003), así que el Escenario 5 no debería ocurrir; se comprueba igual, en el servidor.
 
