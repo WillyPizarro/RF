@@ -49,7 +49,7 @@ No repetí las dos pruebas de Docker del TESTER (2 verdes en 67,75 s, según su 
 
 ## Hallazgos
 
-- **Rutas:** cada commit toca solo archivos de su rol y ninguno lleva coautor. `docs/despliegue/` y `pruebas/despliegue/` no están en el mapa de `AGENTS.md`; las asigna el contrato o el encargo.
+- **Rutas:** cada commit toca solo archivos de su rol y ninguno lleva coautor. `pruebas/despliegue/` no está en el mapa de `AGENTS.md`; al TESTER se la asigna el contrato (v3.11, T2).
 - **Trampas:** ninguna. Las pruebas de `def74ac` no cambiaron para pasar.
 - **Arbitrajes:** ninguno. No quedó ningún rojo.
 
