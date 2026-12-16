@@ -1,8 +1,8 @@
 # CONTRATO — DESPLIEGUE-01 Despliegue temprano en el VPS y APK para probadores
 
 **Tipo:** Feature (despliegue)
-**Versión:** v3.1
-**Estado:** v1 aprobada (2026-11-19, humano vía PM) · v2 aprobada (humano vía PM, 2026-11-24) · v2.1 aprobada tal cual (humano vía PM, 2026-11-25) · **v2.2 aprobada (humano vía PM, 2026-11-25)** · **v3 aplicada por el PM en la instalación del 2026-12-15; aprobación formal del humano por anotar** · v3.1: resultados (v3.10) y encargos (v3.11)
+**Versión:** v3.2
+**Estado:** v1 aprobada (2026-11-19, humano vía PM) · v2 aprobada (humano vía PM, 2026-11-24) · v2.1 aprobada tal cual (humano vía PM, 2026-11-25) · **v2.2 aprobada (humano vía PM, 2026-11-25)** · **v3 SIN aprobación expresa del humano (vía PM, 2026-12-15):** el humano autorizó instalar en el VPS, hizo los pasos de Supabase y aceptó que rostro quedara fuera ese día al seguir el plan. El PM le pedirá el OK expreso del documento · v3.1 y v3.2: resultados (v3.10) y encargos (v3.11)
 **Origen:** encargo PM → LEAD (2026-11-19, decisión del humano): el MININTER y el equipo prueban desde **sus** celulares en el demo del **jueves 10-dic**. **v2:** encargo PM → LEAD (2026-11-24, tarea 2): NGINX en lugar de Caddy (ADR-0018) y el APK de Flutter descargable desde una ruta protegida del VPS (ADR-0018 punto 5, decisión 4 del humano), en lugar del enlace de EAS
 **Alcance:** lo que esté en `main` después del merge de la migración a Flutter (CONTRATO-MIGRACION-FLUTTER: HU-08, HU-01, HU-02, HU-03, HU-07 y HU-04 en la app Flutter). Las HU siguientes se suben después con los mismos comandos (§6)
 **Rama de trabajo:** `despliegue-01` (worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-despliegue`), con la fase A de la v1 ya hecha. **v2.1:** rebasada el 2026-11-25 sobre `main` `7c81105` (merge de MIGRACION-FLUTTER, PR #1) y después sobre `889a91b` (solo `docs/arch`: propuesta de verificación de red de ML Kit). La fase A quedó en `fb2eef2` (DEV), `5b2d45e` (TESTER), `3186a95` y `c98d3ec` (LEAD). La rama anterior se conserva en `backup/despliegue-01-pre-rebase-4fb531c`. `origin/despliegue-01` tiene la historia previa al rebase, así que subirla exige un push forzado de **esta** rama, con autorización del humano
@@ -193,12 +193,25 @@ El PM instaló `464ee8a` siguiendo la v3. **El LEAD no entró al VPS ni repitió
 
 **Diferencia con el paso 6:** no se usó `desplegar.ps1`. El PM corrió sus pasos uno a uno, con scripts propios en la carpeta de `deploy` (`c.sh` y `sql.sh`, sin versionar). Por eso **`desplegar.ps1` sigue sin haberse ejecutado nunca**, y B4 y B5 siguen abiertos.
 
+`c.sh` y `sql.sh` no contienen secretos: leen `infra/.env` (PM, 2026-12-15).
+
+**Verificado después en el VPS (informado por el PM, 2026-12-15):**
+
+| Punto | Resultado |
+|---|---|
+| Rol de la base | La API entra como `api_app` |
+| Bitácora de solo inserción | `bitacora_sin_modificar` y `bitacora_sin_truncar` activos; `api_app` solo tiene `INSERT` y `SELECT` |
+| Entorno de `api` | Sin credenciales de administración; `JWT_SECRETO` está porque la API firma con él |
+| Logs | 0 claves y 0 tokens en 662 líneas |
+| Puertos | Docker publica solo 80 y 443; además, 22 para SSH |
+| SSH | Sin clave y sin `root` (cierra B8) |
+| Renovación del certificado | `certbot renew --dry-run` con éxito |
+
 **Sigue NO VERIFICADO:**
 
-- `api_app` en `pg_stat_activity`, el trigger de solo inserción en la nube y `printenv` de `api` sin credenciales de administración.
-- Que las claves no queden en los logs de `proxy` y `api`.
-- Los puertos desde internet y que SSH rechace las claves (B8).
-- La renovación del certificado, en seco y real.
+- El rechazo real de `UPDATE`, `DELETE` y `TRUNCATE` en la nube, con `ROLLBACK` (`COMANDOS-VPS.md` §4). Se comprobó que los triggers y los permisos están, no el intento.
+- Los puertos cerrados vistos desde internet (T4).
+- La renovación real del certificado.
 - La app en el teléfono: la prueba el humano.
 - El efecto de la distancia entre Miami y São Paulo: cada consulta a la base cruza esa red.
 
@@ -215,7 +228,7 @@ El PM instaló `464ee8a` siguiendo la v3. **El LEAD no entró al VPS ni repitió
 | D3 | "Despliegue terminado" solo sale si el remoto llegó al final | Si el remoto se corta antes del paso 6, el comando termina con error |
 | D4 | Manual §1 y §2: región, B8, B9, clonado por `https`, *swap* y límite de logs. `LLAVE-SSH.md` §3: la deploy key pasa a opcional, solo si el repositorio es privado | Los pasos se pueden seguir como `root` y como `deploy`, sin `sudo` |
 | D5 | Manual §4 y §5: consulta A, SQL B y C, consulta D, Data API, claves hexadecimales, `?sslmode=require`, `CERTBOT_EMAIL` siempre presente y las variables de motor y captura | Coincide con v3.3 y v3.4 |
-| D6 | Manual §6: plan B con la IP y el despliegue paso a paso que usó el PM. Si el PM entrega `c.sh` y `sql.sh`, revisar que no tengan secretos antes de versionar nada | Sin IP, dominio ni claves |
+| D6 | Manual §6: plan B con la IP y el despliegue paso a paso que usó el PM. Los scripts `c.sh` y `sql.sh` del PM pueden servir de base; están solo en el VPS, así que los entrega el PM | Sin IP, dominio ni claves |
 
 D1 a D3 se prueban en la PC, sin el VPS.
 
@@ -225,16 +238,16 @@ D1 a D3 se prueban en la PC, sin el VPS.
 |---|---|---|
 | T1 | Pruebas de D1 a D3, en rojo antes del cambio del DEV | Con un `docker` falso; sin VPS |
 | T2 | Corregir `pruebas/despliegue/COMANDOS-VPS.md` | §2: faltan `motor` y `certbot`. §6: `cargar-usuarios` necesita la credencial por teclado. §7: `deploy` no tiene `sudo`. §9: el servicio `certbot` tiene otro *entrypoint*; el comando es `$C run --rm --entrypoint certbot certbot renew --dry-run` |
-| T3 | Agregar a `test_despliegue_vps.py` el aviso simulado: `201` y, repetido, `409` | Hoy tiene 21 casos y no cubre el aviso. Es el único hueco del alcance v3.1 |
+| T3 | **Solo escribirla, sin correrla contra el VPS.** Agregar a `test_despliegue_vps.py` el aviso simulado: `201` y, repetido, `409` | Hoy tiene 21 casos y no cubre el aviso. Es el único hueco del alcance v3.1 |
 | T4 | Una corrida de `test_despliegue_vps.py`, sin `--integracion` | Variables en la sesión, puestas por el humano: `URL_VPS`, `CLAVE_USUARIOS_PRUEBA`, `DESCARGA_APK_USUARIO`, `DESCARGA_APK_CLAVE` y `APK_SHA256` |
 | T5 | `COMANDOS-VPS.md`, quien el PM autorice | Cierra lo NO VERIFICADO de v3.10 |
 
 **Cuidados de T4 y T5:**
 - Cada corrida agrega registros a la bitácora, que no se pueden borrar. Una sola corrida; si sale un rojo, se avisa antes de repetir.
-- No correrla mientras el humano prueba el teléfono: comparten usuarios.
+- **Espera el aviso del PM:** el humano y sus invitados están usando los mismos usuarios.
 - Usar `--tb=short`. El arnés oculta las claves, pero **no** la dirección: la salida queda fuera del repositorio y el informe escribe `<DOMINIO>`.
 
-**Orden:** T1 y T2 → D1 a D6 → revisión del LEAD → T3 y T4 → T5 → veredicto. T4 no depende de D1 a D6: se puede adelantar si el PM lo pide.
+**Orden (PM, 2026-12-15):** el 16-dic se envían D1 a D6 a DEV-A y T1 a T3 a TESTER, todo local. Primero T1, en rojo; después D1 a D3. Luego, revisión del LEAD. T4 y T5 esperan el aviso del PM; después, veredicto.
 
 ---
 
@@ -444,3 +457,4 @@ Respuestas del humano a la v2 (vía PM, 2026-11-24):
 | v2.2 | 2026-11-25 | §6, "Sin EAS": la verificación pasa a `git grep -niw eas -- apps/movil docs/despliegue`, sin coincidencias salvo `repositorio_test.dart`, que comprueba que `eas.json` no existe. El DEV borra la carpeta local `apps/movil/node_modules`, que no está versionada. La intención no cambia | ENTREGA DEV B1 (`71b5ef0`): `grep -r` encontraba `node_modules` sin versionar y la prueba que verifica la ausencia de `eas.json` | Humano (vía PM), 2026-11-25 |
 | v3 (propuesta) | 2026-12-15 | Sección nueva "v3": instalación mínima con la API en Java (Vultr, Supabase Free, `sslip.io`), alcance sin rostro, bloqueos con su arreglo, variables, orden de pasos y plan B del certificado | Encargo PM → LEAD (2026-12-15): el humano eligió VPS y quiere instalar | **Pendiente** |
 | v3.1 | 2026-12-15 | Resultados de la instalación (v3.10) y encargos de DEV y TESTER (v3.11) | Aviso del PM: instalado en el VPS | **Por anotar** |
+| v3.2 | 2026-12-15 | Estado exacto de la aprobación, comprobaciones del PM en el VPS y orden de los encargos | Respuesta del PM | **Sin OK expreso del humano** |
