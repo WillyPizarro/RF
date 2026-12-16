@@ -1,7 +1,8 @@
 # Llave SSH dedicada para el VPS
 
-El VPS se administra **solo con llave SSH**, nunca con clave (DESPLIEGUE-01, decisión 3). Se usan
-dos llaves distintas, y **ninguna** va al repositorio:
+El VPS se administra **solo con llave SSH**, nunca con clave (DESPLIEGUE-01, decisión 3).
+La llave de despliegue es obligatoria. La deploy key de GitHub solo se usa con un repositorio
+privado. Ambas se guardan fuera del repositorio.
 
 | Llave | Dónde vive la parte privada | Para qué |
 |---|---|---|
@@ -42,7 +43,9 @@ $env:MOVIL_VPS = "deploy@<IP-del-VPS>"
 $env:MOVIL_VPS_LLAVE = "$HOME\.ssh\movil_vps"
 ```
 
-## 3. Deploy key de GitHub (en el VPS)
+## 3. Deploy key de GitHub (opcional, solo para repositorio privado)
+
+Con el repositorio público, clone por HTTPS según el manual y pase al §4.
 
 En el VPS, como el usuario `deploy`:
 
@@ -65,7 +68,7 @@ cat ~/.ssh/movil_github.pub
 
 ## 4. Revocar al cierre del proyecto
 
-1. **GitHub:** en **Settings › Deploy keys**, borre "VPS Movil Buscador".
+1. **GitHub:** si creó la deploy key, borre "VPS Movil Buscador" en **Settings › Deploy keys**.
 2. **VPS:** se elimina entero, con sus discos (ver `MANUAL-DESPLIEGUE.md`, borrado). Así desaparecen `authorized_keys` y la deploy key.
 3. **Esta PC:** borre la llave de despliegue:
 

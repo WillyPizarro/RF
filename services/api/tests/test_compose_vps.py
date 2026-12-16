@@ -120,6 +120,12 @@ def test_sin_fotos_ni_pruebas_montadas(vps):
         assert "/app/tests" not in destinos, (nombre, destinos)
 
 
+def test_vps_conserva_galeria_sin_directorio_de_origen(vps):
+    """D7: con base y VPS solamente, el directorio de importación queda vacío."""
+    entorno = vps["simuladores"]["environment"]
+    assert entorno.get("SIM_FOTOS_DIR") == ""
+
+
 def test_motor_en_el_vps_sin_perfil_ni_puertos_ni_pruebas(vps):
     """CONTRATO-HU-05 v1.5: el motor va al compose del VPS, arranca con `up` (sin perfil), no
     publica puertos y no monta las carpetas de pruebas."""
