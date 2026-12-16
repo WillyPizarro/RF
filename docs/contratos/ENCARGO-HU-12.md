@@ -151,3 +151,5 @@ El guion y la prueba los prepara el TESTER **sin conectar el teléfono**.
 2. Si no coincide, si sale más de un archivo o si no se puede leer: **no se desinstala** y se avisa al LEAD.
 3. Aunque coincida, sin el sí del humano, que llega por el PM, **no se desinstala**.
 4. Al reponer la app, se repite el punto 1 y el sha256 tiene que volver a ser el mismo.
+
+**Visto bueno (humano vía PM, 2026-12-16):** aprobado desinstalar la app de *release* del S23 para esta prueba y reinstalar la misma (`ca8237dd2610…`) al final. **Solo el S23; el S26 no se toca.** Sigue en pie la comprobación previa del sha256: si no coincide, no se desinstala.
