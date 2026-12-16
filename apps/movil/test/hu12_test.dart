@@ -8,9 +8,9 @@ import 'package:movil_buscador/app.dart';
 import 'package:movil_buscador/bordes/bordes.dart';
 
 import 'hu06_test.dart' show H, cargarImagenes, cid1, cid2, corto, detalle, dosLadoALado, enCola, png1x1;
-import 'hu09_test.dart' show A, cidP;
+import 'hu09_test.dart' show A, cidP, tocarH;
 import 'soporte/dobles.dart';
-import 'soporte/dobles_hu09.dart' show AvisoFalso, mensajePlaca;
+import 'soporte/dobles_hu09.dart' show AvisoFalso, UbicacionFalsa, mensajePlaca, mensajeRostro;
 import 'soporte/pantalla.dart';
 import 'soporte/servidor_falso.dart';
 
@@ -31,8 +31,14 @@ const fecha2 = '2026-12-16T10:01:00Z';
 const fecha3 = '2026-12-16T10:02:00Z';
 const vence = '2026-12-17T10:00:00Z';
 
-bool automatica(Llamada l) =>
-    l.cabeceras.entries.any((c) => c.key.toLowerCase() == 'x-consulta-automatica' && c.value == '1');
+String? cabeceraAutomatica(Llamada l) {
+  for (final c in l.cabeceras.entries) {
+    if (c.key.toLowerCase() == 'x-consulta-automatica') return c.value;
+  }
+  return null;
+}
+
+bool automatica(Llamada l) => cabeceraAutomatica(l) == '1';
 
 String revisada(String id) => 'Su verificación ${corto(id)} ya fue revisada';
 String vencida(String id) => 'Su verificación ${corto(id)} venció sin revisión';
@@ -66,6 +72,8 @@ final pendiente1 = verificacion(cid1, 'pendiente_revision', fecha);
 final pendiente2 = verificacion(cid2, 'pendiente_revision', fecha2);
 final revisada1 = verificacion(cid1, 'revisada', fecha);
 final vencida2 = verificacion(cid2, 'vencida', fecha2);
+final confirmada1 = Map<String, Object?>.of(revisada1)
+  ..['revision'] = {'estado': 'decidida', 'decision': 'confirmar', 'decidida_en': fecha3};
 
 class Prueba {
   Prueba(this.t, this.rol, {int inactividad = 600, int vigencia = 900}) {
@@ -80,6 +88,7 @@ class Prueba {
   final WidgetTester t;
   final String rol;
   final entorno = Entorno();
+  final ubicacion = UbicacionFalsa();
   int vibraciones = 0;
   ServidorFalso get servidor => entorno.servidor;
   String get ruta => rol == 'revisor' ? cola : consultas;
@@ -94,6 +103,7 @@ class Prueba {
           clienteHttp: servidor.cliente,
           almacen: entorno.almacen,
           lectorPlaca: entorno.lector,
+          ubicacion: ubicacion,
           intervaloNovedades: periodo,
           vibrar: conVibracion
               ? () async {
@@ -170,6 +180,32 @@ class Prueba {
 
   void detalleAgente(Map<String, Object?> fila) {
     servidor.rutas['GET /v1/consultas/${fila['consulta_id']}'] = (_) => Resp(200, fila);
+  }
+
+  Future<void> abrirVerificacion1(Map<String, Object?> fila) async {
+    detalleAgente(fila);
+    await tocar(t, T.misVerif);
+    final tarjeta = find.textContaining(corto(cid1)).hitTestable();
+    await esperar(t, tarjeta);
+    await t.tap(tarjeta.first);
+    await esperar(t, find.textContaining(H.resultadoInicial));
+  }
+
+  void confirmarPorSondeo() {
+    detalleAgente(confirmada1);
+    servidor.rutas[consultas] = (_) => consultasCon([confirmada1]);
+  }
+
+  AvisoFalso instalarVistaPrevia() => AvisoFalso(
+    servidor,
+    cid1,
+    tipo: 'rostro',
+    mensaje: mensajeRostro([('REQ-SINT-1201', 'Persona sintética 12-01')]),
+  )..instalar();
+
+  void sinUbicacion() {
+    expect(ubicacion.llamadasPermiso, 0);
+    expect(ubicacion.llamadasLectura, 0);
   }
 
   Future<void> abrirRevision() async {
@@ -684,6 +720,109 @@ void main() {
       await tocar(t, revisada(cid1));
       await esperar(t, find.textContaining(H.revDescartada));
     });
+  });
+
+  group('Adenda 2 · vista previa del 105', () {
+    conReloj('VER-02 confirmada por sondeo: GET automático sin pedir ubicación', (t) async {
+      final p = Prueba(t, 'agente', inactividad: 35);
+      final av = p.instalarVistaPrevia();
+      await p.iniciar();
+      await p.abrirVerificacion1(pendiente1);
+      expect(av.gets, isEmpty);
+      p.confirmarPorSondeo();
+      await p.avanzar();
+      await esperarTexto(t, A.avisar);
+      expect(cabeceraAutomatica(av.gets.single), '1');
+      expect(av.posts, isEmpty);
+      p.sinUbicacion();
+      await p.avanzar();
+      expect(p.sondeos, hasLength(3));
+      await p.avanzar(const Duration(seconds: 8));
+      await esperarTexto(t, T.inactividad);
+      expect(find.text(A.avisar), findsNothing);
+      expect(av.gets, hasLength(1));
+      p.sinUbicacion();
+    });
+
+    conReloj('VER-02 abierta por la persona: GET y POST al 105 sin cabecera automática', (t) async {
+      final p = Prueba(t, 'agente');
+      p.ubicacion.leera(null);
+      final av = p.instalarVistaPrevia();
+      p.confirmarPorSondeo();
+      await p.abrir();
+      await p.ingresarAlInicio();
+      await p.abrirVerificacion1(confirmada1);
+      await esperarTexto(t, A.avisar);
+      expect(cabeceraAutomatica(av.gets.single), isNull);
+      p.sinUbicacion();
+      await tocar(t, A.avisar);
+      await esperarTexto(t, A.simulacion);
+      await esperarTexto(t, A.noDisponible);
+      expect(p.ubicacion.llamadasLectura, 1);
+      expect(p.ubicacion.llamadasPermiso, 1);
+      await tocarH(t, A.registrar);
+      await esperarQue(t, () => av.posts.length == 1);
+      expect(cabeceraAutomatica(av.posts.single), isNull);
+      expect(av.gets, hasLength(1));
+    });
+
+    conReloj('vista previa automática: conserva 15 s y A13 sin interrumpir el sondeo', (t) async {
+      final p = Prueba(t, 'agente');
+      final av = p.instalarVistaPrevia();
+      final pendiente = Completer<Resp>();
+      av.respuestaGet = (_) => pendiente.future;
+      await p.iniciar();
+      await p.abrirVerificacion1(pendiente1);
+      p.confirmarPorSondeo();
+      await p.avanzar();
+      await esperarQue(t, () => av.gets.isNotEmpty);
+      expect(cabeceraAutomatica(av.gets.single), '1');
+      await p.avanzar(const Duration(seconds: 11));
+      expect(find.text(A.preparar), findsNothing);
+      expect(find.text(A.avisar), findsNothing);
+      await p.avanzar(const Duration(seconds: 5));
+      await esperarTexto(t, A.preparar);
+      expect(find.bySemanticsLabel(A.reintentarEtiqueta), findsOneWidget);
+      expect(find.textContaining(H.resultadoInicial), findsOneWidget);
+      expect(find.textContaining(ala02), findsNothing);
+      expect(find.text(T.sinPermiso), findsNothing);
+      expect(find.text(A.simulacion), findsNothing);
+      expect(p.sondeos, hasLength(3));
+      expect(av.posts, isEmpty);
+      p.sinUbicacion();
+    });
+
+    for (final (estado, codigo) in [
+      (401, 'SESION_VENCIDA'),
+      (403, 'SIN_PERMISO'),
+      (503, 'FUENTE_NO_DISPONIBLE'),
+    ]) {
+      conReloj('vista previa automática: HTTP $estado sigue la adenda', (t) async {
+        final p = Prueba(t, 'agente');
+        final av = p.instalarVistaPrevia();
+        av.respuestaGet = (_) => errorApi(estado, codigo, 'Respuesta de prueba');
+        await p.iniciar();
+        await p.abrirVerificacion1(pendiente1);
+        p.confirmarPorSondeo();
+        await p.avanzar();
+        expect(cabeceraAutomatica(av.gets.single), '1');
+        if (estado == 401) {
+          await esperarTexto(t, T.inactividad);
+          expect(p.entorno.almacen.datos, isEmpty);
+          expect(p.sondeos, hasLength(2));
+        } else {
+          await esperarTexto(t, A.preparar);
+          await p.avanzar();
+          expect(find.textContaining(H.resultadoInicial), findsOneWidget);
+          expect(find.text(T.sinPermiso), findsNothing);
+          expect(p.sondeos, hasLength(3));
+        }
+        expect(find.textContaining(ala02), findsNothing);
+        expect(find.text(A.simulacion), findsNothing);
+        expect(av.posts, isEmpty);
+        p.sinUbicacion();
+      });
+    }
   });
 
   group('§5 · sesión', () {

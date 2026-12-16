@@ -1,6 +1,6 @@
 # TESTER · HU-12 · M-3
 
-Contrato HU-12 v1 y adenda 1 del encargo. Pruebas de caja negra de las partes 1 y 2, sobre la base `c13e7e8` en el worktree temporal `Movil_Buscador-hu12-rojo`.
+Contrato HU-12 v1 y adendas 1 y 2 del encargo. Pruebas de caja negra de las partes 1 y 2. El rojo se comprobó sobre `c13e7e8` en el worktree temporal `Movil_Buscador-hu12-rojo`.
 
 ## Parte 1 · API Java
 
@@ -15,6 +15,11 @@ Contrato HU-12 v1 y adenda 1 del encargo. Pruebas de caja negra de las partes 1 
 
 La recolección sin Docker encontró 18 casos. El arnés reutiliza `config_corta` (12 s), el doble de HU-05 y las referencias sintéticas de HU-06. Restaura el rol de prueba y el permiso de inserción de la bitácora mediante `finally`. La prueba de revisión vencida reutiliza la cadencia de purga de HU-06.
 
+| Corrida del LEAD | Resultado |
+|---|---|
+| `c13e7e8`, Compose aislado `hu12rojo` | **14 rojas y 4 verdes** en 291 s. Los verdes cubren el rechazo de decisión propia, la paridad de cuerpo y permisos con la cabecera, la renovación con valor distinto de `1` y la bitácora caída en la ruta de captura. |
+| `68d8e48`, Compose aislado `hu12verde` | **18 verdes**. |
+
 ```powershell
 C:/Willy/Trabajo/MININTER/venv-pruebas/Scripts/python.exe -m pytest services/api/tests/test_hu12_avisos.py --collect-only -q -p no:cacheprovider
 C:/Willy/Trabajo/MININTER/venv-pruebas/Scripts/python.exe -m pytest services/api/tests/test_hu12_avisos.py --integracion -q -p no:cacheprovider --tb=short
@@ -28,9 +33,10 @@ C:/Willy/Trabajo/MININTER/venv-pruebas/Scripts/python.exe -m pytest services/api
 | §3 · Fallos y ciclo de vida | Red, respuesta HTTP, cuerpo incompatible, última hora confirmada y recuperación. `401` a AUTH-03. `403` muestra ALA-04 y detiene el sondeo hasta volver a ingresar, incluso si la app vuelve del segundo plano. Pausa, retorno y salida. |
 | §4 · Revisor | ALA-03, cantidad de casos nuevos aún pendientes, descarte del aviso, vibración agrupada, números y apertura de REV-01. Lista abierta con desplazamiento preservado y tratamiento de lista vacía o error inicial. REV-02 conserva foco, texto, selección e imágenes. |
 | §4 · Agente | ALA-01 y ALA-02, cierres en orden, recuperación de VER-01 y VER-02, navegación base desde el aviso y persistencia durante placa, cámara, rostro y aviso simulado al 105. |
+| Adenda 2 · Vista previa del 105 | GET automático en VER-02 al confirmarse por sondeo, sin actividad ni ubicación. GET manual y POST sin cabecera automática. Límite de 15 s, tratamiento de A13, 401, 403 y 503, y continuidad del sondeo cuando la sesión sigue activa. |
 | §5 · Sesión | Inactividad activa y en segundo plano, limpieza de sesión, imágenes y avisos. Edición y borrado en placa, motivo, corrección OCR y motivo de revisión. Escritura en ingreso sin sesión y actividad durante renovación automática. |
 
-Desde `apps/movil`:
+Ejecutar desde `apps/movil`.
 
 ```powershell
 C:/Programas_Portables/flutter_3.50.1/flutter/bin/flutter.bat test --no-pub --reporter expanded test/hu12_test.dart
@@ -41,6 +47,6 @@ La prueba monta `MovilBuscadorApp` con `MockClient` y un reloj que avanza con `W
 ### Evidencia contra `c13e7e8`
 
 - El archivo de entrega falla al cargar porque la versión base de `Dependencias` carece del parámetro `intervaloNovedades`.
-- Una copia temporal de la suite, con solo los argumentos `intervaloNovedades` y `vibrar` retirados de la llamada al constructor, ejecutó 38 casos. Resultado **35 rojos y 3 verdes**. La base no envía sondeos automáticos al entrar, no muestra el cero confirmado en el inicio del revisor y no comunica al servidor la edición en los cuatro campos autenticados probados. Los avisos, fallos y retornos que requieren un sondeo quedaron detenidos en la precondición de que haya una solicitud automática. Los tres verdes fueron supervisor, sondeo apagado y escritura en AUTH-01.
+- Una copia temporal de la suite, con solo los argumentos `intervaloNovedades` y `vibrar` retirados de la llamada al constructor, ejecutó 44 casos tras la adenda 2. Resultado **40 rojos y 4 verdes**. La base no envía sondeos automáticos al entrar, no muestra el cero confirmado en el inicio del revisor y no comunica al servidor la edición en los cuatro campos autenticados probados. Los casos que requieren un sondeo automático, incluida la vista previa del 105, se detuvieron en esa precondición. Los verdes fueron supervisor, sondeo apagado, escritura en AUTH-01 y GET manual y POST del 105 sin cabecera automática.
 
 Las pruebas existentes de HU-01 y HU-06 se conservaron. Las de HU-01 que esperan actividad al renovar hacen renovaciones normales y la prueba previa de inicio de HU-06 monta la app sin sondeos.
