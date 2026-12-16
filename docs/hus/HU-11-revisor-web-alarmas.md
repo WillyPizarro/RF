@@ -1,6 +1,6 @@
 # HU-11: Revisar coincidencias en una página web, con alarmas
 
-**Estado:** propuesta del BA (2026-12-16), pendiente de aprobación humana. **Corte: 2026-12-23**; si no está probada para entonces, no entra en la demo y queda como propuesta para el piloto.
+**Estado:** aprobada por el humano el 2026-12-16 (vía PM), con los valores por defecto y el aviso previo al cierre por inactividad (Escenario 8). **Corte: 2026-12-23**; si no está probada para entonces, no entra en la demo y queda como propuesta para el piloto.
 
 ## Historia de usuario
 Como revisor humano de coincidencias
@@ -107,6 +107,22 @@ Característica: Revisor en web con alarmas
     Y el intento queda registrado en la bitácora
 ```
 
+### Escenario 8 — Aviso antes de cerrar la sesión por inactividad (solo la web)
+```gherkin
+  Escenario: El revisor responde al aviso
+    Dado que el revisor tiene la página web abierta y no ha hecho ninguna acción
+    Cuando falta 1 minuto para el cierre por inactividad
+    Entonces la página emite un sonido y muestra "¿Sigue ahí?" con un botón para continuar
+    Cuando el revisor pulsa el botón
+    Entonces cuenta como actividad, el plazo de inactividad empieza de nuevo y los avisos continúan
+
+  Escenario: El revisor no responde al aviso
+    Dado que la página web muestra "¿Sigue ahí?"
+    Cuando pasa el minuto sin respuesta
+    Entonces la sesión se cierra como en el Escenario 5
+    Y la pantalla dice que ya no recibirá avisos hasta que inicie sesión de nuevo
+```
+
 ## Supuestos
 - Se heredan sin cambios HU-01 (credenciales incorrectas, bloqueo), HU-02 (control de rol en el servidor) y HU-06 (motivo obligatorio, caso ya decidido o vencido, no decidir sin las dos imágenes, sin score).
 - "Página abierta" y "app abierta" significan con la sesión iniciada; la app, además, en primer plano. Con la página o la app cerradas no hay aviso: el estado se ve al volver a entrar.
@@ -118,10 +134,10 @@ Característica: Revisor en web con alarmas
 - **C8 — HU-06 E3 y CONTRATO-HU-06 ("ninguna alerta", "sin badges, sonidos ni notificaciones").** La decisión del 2026-12-16 es posterior y pide sonido, número y vibración. Lectura propuesta: estos avisos solo informan que hay trabajo pendiente o que un caso se cerró; sigue prohibida toda alerta o acción operativa sobre la persona antes de la revisión. HU-06 no se modifica; LEAD y UX deben ajustar el contrato y los wireframes.
 - **C9 — CONTRATO-HU-01 §3:** hoy toda solicitud autenticada y toda renovación de sesión cuentan como actividad. Con eso, la consulta automática mantendría viva la sesión y el Escenario 5 no se cumpliría. LEAD y ARCH deben definir cómo distinguirla.
 
-## Puntos abiertos
-Cada uno trae una propuesta por defecto, que se aplica si nadie responde antes de construir.
+## Puntos resueltos (aprobados por el humano el 2026-12-16)
+Rige lo indicado en cada punto. El plazo de inactividad (PA #18) y los puntos 7 y 8 siguen abiertos para el MININTER; mientras no responda, se aplica lo aprobado.
 
-1. **Inactividad del revisor que espera.** Con los 10 minutos actuales (PA #18, ADR-0011), un revisor que deja la página abierta sin tocarla pierde la sesión y deja de recibir avisos. ¿Se acepta, o el revisor necesita un plazo mayor? *Por defecto:* se mantienen los 10 minutos y la pantalla de sesión cerrada dice que ya no recibirá avisos.
+1. **Inactividad del revisor que espera.** *Decidido:* se mantienen los 10 minutos (PA #18, ADR-0011) y, 1 minuto antes, la web avisa con un sonido y "¿Sigue ahí?" (Escenario 8).
 2. ¿Cada cuánto se consultan las novedades? *Por defecto:* cada 15 segundos, configurable, y el aviso de "no se está actualizando" sale desde el primer fallo.
 3. ¿Cómo suena la alarma? *Por defecto:* un sonido corto, una vez por cada actualización que traiga casos nuevos, sin repetirse. Los casos que ya estaban pendientes al entrar solo se cuentan.
 4. Si el navegador bloquea el sonido, ¿qué ve el revisor? *Por defecto:* el número se actualiza igual y la página muestra que el sonido está desactivado, con un botón para activarlo.
