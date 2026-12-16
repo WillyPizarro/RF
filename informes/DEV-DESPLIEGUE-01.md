@@ -221,3 +221,33 @@ adb shell settings put global http_proxy 127.0.0.1:8090
 - El `usage.txt` del APK rojo lista los cuatro constructores vacíos de `CommonComponentRegistrar`, `VisionCommonRegistrar`, `TextRegistrar` y `FaceRegistrar` como removidos. La regla de R8 conserva los nombres y el constructor vacío de las clases que implementan `ComponentRegistrar`.
 - Contrasté `usage.txt` con el registro directo de plugins de Flutter y con los componentes por nombre de los manifiestos Android. CameraX conserva `Camera2Config$DefaultProvider`. `GeolocatorLocationService` se excluye en el manifiesto de la app. `SurfaceUtil` aparece como removida, sin evidencia de que la app la cargue por reflexión. La única regla nueva es la de los registradores.
 - Compilación release verificada. Los cuatro `<init>()V` están en `classes.dex` y ya no figuran como removidos. El verificador del TESTER y `apksigner verify` terminaron con código 0. El manifiesto deja `android:debuggable` en su valor predeterminado `false`. La captura y la consulta desde el teléfono quedan pendientes de verificación.
+
+## 9. M-20 · Contrato v3.15 y adendas
+
+Trabajo local en `despliegue-01-v3`. El commit `9f1022c` reúne D4, D5, D6 y D8.
+
+| Punto | Entrega |
+|---|---|
+| D1 | `desplegar.ps1` tolera la ausencia de `CERTBOT_EMAIL`. Si falta `DOMINIO` o está vacío, falla con el mensaje del contrato. |
+| D2 | SSH ejecuta el Bash desde un archivo temporal privado, que se elimina al terminar. Compose recibe la entrada cerrada en `run` y `exec`. Con `-CargarUsuarios`, la credencial se pide solo cuando falta en el `.env`. Los parámetros públicos se conservan. |
+| D3 | El remoto emite una marca por ejecución después del `200` de salud y de `compose ps`. PowerShell exige esa marca y un código SSH de 0 para anunciar que terminó. |
+| D4 y D5 | El manual cubre preparación como `root` y uso como `deploy`, clonado por HTTPS, SSH, swap, logs, Data API, SQL de Supabase y variables del VPS. La deploy key es opcional para repositorios privados. |
+| D6 | Los ayudantes de `scripts/vps/` cubren Compose, SQL por stdin, configuración, carga de usuarios y llaves. `usuarios.sh` muestra las credenciales de prueba solo con `--mostrar-claves`. El manual incluye el recorrido a mano y el plan B con certificado para la IP. |
+| D7 | El compose del VPS fija `SIM_FOTOS_DIR` en una cadena vacía para servir el volumen cifrado al recrear `simuladores`. |
+| D8 | El manual documenta la carga base de 18 personas sintéticas y la única excepción del §6.5. Exige consentimiento firmado, verifica la lista exacta con `SIM-P-0020` y deja el procedimiento de borrado y verificación para el acta FR-10. |
+
+No hay migraciones nuevas. Las variables de rostro ya existían. Para una instalación nueva,
+`configurar.sh` escribe una configuración con las dos llaves de rostro. Para una existente,
+`llaves-rostro.sh infra/.env` genera solo las llaves ausentes o vacías.
+
+### Comprobaciones locales
+
+- Los cinco ayudantes y el Bash embebido en PowerShell pasan `bash -n`. El script de despliegue parsea en PowerShell.
+- En archivos temporales, `llaves-rostro.sh` generó dos llaves silenciosamente, cada una de 32 bytes al decodificar. Se probaron variables ausentes, vacías, archivos con CRLF, conservación de valores previos y una segunda ejecución idéntica.
+- Con SSH, Docker, Git y curl simulados, el despliegue completó salud con y sin correo y con y sin carga de usuarios. Se comprobaron la credencial preconfigurada, la petición por teclado, el dominio ausente o vacío, el fallo de migración y SSH con salida 0 sin ejecución remota.
+- Con `docker compose config` y `infra/.env.example`, la configuración del VPS dejó `SIM_FOTOS_DIR` vacío y la local conservó `/fotos-origen`.
+
+La persistencia al recrear los servicios y el recorrido de carga y borrado con una foto
+sintética quedan para el turno de Docker del LEAD y TESTER. El certificado por IP y la
+ejecución contra el VPS quedan pendientes de verificación. Este ciclo se hizo en local
+con Docker apagado.
