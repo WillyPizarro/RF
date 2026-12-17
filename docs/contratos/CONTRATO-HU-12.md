@@ -199,4 +199,4 @@ Después del PR vienen el despliegue en el VPS, T4 y T5.
 | Versión | Fecha | Cambio | Motivo | Aprobado por |
 |---|---|---|---|---|
 | v1 (propuesta) | 2026-12-16 | Solo avisos en la app; recorta CONTRATO-HU-11 | PRD `f8204f4` | Humano (vía PM), 2026-12-16 |
-- **Adenda 1 (2026-12-16, humano vía PM):** §4 bis, vibración con el permiso `VIBRATE`, como notificación. Reemplaza a `HapticFeedback`, que dependía de "Interacciones táctiles".
+| v1.1 | 2026-12-16 | §4 bis, vibración con el permiso `VIBRATE`, como notificación. Reemplaza a `HapticFeedback`, que dependía de "Interacciones táctiles" | En el S23 ese ajuste estaba apagado y el aviso no vibraba | Humano (vía PM), 2026-12-16 |
