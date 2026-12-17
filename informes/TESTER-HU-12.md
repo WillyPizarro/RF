@@ -118,4 +118,4 @@ Pruebas y guion escritos desde el contrato, sin mirar el código del DEV. **NO E
 
 `Prueba.abrir` de `hu12_test.dart` acepta ahora una función `vibrar`. Los casos existentes no cambian.
 
-**NO VERIFICADO, sin prueba prevista:** "No molestar" que bloquee las notificaciones, la vibración de notificaciones apagada y el teléfono sin vibrador. El guion de la adenda 8 no los incluye.
+**NO VERIFICADO:** "No molestar", vibración de notificaciones apagada y teléfono sin vibrador. Por decisión del LEAD no se agregan rondas para estos casos.
