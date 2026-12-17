@@ -115,6 +115,8 @@ Reglas comunes, las del wireframe: una vibración corta por actualización, aunq
 
 # Parte 3, opcional: VER-02 encima
 
+> **No se hace en esta HU** (PM, 2026-12-16): rige la versión base que aprobó el humano y el alcance está congelado. Queda como mejora futura.
+
 Se empieza solo si las partes 1 y 2 están en verde en el control del **lunes 21**. Va en un commit propio. El aviso del agente se puede tocar en cualquier pantalla, VER-02 se abre encima, y "←" y "atrás" vuelven a la pantalla anterior con la placa, el motivo o la comparación intactos. Lo de abajo no recibe toques, foco ni lector de pantalla, y la cámara se apaga. Durante una captura no se abre hasta que termine (ADR-0022 §5). Si no entra, queda la versión base.
 
 ---
@@ -200,3 +202,4 @@ Después del PR vienen el despliegue en el VPS, T4 y T5.
 |---|---|---|---|---|
 | v1 (propuesta) | 2026-12-16 | Solo avisos en la app; recorta CONTRATO-HU-11 | PRD `f8204f4` | Humano (vía PM), 2026-12-16 |
 | v1.1 | 2026-12-16 | §4 bis, vibración con el permiso `VIBRATE`, como notificación. Reemplaza a `HapticFeedback`, que dependía de "Interacciones táctiles" | En el S23 ese ajuste estaba apagado y el aviso no vibraba | Humano (vía PM), 2026-12-16 |
+| v1.2 | 2026-12-16 | La parte 3 no se hace; queda como mejora futura | Alcance congelado | PM, sobre la versión base aprobada por el humano |

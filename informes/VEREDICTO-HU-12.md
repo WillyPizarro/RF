@@ -1,10 +1,10 @@
 # VEREDICTO HU-12: avisos en la app (partes 1 y 2)
 
-**LEAD, 2026-12-16.** Contrato: CONTRATO-HU-12 **v1.1**, con las adendas 1 a 8 de ENCARGO-HU-12. Rama `revisor-web`, código `ffe11ae`.
+**LEAD, 2026-12-16.** Contrato: CONTRATO-HU-12 **v1.2** (solo retira la parte 3), con las adendas 1 a 8 de ENCARGO-HU-12. Rama `revisor-web`, código `ffe11ae`.
 
 ## Resultado
 
-**VERDE en local**, con los puntos NO VERIFICADO de abajo. La unidad **no se cierra** hasta probar el APK de *release* en los teléfonos (martes 22). La parte 3 no se empezó: se decide el lunes 21.
+**VERDE en local**, con los puntos NO VERIFICADO de abajo. La unidad **no se cierra** hasta probar el APK de *release* en los teléfonos (martes 22). La parte 3 (VER-02 encima) **no se hace**: el PM confirmó el 2026-12-16 la versión base aprobada por el humano. Queda como mejora futura.
 
 | Corrida del LEAD | Sobre | Resultado |
 |---|---|---|
@@ -13,7 +13,7 @@
 
 La API no cambió entre las dos corridas: de `434610e` a `ffe11ae` no hay cambios en `services/`, `infra/` ni `contratos/`.
 
-**Vibración en el S23** (TESTER, app de depuración con `ffe11ae`): 5 de 5 con "Interacciones táctiles" encendida, 5 de 5 apagada y 0 en silencio. Uso de notificación en las 15. El observador conocía lo esperado; el registro de Android coincide con lo que anotó.
+**Vibración en el S23** (TESTER, `9caa73d`, app de depuración con `ffe11ae`): 5 de 5 con "Interacciones táctiles" encendida, 5 de 5 apagada y 0 en silencio. Uso de notificación en las 15. El observador conocía lo esperado; el registro de Android coincide con lo que anotó.
 
 ## Trazabilidad
 
