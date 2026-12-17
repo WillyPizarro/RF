@@ -153,3 +153,16 @@ El guion y la prueba los prepara el TESTER **sin conectar el teléfono**.
 4. Al reponer la app, se repite el punto 1 y el sha256 tiene que volver a ser el mismo.
 
 **Visto bueno (humano vía PM, 2026-12-16):** aprobado desinstalar la app de *release* del S23 para esta prueba y reinstalar la misma (`ca8237dd2610…`) al final. **Solo el S23; el S26 no se toca.** Sigue en pie la comprobación previa del sha256: si no coincide, no se desinstala.
+
+## Adenda 7 (2026-12-16): suite completa de la API, vuelta 1
+
+Corrida del LEAD sobre `c0051a1`, proyecto Docker `hu12verde`: **428 verdes, 2 rojas, 1 error y 24 omitidas** (22 del VPS, sin `URL_VPS`, y 2 que se omiten siempre), en 33 min. Los tres se repitieron al correr solo esos archivos. En los tres **se apartó la prueba**: corrige el TESTER y la API no cambia.
+
+| Prueba | Causa | Corrección |
+|---|---|---|
+| `test_hu07_bitacora_db.py::test_la_api_usa_api_app` y `test_hu03_mock_y_roles.py::test_mock_del_contrato` (error) | Buscan el contenedor por el nombre fijo `movil-buscador-api-1`. Con otro nombre de proyecto encuentran el de otro worktree, apagado: sin IP, o con Prism conectado a otra red | Obtener el contenedor con el arnés (`compose ps -q`, `arnes_api.py:64`). Ninguna prueba usa nombres fijos |
+| `test_hu12_avisos.py::test_cola_excluye_solo_la_propia` | CONTRATO-HU-12 §1 excluye **todas** las consultas propias del revisor. La prueba descuenta solo la que creó ella, y había 7 pendientes anteriores de `agente1` | Comparar con la cola del otro revisor sin **ninguna** consulta de ese agente, con las propias tomadas de la base. Sigue exigiendo que la ajena aparezca y que el orden sea el mismo |
+
+`test_eventos_de_la_iteracion` sale roja si se corre sola, porque necesita los eventos del resto de la suite. En la corrida completa pasó.
+
+**Cierre:** los tres en verde en una corrida **completa** sobre el commit final.
