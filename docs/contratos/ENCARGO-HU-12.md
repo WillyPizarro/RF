@@ -190,3 +190,27 @@ Spec: CONTRATO-HU-12 §4 bis. Se trabaja en paralelo. Nadie compila Android ni c
 **Pasa** si se sienten 5 de 5 en las rondas 1 y 2, y 0 en la 3. Si falla la ronda 2, se vuelve a la opción B. Si vibra en la ronda 3, no se acepta: avisar al LEAD.
 
 **Antes del teléfono:** `apps/movil/test/` completo en verde, corrido por el LEAD sobre el commit de los dos.
+
+## Adenda 9 (2026-12-16): M-8 · APK de *release* final, adelantado
+
+**Para `dev-claude`.** El humano adelantó el control del lunes 21 y los teléfonos del martes 22. Spec: CONTRATO-HU-12 §6. **Todo local:** sin push, sin VPS, sin Docker y sin teléfonos.
+
+1. **Versión.** En `apps/movil/pubspec.yaml`, `0.1.0+1` pasa a `0.2.0+2`. M-19 tiene `versionCode` 1: con 2 y la misma firma se instala encima. Commit `[DEV]`, solo ese archivo, **antes** de compilar. El APK sale de ese commit, con el árbol limpio.
+2. **Código.** Entre `ffe11ae` y ese commit, `apps/movil/lib`, `apps/movil/android` y `pubspec.lock` no cambian. Si cambian, no compiles y avisa.
+3. **Firma.** `key.properties` no está en este worktree. Copia el de `Movil_Buscador-despliegue3/apps/movil/android/` **sin abrirlo ni mostrarlo**; git lo ignora. Bórralo de aquí al terminar.
+4. **Dirección de la API.** La misma de M-19. `MOVIL_DOMINIO` no está definida en esta PC: sácala del `libapp.so` del APK de M-19 a una variable, con un script fuera del repositorio. **Nunca** la escribas en pantalla, en un archivo del repositorio ni en el informe. Oculta también la salida de los comandos que la lleven.
+5. **Compilar** como `publicar-apk.ps1`, paso 1: `flutter build apk --release --dart-define=API_URL=https://<dominio>`. No corras ese script: publica en el VPS.
+6. **Comprobar sobre el archivo final**, y comparar con `Movil_Buscador_apk/m19-ca8237dd/app-release.apk`:
+
+| Qué | Tiene que dar |
+|---|---|
+| `python -I pruebas/datos/revisar_registradores_mlkit_apk.py <apk>` | Código 0 |
+| `apksigner verify --print-certs` | Misma huella SHA-256 del certificado que M-19 |
+| `aapt dump badging` | `pe.prototipo.movilbuscador`, `versionCode` 2, no depurable, mismos `minSdk`, `targetSdk` y arquitecturas |
+| `aapt dump permissions` | Los de M-19 más `android.permission.VIBRATE`, y nada más |
+| Dirección de la API en `libapp.so` | Igual a la de M-19. Informa solo "igual" o "distinta" |
+
+7. **Guardar** `app-release.apk` y su `usage.txt` en `C:\Willy\Trabajo\MININTER\Movil_Buscador_apk\hu12-<8 primeros del sha256>\`, y comprobar que la copia tiene el mismo sha256. No toques la carpeta de M-19 ni `movil-buscador-descargas`.
+8. **Informe:** sección corta en `informes/DEV-HU-12.md` con el commit, el sha256 completo y la tabla del punto 6. Commit aparte.
+
+Si algo no da lo esperado, no lo arregles por tu cuenta: avisa. Aviso: `herdr agent prompt lead "ENTREGA DEV: HU-12 M-8, <commit>, sha256 <8 primeros>, <resultado>"`.
