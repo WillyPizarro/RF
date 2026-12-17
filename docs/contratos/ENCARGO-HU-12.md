@@ -166,3 +166,27 @@ Corrida del LEAD sobre `c0051a1`, proyecto Docker `hu12verde`: **428 verdes, 2 r
 `test_eventos_de_la_iteracion` sale roja si se corre sola, porque necesita los eventos del resto de la suite. En la corrida completa pasó.
 
 **Cierre:** los tres en verde en una corrida **completa** sobre el commit final.
+
+## Adenda 8 (2026-12-16): vibración con `VIBRATE` (opción A aprobada)
+
+Spec: CONTRATO-HU-12 §4 bis. Se trabaja en paralelo. Nadie compila Android ni corre pruebas hasta el aviso del LEAD: hay una corrida de la API en curso.
+
+**Nombres que no se negocian**
+
+| Qué | Nombre |
+|---|---|
+| Función de Dart, en `lib/bordes/dispositivo.dart` | `Future<void> vibrarAviso()` |
+| Canal y método | `pe.prototipo.movilbuscador/vibracion`, `vibrar`, sin argumentos |
+
+**M-6 · DEV (`dev-claude`).** Permiso en el manifiesto principal. En `MainActivity.kt`, el canal y una sola vibración de **250 ms** con la intensidad por defecto, con uso de **notificación** (`VibrationAttributes` desde Android 13; `AudioAttributes` en los anteriores) y compatible con el `minSdk` actual. `main.dart` pasa `vibrar: vibrarAviso` y deja de usar `HapticFeedback`. Sin paquetes, sin ajustes nuevos y sin registrar nada en el log.
+
+**M-7 · TESTER (`tester-claude`).**
+
+1. En `apps/movil/test/`: `vibrarAviso()` llama una vez a ese canal y método; el manifiesto declara `VIBRATE`; `main.dart` usa `vibrarAviso`; un error del canal no quita el aviso ni cierra la sesión.
+2. `hu12_vibracion_test.dart`: un solo bloque de cinco avisos con `vibrarAviso`. Antes del teléfono, corrida completa en la PC.
+3. Guion del S23: ronda 1 con "Interacciones táctiles" encendida y ronda 2 apagada, con el teléfono en modo vibración, como hoy. **Ronda 3, corta, en silencio:** se esperan 0 vibraciones. Antes, anotar los ajustes de vibración de notificaciones y el apagado de pantalla. En `dumpsys vibrator_manager`, el uso tiene que salir como notificación.
+4. Hash de M-19 antes de desinstalar y después de reponer, como en la adenda 6.
+
+**Pasa** si se sienten 5 de 5 en las rondas 1 y 2, y 0 en la 3. Si falla la ronda 2, se vuelve a la opción B. Si vibra en la ronda 3, no se acepta: avisar al LEAD.
+
+**Antes del teléfono:** `apps/movil/test/` completo en verde, corrido por el LEAD sobre el commit de los dos.

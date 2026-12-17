@@ -88,6 +88,21 @@ Reglas comunes, las del wireframe: una vibración corta por actualización, aunq
 | Agente | Toca el aviso en el inicio, VER-01 o VER-02 | Abre VER-02 de esa consulta. "←" vuelve a VER-01 | E2 · versión base |
 | Agente | Está en placa, cámara, rostro o aviso al 105 | Solo informa, sin "›". Se queda, y se puede tocar al volver al inicio | Versión base |
 
+### 4 bis. Vibración del aviso (adenda 1, 2026-12-16)
+
+**Aprobado por el humano vía PM, opción A.** Motivo: en el S23, las tres llamadas de `HapticFeedback` dependen de "Vibración al tocar" ("Interacciones táctiles") y ese teléfono la tenía apagada (`informes/TESTER-HU-12.md`, M-4). Es la alternativa que preveía el ADR-0022 §4.
+
+| Caso | Salida esperada |
+|---|---|
+| Aviso con "Interacciones táctiles" encendida o apagada | El teléfono vibra una vez, corto |
+| Teléfono en silencio, o "No molestar" que bloquee las notificaciones | No vibra. El aviso se ve igual |
+| Vibración de notificaciones apagada, teléfono sin vibrador o error al vibrar | No vibra, no falla nada y el aviso se ve igual |
+
+- **Permiso nuevo: `android.permission.VIBRATE`.** Android lo concede al instalar, sin preguntar. Es el único permiso que se agrega.
+- Vibra como **notificación**, no como toque, alarma ni llamada. Así decide Android según los ajustes del usuario: la app no los lee, no los cambia y no los salta.
+- Sin paquetes nuevos. No cambia `Dependencias.vibrar`, ni cuándo ni cuántas veces se vibra.
+- **Si en el S23 no vibra con el ajuste apagado, se vuelve a la opción B:** se quita el permiso y este cambio, y se documenta que el ajuste tiene que estar encendido.
+
 ### 5. Sesión
 
 | Caso | Salida esperada | Origen |
@@ -184,3 +199,4 @@ Después del PR vienen el despliegue en el VPS, T4 y T5.
 | Versión | Fecha | Cambio | Motivo | Aprobado por |
 |---|---|---|---|---|
 | v1 (propuesta) | 2026-12-16 | Solo avisos en la app; recorta CONTRATO-HU-11 | PRD `f8204f4` | Humano (vía PM), 2026-12-16 |
+- **Adenda 1 (2026-12-16, humano vía PM):** §4 bis, vibración con el permiso `VIBRATE`, como notificación. Reemplaza a `HapticFeedback`, que dependía de "Interacciones táctiles".
