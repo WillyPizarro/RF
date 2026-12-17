@@ -105,7 +105,7 @@ Corrida de TESTER en `hu12verde`, solo estas tres: **3 verdes** en 59 s. La suit
 
 ## M-7 · Vibración con `VIBRATE` (contrato §4 bis, adenda 8)
 
-Pruebas y guion escritos desde el contrato, sin mirar el código del DEV. **NO EJECUTADAS**: esperan el aviso del LEAD. Solo se comprobó que los tres archivos de Dart no tienen errores de sintaxis.
+Pruebas y guion escritos desde el contrato, sin mirar el código del DEV. El LEAD corrió la suite completa de la app sobre `ffe11ae`: **320 verdes**.
 
 | Contrato | Prueba |
 |---|---|
@@ -119,3 +119,31 @@ Pruebas y guion escritos desde el contrato, sin mirar el código del DEV. **NO E
 `Prueba.abrir` de `hu12_test.dart` acepta ahora una función `vibrar`. Los casos existentes no cambian.
 
 **NO VERIFICADO:** "No molestar", vibración de notificaciones apagada y teléfono sin vibrador. Por decisión del LEAD no se agregan rondas para estos casos.
+
+### Sesión del S23, 16 de diciembre de 2026
+
+Código `ffe11ae`, APK de depuración, según `pruebas/datos/GUION-HU12-VIBRACION-S23.md`. Antes del teléfono, la prueba corrió completa en la PC con 5 de 5 solicitudes, el análisis salió limpio y el APK compiló. Sus permisos son los del APK de M-19 más `VIBRATE`, sin otra diferencia.
+
+| Ronda | Interacciones táctiles | Modo | Pedidas | Sentidas | Android | Uso |
+|---|---|---|---:|---|---|---|
+| 1 | Encendida | Vibración | 5 | 5, claras | 5 aceptadas, 288 a 303 ms | `NOTIFICATION` |
+| 2 | Apagada | Vibración | 5 | 5, claras | 5 aceptadas, 290 a 296 ms | `NOTIFICATION` |
+| 3 | Apagada | Silencio | 5 | 0 | 5 ignoradas, `ignored_for_ringer_mode` | `NOTIFICATION` |
+
+Las 15 solicitudes se cruzaron una por una con el historial de Android. El patrón pedido fue de 250 ms. La duración de la tabla es la que registró Android.
+
+**Dictamen: PASA** según la adenda 8. El aviso vibra con "Interacciones táctiles" apagada, no vibra en silencio y Android lo trata como notificación.
+
+**Las rondas no son a ciegas.** El PM le adelantó al humano lo que se esperaba en cada una. La comprobación independiente es el registro de Android, que coincide con lo que anotó el humano en las tres.
+
+**Estado del teléfono.**
+
+| Dato | Valor |
+|---|---|
+| App de M-19 antes de desinstalar y después de reponer | SHA-256 completo igual al del archivo, `ca8237dd2610…` |
+| Apertura e ingreso con la app repuesta | Correctos, confirmados por el humano. El teléfono quedó en modo vibración |
+| Ajustes leídos por `adb` antes de desinstalar, ya preparados para la ronda 1 | Modo vibración, "No molestar" apagado, ahorro de batería encendido, vibración de notificaciones encendida con intensidad 5 |
+| "Interacciones táctiles" original | Apagada, según la sesión de la M-4 |
+| Apagado de pantalla original | No se conoce. Lo elige el humano |
+
+**NO VERIFICADO en esta sesión:** el S26, el APK de release y el ahorro de batería apagado.
