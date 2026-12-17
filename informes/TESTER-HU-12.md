@@ -102,3 +102,20 @@ Bloque más claro: el 3 por poco con el ajuste encendido, ninguno con el ajuste 
 Corrida de TESTER en `hu12verde`, solo estas tres: **3 verdes** en 59 s. La suite completa la corre el LEAD.
 
 `pruebas/carga/estado_carga.py` y `pruebas/datos/impostores_sfhq.py` también usan nombres fijos de contenedor. Son herramientas aparte, fuera de la suite, y no se cambiaron.
+
+## M-7 · Vibración con `VIBRATE` (contrato §4 bis, adenda 8)
+
+Pruebas y guion escritos desde el contrato, sin mirar el código del DEV. **NO EJECUTADAS**: esperan el aviso del LEAD. Solo se comprobó que los tres archivos de Dart no tienen errores de sintaxis.
+
+| Contrato | Prueba |
+|---|---|
+| Canal, método y sin argumentos | `hu12_vibrar_aviso_test.dart`: `vibrarAviso()` llama una sola vez a `vibrar` |
+| Cuándo y cuántas veces se vibra no cambia | Una llamada por actualización, aunque traiga dos casos. Ninguna al entrar ni sin novedades |
+| Error al vibrar: no falla nada y el aviso se ve igual | Revisor y agente, con error de Android y con el canal ausente. El aviso sigue, la sesión sigue abierta y la consulta automática continúa |
+| `VIBRATE` es el único permiso que se agrega | Manifiesto principal, comparado con los permisos del APK de M-19 |
+| `main.dart` usa `vibrarAviso`, sin `HapticFeedback` ni paquetes nuevos | Lectura de `main.dart` y `pubspec.yaml` |
+| Vibra como notificación, con el ajuste táctil encendido o apagado, y no en silencio | Guion del S23, tres rondas, con `integration_test/hu12_vibracion_test.dart` |
+
+`Prueba.abrir` de `hu12_test.dart` acepta ahora una función `vibrar`. Los casos existentes no cambian.
+
+**NO VERIFICADO, sin prueba prevista:** "No molestar" que bloquee las notificaciones, la vibración de notificaciones apagada y el teléfono sin vibrador. El guion de la adenda 8 no los incluye.

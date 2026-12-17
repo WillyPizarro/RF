@@ -95,7 +95,12 @@ class Prueba {
   List<Llamada> get sondeos => servidor.a(ruta).where(automatica).toList();
   String get inicio => 'Rol: ${rol[0].toUpperCase()}${rol.substring(1)}';
 
-  Future<void> abrir({Duration? periodo = intervalo, bool conVibracion = true}) async {
+  /// `vibrar` reemplaza al contador de vibraciones (§4 bis).
+  Future<void> abrir({
+    Duration? periodo = intervalo,
+    bool conVibracion = true,
+    Future<void> Function()? vibrar,
+  }) async {
     await t.pumpWidget(
       MovilBuscadorApp(
         dependencias: Dependencias(
@@ -105,11 +110,13 @@ class Prueba {
           lectorPlaca: entorno.lector,
           ubicacion: ubicacion,
           intervaloNovedades: periodo,
-          vibrar: conVibracion
-              ? () async {
-                  vibraciones++;
-                }
-              : null,
+          vibrar:
+              vibrar ??
+              (conVibracion
+                  ? () async {
+                      vibraciones++;
+                    }
+                  : null),
         ),
       ),
     );

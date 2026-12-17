@@ -1,10 +1,10 @@
-// HU-12 M-4. App real, cola sintética y llamadas hápticas reales de Android.
-import 'package:flutter/services.dart';
+// HU-12 M-7. App real, cola sintética y la vibración real del aviso (CONTRATO-HU-12 §4 bis).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:movil_buscador/app.dart';
 import 'package:movil_buscador/bordes/bordes.dart';
+import 'package:movil_buscador/bordes/dispositivo.dart' show vibrarAviso;
 
 import '../test/soporte/dobles.dart';
 import '../test/soporte/pantalla.dart';
@@ -36,8 +36,8 @@ Future<void> mostrar(WidgetTester t, String texto, Duration duracion) async {
   await t.pump(duracion);
 }
 
-Future<int> probarBloque(WidgetTester t, int bloque, Future<void> Function() vibrar) async {
-  await mostrar(t, 'Bloque $bloque de 3 · prepárese', periodo);
+Future<void> probarBloque(WidgetTester t) async {
+  await mostrar(t, 'Cinco avisos · prepárese', periodo);
   final entorno = Entorno();
   final servidor = entorno.servidor..sesionValida('revisor');
   final pendientes = <Map<String, Object?>>[];
@@ -66,14 +66,14 @@ Future<int> probarBloque(WidgetTester t, int bloque, Future<void> Function() vib
           solicitadas++;
           debugPrint(
             '[HU-12] ${DateTime.now().toUtc().toIso8601String()} '
-            'Bloque $bloque · solicitud $solicitadas de $totalAvisos',
+            'solicitud $solicitadas de $totalAvisos',
           );
-          await vibrar();
+          await vibrarAviso();
         },
       ),
     ),
   );
-  // El teclado simulado permite entrar sin pulsaciones físicas. El canal háptico queda real.
+  // El teclado simulado permite entrar sin pulsaciones físicas. La vibración queda real.
   t.testTextInput.register();
   try {
     await ingresar(t, personas['revisor']!.usuario, 'clave-sintetica');
@@ -83,13 +83,13 @@ Future<int> probarBloque(WidgetTester t, int bloque, Future<void> Function() vib
 
   await esperarTexto(t, 'Pendientes de revisión (0)');
   expect(solicitadas, 0, reason: 'la carga inicial es silenciosa');
-  debugPrint('[HU-12] Bloque $bloque · comienza la observación');
+  debugPrint('[HU-12] comienza la observación');
 
   for (var n = 1; n <= totalAvisos; n++) {
     await esperarTexto(t, 'Pendientes de revisión ($n)');
     final aviso = n == 1 ? 'Nuevo caso pendiente de revisión' : '$n casos nuevos pendientes de revisión';
     await esperarTexto(t, aviso);
-    expect(solicitadas, n, reason: 'una solicitud háptica por cada caso nuevo');
+    expect(solicitadas, n, reason: 'una vibración pedida por cada caso nuevo');
   }
 
   expect(
@@ -104,27 +104,18 @@ Future<int> probarBloque(WidgetTester t, int bloque, Future<void> Function() vib
     reason: 'todas las consultas de la cola son automáticas',
   );
 
-  final resultado = 'Bloque $bloque · $solicitadas de $totalAvisos solicitudes hápticas';
-  debugPrint('[HU-12] $resultado');
-  await mostrar(t, resultado, periodo);
+  debugPrint('[HU-12] $solicitadas de $totalAvisos solicitudes');
+  await mostrar(t, 'Terminó. Anote cuántas vibraciones sintió.', const Duration(seconds: 8));
   servidor.cliente.close();
-  return solicitadas;
 }
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('HU-12 · tres bloques de cinco avisos', (t) async {
+  testWidgets('HU-12 · cinco avisos con vibrarAviso', (t) async {
     final semantica = t.ensureSemantics();
-    final resultados = <String>[];
-    final opciones = [HapticFeedback.lightImpact, HapticFeedback.heavyImpact, HapticFeedback.vibrate];
     try {
-      for (var i = 0; i < opciones.length; i++) {
-        final bloque = i + 1;
-        final solicitadas = await probarBloque(t, bloque, opciones[i]);
-        resultados.add('Bloque $bloque · $solicitadas de $totalAvisos');
-      }
-      await mostrar(t, 'Solicitudes hápticas\n${resultados.join('\n')}', const Duration(seconds: 8));
+      await probarBloque(t);
     } finally {
       await desmontar(t);
       semantica.dispose();

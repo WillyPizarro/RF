@@ -1,104 +1,129 @@
-# HU-12 · Prueba corta de vibración en el S23
+# HU-12 · Vibración del aviso con `VIBRATE` en el S23
 
-M-4, adendas 4 a 6 de [ENCARGO-HU-12](../../docs/contratos/ENCARGO-HU-12.md). Se ejecutan dos rondas con el teléfono en la mano. En cada ronda la app muestra tres bloques de cinco avisos ALA-03, separados aproximadamente por cinco segundos dentro de cada bloque. Cada bloque usa una llamada háptica de Flutter distinta.
+M-7, adenda 8 de [ENCARGO-HU-12](../../docs/contratos/ENCARGO-HU-12.md) y §4 bis de [CONTRATO-HU-12](../../docs/contratos/CONTRATO-HU-12.md). Reemplaza al guion de la M-4, cuyo resultado está en `informes/TESTER-HU-12.md`.
 
-El observador ve los números de bloque y anota cuántos avisos sintió. El TESTER guarda la correspondencia de las opciones hasta que se hayan anotado ambas rondas. El conteo de la app mide solicitudes hápticas. La percepción del humano y el registro de Android se anotan por separado.
+Son tres rondas cortas. En cada una, la app muestra cinco avisos ALA-03, uno cada cinco segundos aproximadamente, y pide vibrar con `vibrarAviso()`. El observador tiene el teléfono en la mano y anota cuántas vibraciones sintió.
 
-Preparar la prueba en la PC desde `apps/movil`.
+| Ronda | "Interacciones táctiles" | Modo del teléfono | Se espera sentir |
+|---|---|---|---:|
+| 1 | Encendida | Vibración | 5 |
+| 2 | Apagada | Vibración | 5 |
+| 3 | Apagada | Silencio | 0 |
 
-```powershell
-flutter analyze --no-pub integration_test/hu12_vibracion_test.dart
-flutter build apk --debug --no-pub --target integration_test/hu12_vibracion_test.dart
-```
+El TESTER no le dice al observador cuántas se esperan hasta que haya anotado las tres rondas.
 
-## 1. Verificación del APK instalado y autorización
+**Reglas.** Solo el S23, nunca el S26. El TESTER no cambia ajustes por `adb`, los cambia el humano. Los volcados quedan fuera del repositorio. Ninguna serie del teléfono en el repositorio.
 
-1. El PM tiene a mano el **APK de release de M-19** que usa el S23. Sin ese archivo se suspende la sesión. El humano conecta y desbloquea solo el S23. El TESTER confirma el destino con `adb devices` y usa su serie en todos los comandos. En PowerShell, `$serieS23` es la serie del S23 y `$apkM19` la ruta al archivo del PM.
-2. Calcular el SHA-256 del archivo del PM en ese momento. Debe empezar por `ca8237dd2610`. Obtener la ruta de la app instalada con el siguiente comando.
+## 0. Antes del teléfono, en la PC
+
+1. El LEAD da el aviso después de correr `apps/movil/test/` completo en verde sobre el commit de los dos roles.
+2. El TESTER corre la prueba del S23 de punta a punta en la PC. Copia `integration_test/hu12_vibracion_test.dart` a `test/tmp_vibracion_test.dart`, cambia `'../test/soporte/` por `'soporte/`, la corre y borra la copia. Deben salir cinco solicitudes y la prueba en verde. En la PC el canal de Android no existe, así que esto comprueba también que ese error no afecta al aviso.
+3. Analizar y compilar desde `apps/movil`. Si algo falla, no se toca el teléfono.
+
+   ```powershell
+   flutter analyze --no-pub integration_test/hu12_vibracion_test.dart
+   flutter build apk --debug --no-pub --target integration_test/hu12_vibracion_test.dart
+   ```
+
+4. Leer los permisos del APK compilado con `aapt dump permissions`. Debe aparecer `android.permission.VIBRATE`. Comparar el resto con los del APK de M-19 y anotar cualquier diferencia. Los permisos propios de la compilación de depuración se anotan aparte.
+
+## 1. Hash de M-19 y desinstalación
+
+En PowerShell, `$serieS23` es la serie del S23 y `$apkM19` la ruta al APK de release de M-19.
+
+1. `adb devices` muestra solo el S23, modelo `SM-S918B`.
+2. El SHA-256 del archivo empieza en `ca8237dd2610`. `pm path` devuelve una única ruta a `base.apk`. Guardarla en `$rutaBaseS23`, sin el prefijo `package:`.
 
    ```powershell
    Get-FileHash -Algorithm SHA256 -LiteralPath $apkM19
    adb -s $serieS23 shell pm path pe.prototipo.movilbuscador
-   ```
-
-3. Debe haber una única ruta y debe corresponder a `base.apk`. Guardar la ruta sin el prefijo `package:` en `$rutaBaseS23` y calcular su hash.
-
-   ```powershell
    adb -s $serieS23 shell sha256sum $rutaBaseS23
    ```
 
-4. Comparar los **64 dígitos hexadecimales** de los dos hashes, sin distinguir mayúsculas de minúsculas. Si difieren, hay más de un archivo o no es posible leer el instalado, suspender la sesión y avisar al LEAD. Anotar si la verificación fue completa.
-5. El PM pide el **sí del humano en ese momento** para desinstalar el release. La desinstalación cierra la sesión local. El TESTER ejecuta el comando solo con el hash completo coincidente y el sí anotado.
+3. Los **64 dígitos** de los dos hashes tienen que ser iguales. Si no coinciden, si hay más de una ruta o si no se puede leer, no se desinstala y se avisa al LEAD.
+4. El humano anota los valores originales y prepara el teléfono:
+   - modo (sonido, vibración o silencio), y lo deja en **vibración**;
+   - "Interacciones táctiles", y la **enciende**;
+   - vibración de las notificaciones y su intensidad, sin cambiarlas;
+   - "No molestar" y ahorro de batería, sin cambiarlos. "No molestar" tiene que estar apagado;
+   - tiempo de apagado de la pantalla, y lo sube a 10 minutos o al máximo que ofrezca.
+5. Con el hash igual y el "listo" del humano por medio del PM, desinstalar.
 
    ```powershell
    adb -s $serieS23 uninstall pe.prototipo.movilbuscador
    ```
 
-## 2. Dos rondas con diagnóstico de Android
+Desde aquí, si algo falla se repone M-19 (sección 3) **antes** de investigar.
 
-1. El humano anota el modo original del S23 (sonido, vibración o silencio) y cómo estaba el ajuste **Vibración al tocar**. Lo enciende en Ajustes → Sonidos y vibración. También anota el tiempo actual de **apagado automático de la pantalla** y lo sube a 10 minutos, o al máximo que ofrezca el S23, porque cada ronda transcurre sin tocar el teléfono y un bloqueo la haría fallar. Los ajustes los cambia solo el humano, nunca el TESTER por `adb`. Mantener el mismo modo y la misma intensidad en ambas rondas. El nombre del ajuste puede variar según la versión de Android.
-2. Antes de **cada** ronda, verificar que el S23 esté despierto y desbloqueado según [el paso 0.10 del guion HU-05/HU-06](GUION-HU05-HU06-dispositivo.md#0-preparación-pc). Esperar `mWakefulness=Awake` e `isKeyguardShowing=false`. Si falta una condición, pedir al humano que desbloquee antes de continuar. El chequeo de redirección de puertos de ese paso no aplica aquí, porque el cliente HTTP está simulado.
+## 2. Las tres rondas
+
+Repetir estos pasos en cada ronda.
+
+1. El humano deja los ajustes de la ronda según la tabla inicial, desbloquea el teléfono, lo toma en la mano y dice "listo". Para la ronda 3 cambia solo el modo, a silencio.
+2. Comprobar por lectura. Si algo no coincide con la ronda, no se empieza.
 
    ```powershell
+   adb -s $serieS23 shell settings get system haptic_feedback_enabled
+   adb -s $serieS23 shell settings get global zen_mode
+   adb -s $serieS23 shell settings get global low_power
    adb -s $serieS23 shell dumpsys power | Select-String mWakefulness
    adb -s $serieS23 shell dumpsys window | Select-String isKeyguardShowing
+   adb -s $serieS23 shell dumpsys vibrator_manager
    ```
 
-3. Antes de correr, guardar fuera del repositorio la hora de inicio y una referencia del historial. Desde `apps/movil`, ejecutar la prueba una vez para esa posición del ajuste. El observador sostiene el S23 sin pulsarlo durante los bloques. Anota en cada pausa cuántas sintió de las cinco. Al final de la ronda anota el bloque más claro, si lo hay.
+   - "Interacciones táctiles": `1` en la ronda 1, `0` en las rondas 2 y 3.
+   - `zen_mode` en `0`, `mWakefulness=Awake` e `isKeyguardShowing=false`.
+   - En `dumpsys vibrator_manager`, `ringerMode` en `vibrate` para las rondas 1 y 2, y en silencio para la 3. Anotar la intensidad de `NOTIFICATION`.
+   - Guardar ese volcado y la hora del teléfono como referencia anterior.
+
+3. Correr la prueba desde `apps/movil`. El observador no toca la pantalla.
 
    ```powershell
-   adb -s $serieS23 shell date
-   adb -s $serieS23 shell dumpsys vibrator_manager
    flutter test integration_test/hu12_vibracion_test.dart -d $serieS23 --no-uninstall --reporter expanded
    ```
 
-   La corrida instala depuración y la deja instalada. La consola registra el bloque, la hora UTC y el número de cada solicitud. Al cerrar cada bloque, la pantalla muestra su conteo. Debe haber cinco solicitudes por bloque. Se usan el cliente HTTP simulado y un revisor sintético. La sesión no requiere API, Docker, certificados, cámara ni cuentas reales.
+4. Apenas termina, guardar otra vez el volcado de `dumpsys vibrator_manager` y la hora.
+5. El humano dice cuántas sintió, de 0 a 5, y si fueron claras o leves.
+6. Cruzar las cinco solicitudes de la consola con los eventos de `pe.prototipo.movilbuscador`, por hora, y anotar:
+   - cuántas aceptó Android y cuántas ignoró, con su motivo;
+   - el **uso**, que tiene que salir como notificación (`NOTIFICATION`). Si en las ignoradas Android no lo muestra, anotar `NO VERIFICADO`;
+   - la duración de las aceptadas. Se pidieron 250 ms.
 
-4. Inmediatamente después de cada ronda, leer de nuevo el historial y la hora del dispositivo. En la ventana de las marcas de consola, buscar solo los eventos de `pe.prototipo.movilbuscador`. Cruzar cada solicitud numerada con el historial y anotar si Android la aceptó o ignoró, con el motivo que muestre. Resumir los conteos por bloque en la tabla. Si la salida no permite atribuir o clasificar un evento, registrar `NO VERIFICADO` para ese dato. Conservar los volcados solo fuera del repositorio.
+### Cuándo se para
 
-   ```powershell
-   adb -s $serieS23 shell date
-   adb -s $serieS23 shell dumpsys vibrator_manager
-   ```
+| Qué pasa | Qué se hace |
+|---|---|
+| La prueba falla técnicamente | Reponer M-19 y avisar al LEAD. La ronda no cuenta y no se anotan ceros |
+| La ronda 1 no da 5 de 5 | Reponer M-19 y avisar al LEAD |
+| La ronda 2 no da 5 de 5 | Reponer M-19 y avisar al LEAD. Se vuelve a la opción B (§4 bis) |
+| Vibra en la ronda 3 | No se acepta. Reponer M-19 y avisar al LEAD |
+| El uso no sale como notificación | Terminar las rondas, reponer M-19 y avisar al LEAD |
 
-5. El humano apaga **Vibración al tocar**. Repetir los pasos 2 a 4 sin desinstalar entre rondas. Si una ronda falla técnicamente, registrar el punto de fallo y avisar al LEAD. Completar la reposición del release antes de terminar la sesión.
+### Registro
 
-### Registro para ambas rondas
+Originales: modo ____ · "Interacciones táctiles" ____ · vibración de notificaciones e intensidad ____ · "No molestar" ____ · ahorro de batería ____ · apagado de pantalla ____. Hash de M-19 inicial coincide ____.
 
-Modo original ____ · ajuste original ____ · apagado de pantalla original ____ · apagado de pantalla durante la prueba ____ · hash M-19 inicial coincide ____ · visto bueno del humano ____.
+| Ronda | Pedidas | Sentidas | Claras o leves | Android: aceptadas / ignoradas / motivo | Uso | Duración |
+|---|---:|---:|---|---|---|---|
+| 1 | | | | | | |
+| 2 | | | | | | |
+| 3 | | | | | | |
 
-| Ajuste | Bloque | Solicitadas | Sentidas | Android aceptadas / ignoradas / motivo |
-|---|---:|---:|---:|---|
-| Encendido | 1 | | | |
-| Encendido | 2 | | | |
-| Encendido | 3 | | | |
-| Apagado | 1 | | | |
-| Apagado | 2 | | | |
-| Apagado | 3 | | | |
+**Pasa** con 5 de 5 sentidas en las rondas 1 y 2, 0 en la 3 y el uso de notificación.
 
-Bloque más claro con el ajuste encendido ____ · con el ajuste apagado ____.
+## 3. Reponer M-19 y cerrar
 
-## 3. Reponer el release y cerrar
-
-1. El humano devuelve **Vibración al tocar** y el **apagado automático de la pantalla** a los valores originales anotados. El TESTER desinstala la app de depuración y reinstala el mismo archivo M-19 del PM.
+1. Desinstalar la app de prueba, instalar el mismo archivo de M-19 y repetir la comparación de los 64 dígitos con la **nueva** ruta.
 
    ```powershell
    adb -s $serieS23 uninstall pe.prototipo.movilbuscador
    adb -s $serieS23 install $apkM19
    adb -s $serieS23 shell pm path pe.prototipo.movilbuscador
+   adb -s $serieS23 shell sha256sum $rutaBaseS23
    ```
 
-2. Verificar otra vez que haya una única ruta a `base.apk`. Actualizar `$rutaBaseS23` con la **nueva** ruta devuelta y ejecutar `adb -s $serieS23 shell sha256sum $rutaBaseS23`. Comparar los 64 dígitos con el hash del archivo M-19 anotado al inicio. Con la coincidencia confirmada, el humano comprueba que la app abre y permite ingresar. Si falla la reposición, la comparación o el ingreso, avisar al LEAD y dejar el paso pendiente en el registro.
-3. Cerrar el registro con el hash repuesto verificado, los dos ajustes restaurados (**Vibración al tocar** y apagado automático de la pantalla) y el resultado de apertura e ingreso. Trasladar los conteos y el dictamen a `informes/TESTER-HU-12.md`, sin series del dispositivo, credenciales, fotos ni volcados.
+2. El humano abre la app e ingresa, y dice si pudo.
+3. El humano devuelve el modo, "Interacciones táctiles" y el apagado de pantalla a los valores anotados.
+4. Pasar el registro y el dictamen a `informes/TESTER-HU-12.md`, sin series, credenciales, fotos ni volcados. Avisar al LEAD.
 
-## Solo para quien opera la prueba
-
-Consultar esta tabla después de recoger las impresiones del observador.
-
-| Bloque | Opción | Llamada Flutter | Respuesta táctil de Android según la adenda 5 |
-|---|---|---|---|
-| 1 | A | `HapticFeedback.lightImpact` | `VIRTUAL_KEY` |
-| 2 | B | `HapticFeedback.heavyImpact` | `CONTEXT_CLICK` |
-| 3 | C | `HapticFeedback.vibrate` | `LONG_PRESS` |
-
-El humano decide con el LEAD qué opción conviene para la demo a partir de ambas rondas. La prueba del S23 con depuración deja pendiente la comprobación con el APK de release del martes 22.
+Queda pendiente la comprobación con el APK de release en el S23 y el S26.
