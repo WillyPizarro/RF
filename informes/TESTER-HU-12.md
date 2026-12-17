@@ -60,3 +60,45 @@ La corrida inicial del LEAD obtuvo **306 verdes y 2 rojas**. La adenda 3 atribuy
 - La prueba de escritura enfoca la placa vacía. Escribe con el teclado durante la renovación automática y verifica que la actividad llega al servidor sin otro toque y que se conserva la placa.
 
 La corrida de TESTER de `hu12_test.dart` dio **44 verdes y 0 rojas**. A continuación, la suite completa de `apps/movil/test/` dio **308 verdes y 0 rojas**.
+
+## M-4 · Vibración en el S23, 16 de diciembre de 2026
+
+Sesión según `pruebas/datos/GUION-HU12-VIBRACION-S23.md`, con la app de depuración compilada desde `2f836a8` y el cliente HTTP simulado. Un observador, a ciegas. Modo vibración y ahorro de batería encendido en ambas rondas.
+
+| Vibración al tocar | Bloque | Llamada de Flutter | Solicitadas | Sentidas | Android |
+|---|---:|---|---:|---:|---|
+| Encendida | 1 | `lightImpact`, la actual | 5 | 5, leves | 5 aceptadas |
+| Encendida | 2 | `heavyImpact` | 5 | 5, leves, igual que el bloque 1 | 5 aceptadas |
+| Encendida | 3 | `vibrate` | 5 | 5, ligeramente más claras, muy parecidas | 5 aceptadas |
+| Apagada | 1 | `lightImpact` | 5 | 0 | 5 ignoradas, `ignored_for_settings` |
+| Apagada | 2 | `heavyImpact` | 5 | 0 | 5 ignoradas, `ignored_for_settings` |
+| Apagada | 3 | `vibrate` | 5 | 0 | 5 ignoradas, `ignored_for_settings` |
+
+Bloque más claro: el 3 por poco con el ajuste encendido, ninguno con el ajuste apagado. Las 30 solicitudes se cruzaron una por una con el historial de vibración de Android.
+
+**Dictamen.** En este S23, las tres opciones sin permiso dependen de "Vibración al tocar" ("Interacciones táctiles" en este teléfono). Cambiar `lightImpact` por otra de las tres no evita esa dependencia. El humano decide con el LEAD.
+
+**Primer intento, no válido.** Falló por la prueba al ingresar, antes del primer aviso. No hubo solicitudes ni vibraciones contadas. El servidor simulado hacía un `expect` durante un `pump` con reloj real, `flutter_test` lo rechazaba y la app lo recibía como falla de red. La falla se reprodujo en la PC. La misma comprobación de la cabecera pasó al final de cada bloque (`2f836a8`) y la prueba completa corrió en la PC antes de repetir la ronda.
+
+**Estado del teléfono.**
+
+| Dato | Valor |
+|---|---|
+| App de M-19 antes de cada desinstalación | SHA-256 completo igual al del archivo, `ca8237dd2610…` |
+| App de M-19 repuesta al final | SHA-256 completo igual al del archivo |
+| "Vibración al tocar" original | Apagada, y apagada al cierre |
+| Apagado de pantalla original | No anotado. El humano no lo recuerda. 10 minutos durante la prueba |
+| Apertura e ingreso con la app repuesta | Pendiente de la confirmación del humano |
+
+**NO VERIFICADO.** El S26, el APK de release, otros modos de sonido, el ahorro de batería apagado y la alternativa con `VIBRATE`.
+
+## Adenda 7 · Tres pruebas de la API corregidas
+
+| Prueba | Corrección |
+|---|---|
+| `test_hu07_bitacora_db.py::test_la_api_usa_api_app` y `test_hu03_mock_y_roles.py::test_mock_del_contrato` | El contenedor de la API se obtiene con `compose ps -q` del arnés. Ya no quedan nombres fijos de contenedor en las pruebas de `services/`. |
+| `test_hu12_avisos.py::test_cola_excluye_solo_la_propia` | Compara con la cola del otro revisor sin ninguna consulta del mismo usuario, tomadas de la base. Crea además una consulta propia anterior, para que el caso no dependa de lo que haya en la base. Sigue exigiendo la ajena, el mismo orden y que el otro revisor vea las propias. |
+
+Corrida de TESTER en `hu12verde`, solo estas tres: **3 verdes** en 59 s. La suite completa la corre el LEAD.
+
+`pruebas/carga/estado_carga.py` y `pruebas/datos/impostores_sfhq.py` también usan nombres fijos de contenedor. Son herramientas aparte, fuera de la suite, y no se cambiaron.
