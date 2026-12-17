@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:ok_http/ok_http.dart';
 
@@ -27,7 +26,7 @@ void main() {
         camaraRostro: CamaraRostroDispositivo(),
         ubicacion: UbicacionAvisoDispositivo(),
         intervaloNovedades: const Duration(seconds: 15),
-        vibrar: HapticFeedback.lightImpact,
+        vibrar: vibrarAviso,
       ),
     ),
   );

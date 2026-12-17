@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:camera/camera.dart';
 import 'package:clock/clock.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:geolocator/geolocator.dart';
@@ -24,6 +25,13 @@ import 'ubicacion.dart';
 /// Implementaciones reales de los bordes, solo para `lib/main.dart` (CONTRATO-MIGRACION-FLUTTER
 /// §2, ADR-0017 regla 1). Es el ÚNICO lugar de la app que importa la cámara, ML Kit, los permisos,
 /// el almacenamiento seguro y la ubicación (`geolocator`). Las pruebas no lo usan: pasan dobles.
+
+const _canalVibracion = MethodChannel('pe.prototipo.movilbuscador/vibracion');
+
+/// Vibración corta del aviso, con uso de notificación (CONTRATO-HU-12 §4 bis). Android decide si
+/// vibra según los ajustes del usuario. Un error llega a quien llama, que lo ignora sin quitar el
+/// aviso.
+Future<void> vibrarAviso() => _canalVibracion.invokeMethod<void>('vibrar');
 
 /// Tokens de la sesión en el almacenamiento seguro de Android (ADR-0013).
 class AlmacenSeguroDispositivo implements AlmacenSeguro {

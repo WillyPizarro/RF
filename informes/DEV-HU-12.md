@@ -8,13 +8,13 @@ Rama `revisor-web`. CONTRATO-HU-12 v1 y adendas 1 y 2 del encargo. Entrega de M-
 - **API** · `68d8e48` excluye la consulta propia de la cola. El detalle y ambas rutas de imágenes registran el rechazo con la consulta antes de evaluar el estado o pedir imágenes. La decisión comparte esa comprobación después de validar el cuerpo.
 - **App** · Agente y revisor consultan al entrar y cada 15 s en primer plano. La consulta y la renovación que provoca llevan la cabecera automática. La primera lista correcta sirve de referencia para los avisos posteriores. El número y el aviso de desactualización reflejan la última respuesta confirmada. Un 403 automático detiene la consulta hasta el próximo ingreso.
 - **App** · Los avisos de novedad se cierran con ✕. La versión base del aviso del agente abre el detalle desde Inicio o Mis verificaciones y vuelve a VER-01. En placa, cámara, rostro y aviso al 105, queda informativo. Si VER-02 recibe una confirmación automática, la vista previa del aviso al 105 conserva el plazo de 15 s y aplica A13 ante un fallo.
-- **Sesión** · Los cambios de texto cuentan como actividad en el móvil y se comunican al servidor con una renovación normal. Una interacción durante la renovación automática queda pendiente para enviarse aunque no haya otro toque. La app usa `HapticFeedback.lightImpact`.
+- **Sesión** · Los cambios de texto cuentan como actividad en el móvil y se comunican al servidor con una renovación normal. Una interacción durante la renovación automática queda pendiente para enviarse aunque no haya otro toque. La vibración se cambió en M-6.
 
 | Configuración | Cambio |
 |---|---|
 | Variables de entorno nuevas | Ninguna |
 | Migraciones | Ninguna |
-| Permisos Android nuevos | Ninguno |
+| Permisos Android nuevos | `android.permission.VIBRATE` (M-6). Se concede al instalar |
 | Arnés de pruebas | `Dependencias.intervaloNovedades` y `Dependencias.vibrar` son opcionales. Para simular avisos, inyectar un intervalo, un cliente HTTP controlado y una función que cuente vibraciones. Con intervalo nulo se omite incluso la consulta inicial. |
 
 ## Verificación de DEV-A
@@ -67,3 +67,19 @@ Los 13 PNG de 780 × 1688 están en `C:/Willy/Trabajo/MININTER/Movil_Buscador_ca
 | REV-01 vacía ante un fallo | `05-REV-01-vacia-ALA-04.png` |
 | Placa y motivo | `06-ALA-01-placa-y-motivo.png` |
 | Comprobaciones adicionales con teclado | `07-ALA-04-REV-02-teclado.png`, `08-ALA-01-placa-teclado.png` |
+
+## M-6 · Vibración con `VIBRATE`
+
+CONTRATO-HU-12 §4 bis y adenda 8 del encargo.
+
+- `vibrarAviso()` en `lib/bordes/dispositivo.dart` llama a `vibrar` por el canal `pe.prototipo.movilbuscador/vibracion`. `main.dart` la pasa en `Dependencias.vibrar` y ya no usa `HapticFeedback`. No cambia cuándo ni cuántas veces se vibra.
+- `MainActivity.kt` hace una sola vibración de 250 ms, con la intensidad por defecto y uso de notificación: `VibrationAttributes` desde Android 13 y `AudioAttributes` en los anteriores, hasta el `minSdk` 24. Un error vuelve por el canal sin registrarse en el log, y `ControladorSesion` lo ignora.
+- Sin paquetes ni ajustes nuevos. `VIBRATE` es el único permiso agregado.
+
+| Comprobación | Resultado |
+|---|---|
+| `flutter analyze --no-pub` | Sin incidencias |
+| Niveles de API de las llamadas de Android, contra `api-versions.xml` del SDK 37 | Coinciden con las versiones que separa el código |
+| Compilación de Android, `apps/movil/test/` y teléfono | **No verificado.** Espera el aviso del LEAD |
+
+**Por confirmar:** que en silencio no vibre. La app no lee ese ajuste y lo deja en manos de Android. La ronda 3 del S23 lo comprueba solo para la versión de ese teléfono; en Android 12 y anteriores el sistema podría no bloquearla.
