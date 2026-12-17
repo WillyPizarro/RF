@@ -44,13 +44,8 @@ Future<int> probarBloque(WidgetTester t, int bloque, Future<void> Function() vib
   var primeraConsulta = true;
   var solicitadas = 0;
 
-  servidor.rutas[cola] = (llamada) {
-    expect(
-      llamada.cabeceras.entries.any(
-        (c) => c.key.toLowerCase() == 'x-consulta-automatica' && c.value == '1',
-      ),
-      isTrue,
-    );
+  // Sin `expect` aquí: con reloj real choca con el `pump` en curso y la app lo ve como falla de red.
+  servidor.rutas[cola] = (_) {
     if (primeraConsulta) {
       primeraConsulta = false;
     } else if (pendientes.length < totalAvisos) {
@@ -96,6 +91,18 @@ Future<int> probarBloque(WidgetTester t, int bloque, Future<void> Function() vib
     await esperarTexto(t, aviso);
     expect(solicitadas, n, reason: 'una solicitud háptica por cada caso nuevo');
   }
+
+  expect(
+    servidor
+        .a(cola)
+        .every(
+          (l) => l.cabeceras.entries.any(
+            (c) => c.key.toLowerCase() == 'x-consulta-automatica' && c.value == '1',
+          ),
+        ),
+    isTrue,
+    reason: 'todas las consultas de la cola son automáticas',
+  );
 
   final resultado = 'Bloque $bloque · $solicitadas de $totalAvisos solicitudes hápticas';
   debugPrint('[HU-12] $resultado');
