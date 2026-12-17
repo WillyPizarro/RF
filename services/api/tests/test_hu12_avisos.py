@@ -150,7 +150,9 @@ def denegada(s, r, cid):
 
 
 def test_cola_excluye_solo_la_propia(rev, crear_propia):
+    """§2: no incluye ninguna consulta propia, tampoco las anteriores; las demás siguen igual."""
     cid_ajena, _, rid_ajena = candidato(rev, rev.token("agente2"))
+    _, _, rid_anterior = candidato(rev, rev.token("agente1"))
     try:
         (cid, _, rid), propio, otro = crear_propia()
         normal, automatica, cola_otro = rev.lote([
@@ -161,12 +163,19 @@ def test_cola_excluye_solo_la_propia(rev, crear_propia):
         assert [r.estado for r in (normal, automatica, cola_otro)] == [200] * 3
         assert automatica.json() == normal.json()
         ajenas = normal.json()["revisiones"]
-        assert all(fila["consulta_id"] != cid and fila["revision_id"] != rid for fila in ajenas)
+        todas = cola_otro.json()["revisiones"]
+        propias = {fila["consulta_id"] for fila in rev.sql_json(
+            "select id::text as consulta_id from consulta where agente_id = "
+            f"(select agente_id from consulta where id::text = '{cid}')")}
+        assert cid in propias and cid_ajena not in propias
+        assert {rid, rid_anterior} <= {fila["revision_id"] for fila in todas}
+        assert all(fila["consulta_id"] not in propias for fila in ajenas)
         assert any(fila["revision_id"] == rid_ajena for fila in ajenas)
-        assert ajenas == [fila for fila in cola_otro.json()["revisiones"] if fila["revision_id"] != rid]
+        assert ajenas == [fila for fila in todas if fila["consulta_id"] not in propias]
         assert filas(rev, "revision", cid)[0]["estado"] == "pendiente"
     finally:
-        assert decidir(rev, rev.token("revisor1"), rid_ajena).estado == 200
+        for pendiente in (rid_ajena, rid_anterior):
+            assert decidir(rev, rev.token("revisor1"), pendiente).estado == 200
 
 
 @pytest.mark.parametrize("recurso", ACCESOS)
