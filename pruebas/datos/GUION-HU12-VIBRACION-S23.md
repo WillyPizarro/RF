@@ -36,7 +36,7 @@ flutter build apk --debug --no-pub --target integration_test/hu12_vibracion_test
 
 ## 2. Dos rondas con diagnóstico de Android
 
-1. El humano anota el modo original del S23 (sonido, vibración o silencio) y cómo estaba el ajuste **Vibración al tocar**. Lo enciende en Ajustes → Sonidos y vibración. Mantener el mismo modo y la misma intensidad en ambas rondas. El nombre del ajuste puede variar según la versión de Android.
+1. El humano anota el modo original del S23 (sonido, vibración o silencio) y cómo estaba el ajuste **Vibración al tocar**. Lo enciende en Ajustes → Sonidos y vibración. También anota el tiempo actual de **apagado automático de la pantalla** y lo sube a 10 minutos, o al máximo que ofrezca el S23, porque cada ronda transcurre sin tocar el teléfono y un bloqueo la haría fallar. Los ajustes los cambia solo el humano, nunca el TESTER por `adb`. Mantener el mismo modo y la misma intensidad en ambas rondas. El nombre del ajuste puede variar según la versión de Android.
 2. Antes de **cada** ronda, verificar que el S23 esté despierto y desbloqueado según [el paso 0.10 del guion HU-05/HU-06](GUION-HU05-HU06-dispositivo.md#0-preparación-pc). Esperar `mWakefulness=Awake` e `isKeyguardShowing=false`. Si falta una condición, pedir al humano que desbloquee antes de continuar. El chequeo de redirección de puertos de ese paso no aplica aquí, porque el cliente HTTP está simulado.
 
    ```powershell
@@ -65,7 +65,7 @@ flutter build apk --debug --no-pub --target integration_test/hu12_vibracion_test
 
 ### Registro para ambas rondas
 
-Modo original ____ · ajuste original ____ · hash M-19 inicial coincide ____ · visto bueno del humano ____.
+Modo original ____ · ajuste original ____ · apagado de pantalla original ____ · apagado de pantalla durante la prueba ____ · hash M-19 inicial coincide ____ · visto bueno del humano ____.
 
 | Ajuste | Bloque | Solicitadas | Sentidas | Android aceptadas / ignoradas / motivo |
 |---|---:|---:|---:|---|
@@ -80,7 +80,7 @@ Bloque más claro con el ajuste encendido ____ · con el ajuste apagado ____.
 
 ## 3. Reponer el release y cerrar
 
-1. El humano devuelve **Vibración al tocar** al estado original. El TESTER desinstala la app de depuración y reinstala el mismo archivo M-19 del PM.
+1. El humano devuelve **Vibración al tocar** y el **apagado automático de la pantalla** a los valores originales anotados. El TESTER desinstala la app de depuración y reinstala el mismo archivo M-19 del PM.
 
    ```powershell
    adb -s $serieS23 uninstall pe.prototipo.movilbuscador
@@ -89,7 +89,7 @@ Bloque más claro con el ajuste encendido ____ · con el ajuste apagado ____.
    ```
 
 2. Verificar otra vez que haya una única ruta a `base.apk`. Actualizar `$rutaBaseS23` con la **nueva** ruta devuelta y ejecutar `adb -s $serieS23 shell sha256sum $rutaBaseS23`. Comparar los 64 dígitos con el hash del archivo M-19 anotado al inicio. Con la coincidencia confirmada, el humano comprueba que la app abre y permite ingresar. Si falla la reposición, la comparación o el ingreso, avisar al LEAD y dejar el paso pendiente en el registro.
-3. Cerrar el registro con el hash repuesto verificado, el ajuste restaurado y el resultado de apertura e ingreso. Trasladar los conteos y el dictamen a `informes/TESTER-HU-12.md`, sin series del dispositivo, credenciales, fotos ni volcados.
+3. Cerrar el registro con el hash repuesto verificado, los dos ajustes restaurados (**Vibración al tocar** y apagado automático de la pantalla) y el resultado de apertura e ingreso. Trasladar los conteos y el dictamen a `informes/TESTER-HU-12.md`, sin series del dispositivo, credenciales, fotos ni volcados.
 
 ## Solo para quien opera la prueba
 
