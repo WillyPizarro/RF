@@ -161,7 +161,7 @@ Corrida del LEAD sobre `c0051a1`, proyecto Docker `hu12verde`: **428 verdes, 2 r
 | Prueba | Causa | Corrección |
 |---|---|---|
 | `test_hu07_bitacora_db.py::test_la_api_usa_api_app` y `test_hu03_mock_y_roles.py::test_mock_del_contrato` (error) | Buscan el contenedor por el nombre fijo `movil-buscador-api-1`. Con otro nombre de proyecto encuentran el de otro worktree, apagado: sin IP, o con Prism conectado a otra red | Obtener el contenedor con el arnés (`compose ps -q`, `arnes_api.py:64`). Ninguna prueba usa nombres fijos |
-| `test_hu12_avisos.py::test_cola_excluye_solo_la_propia` | CONTRATO-HU-12, Parte 1 punto 2, excluye **todas** las consultas propias del revisor. La prueba descuenta solo la que creó ella, y había 7 pendientes anteriores de `agente1` | Comparar con la cola del otro revisor sin **ninguna** consulta de ese agente, con las propias tomadas de la base. Sigue exigiendo que la ajena aparezca y que el orden sea el mismo |
+| `test_hu12_avisos.py::test_cola_excluye_solo_la_propia` | CONTRATO-HU-12 §2 excluye **todas** las consultas propias del revisor. La prueba descuenta solo la que creó ella, y había 7 pendientes anteriores de `agente1` | Comparar con la cola del otro revisor sin **ninguna** consulta de ese agente, con las propias tomadas de la base. Sigue exigiendo que la ajena aparezca y que el orden sea el mismo |
 
 `test_eventos_de_la_iteracion` sale roja si se corre sola, porque necesita los eventos del resto de la suite. En la corrida completa pasó.
 
