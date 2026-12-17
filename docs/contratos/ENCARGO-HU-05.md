@@ -455,13 +455,14 @@ El **día 1 es el lunes 1-dic**, con la cámara en 9:16, la misma luz y **la dis
 
 | Copia | Dónde | Estado |
 |---|---|---|
-| `SIM-P-0020__1.jpg.enc` | Volumen `fotos-galeria` del VPS, cifrada | Cargada por el PM el 2026-12-16. Hora exacta: la anota el PM |
+| `SIM-P-0020__1.jpg.enc` | Volumen `fotos-galeria` del VPS, cifrada | Cargada por el PM, por SSH, el 2026-12-16 a las 18:09:27 hora de Lima (23:09:27 UTC, fecha del archivo cifrado). `simuladores` y `motor` recreados y verificados a las 18:10 |
 | Datos del rostro | Memoria del `motor` en el VPS | Se eliminan al reiniciarlo, después de borrar el archivo |
 | Copia temporal de la carga | VPS | **Borrada** el 2026-12-16, informado por el PM |
 | Respaldos y *snapshots* | Proveedor del VPS | No hay, confirmado por el humano el 2026-12-16 |
 | `carga-vps\SIM-P-0020__1.jpg` y `carga-vps.sha256` | `Consentidas\`, en la PC | Pendientes de borrar al cierre |
 | `P2_VPS_1.jpg` a `P2_VPS_3.jpg` | `Consentidas\`, en la PC | Pendientes de borrar al cierre |
-| Tomas en el teléfono, su papelera y la nube | Teléfono con el que se tomaron | **Sin confirmar:** lo informa el humano |
+| Tomas en el teléfono y su papelera | Teléfono con el que se tomaron | **Borradas**, informado por el humano vía PM el 2026-12-16. Verificación por `adb`: no se hizo. **PENDIENTE:** qué teléfono fue |
+| Copia automática a la nube | Cuenta del teléfono | **PENDIENTE:** si estaba apagada al tomarlas |
 | Capturas de P2 de la prueba en vivo | Base de São Paulo, cifradas | Todavía no existen. Se borran al decidir la revisión o a las 24 h; se comprueba antes del acta |
 
 **Decisión del humano (2026-11-30):** el acta formal de borrado se arma **al cierre**, sobre la plantilla OSIGP **FR-10** (Acta de Conformidad), y la hace el PM con todos los borrados juntos. Las fuentes son esta sección y `informes/TESTER-HU-05.md`, "Registro de borrado". **Las dos se siguen llenando** con cada borrado: fecha y hora, quién, qué (nombres y cantidades), método, verificación y fuente.
