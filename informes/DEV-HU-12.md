@@ -83,3 +83,24 @@ CONTRATO-HU-12 §4 bis y adenda 8 del encargo.
 | Compilación de Android, `apps/movil/test/` y teléfono | **No verificado.** Espera el aviso del LEAD |
 
 **Por confirmar:** que en silencio no vibre. La app no lee ese ajuste y lo deja en manos de Android. La ronda 3 del S23 lo comprueba solo para la versión de ese teléfono; en Android 12 y anteriores el sistema podría no bloquearla.
+
+## M-8 · APK de *release* final
+
+Adenda 9 del encargo. Compilado en local desde `c61a198` (versión `0.2.0+2`), con el árbol limpio. `apps/movil/lib`, `apps/movil/android` y `pubspec.lock` no cambian desde `ffe11ae`.
+
+- **SHA-256:** `98231b19b804248a0612b1f1e810e1b4faf926563cdff25e80453ada4a92bb20`
+- **Guardado** con su `usage.txt` en `C:\Willy\Trabajo\MININTER\Movil_Buscador_apk\hu12-98231b19\`. La copia tiene el mismo SHA-256.
+
+| Comprobación sobre el archivo final, contra M-19 (`ca8237dd`) | Resultado |
+|---|---|
+| `revisar_registradores_mlkit_apk.py` | Código 0, cuatro registradores OK |
+| `apksigner verify --print-certs` | Válido; misma huella SHA-256 del certificado |
+| `aapt dump badging` | `pe.prototipo.movilbuscador`, `versionCode` 2, no depurable; mismos `minSdk` 24, `targetSdk` 36 y arquitecturas (`arm64-v8a`, `armeabi-v7a`, `x86_64`) |
+| `aapt dump permissions` | Los de M-19 más `android.permission.VIBRATE`, y nada más |
+| Dirección de la API en `libapp.so` | Igual, en las tres arquitecturas |
+
+`key.properties` se borró del worktree al terminar.
+
+**Sin registrar:** el código de salida de `flutter build`, porque el script que ocultaba la salida falló al imprimirla. Las comprobaciones de la tabla se hicieron sobre el APK resultante.
+
+**No verificado:** instalación y uso en teléfonos.
