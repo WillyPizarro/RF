@@ -45,3 +45,25 @@ Hay 17 PNG en `%TEMP%/movil-buscador-hu12-ux/capturas`, fuera del repositorio. E
 | ALA-04 | `ALA-04-primera-falla.png`, `ALA-04-REV-01.png` |
 | Inicio y REV-01 | `HOME-revisor-numero.png`, `REV-01-numero.png`, `REV-01-cero-confirmado.png`, `REV-01-error-primera-carga.png` |
 | Otras vistas | `REV-02-antes-del-aviso.png`, `VER-01.png`, `VER-02-confirmada-A13.png`, `AUTH-03.png` |
+
+## M-5 · Capturas vuelta 2
+
+**BLOQUEA corregido en REV-02.** Al aparecer ALA-03 con el teclado abierto, los últimos 32 dp de «Guardar decisión» quedaban debajo del teclado. REV-02 conserva el botón visible si ya estaba entero y aún cabe junto al campo. Con menos espacio, el campo con foco tiene prioridad y se puede desplazar hasta el botón. La comprobación conservó el foco, el cursor, el motivo, la opción y las imágenes. Al cerrar el aviso se conservó la posición visual.
+
+También comprobé ALA-04 en REV-02 y ALA-01 en placa con el teclado abierto. En ambas vistas quedaron visibles el campo, la flecha y el botón. El ajuste de código se limita al desplazamiento de REV-02.
+
+- Suite completa `apps/movil/test` con el contenido final, antes del commit · **310 aprobadas**.
+- Las capturas `02-ALA-03-REV-02-teclado.png`, `03b-ALA-03-REV-02-letra-maxima.png` y `07-ALA-04-REV-02-teclado.png` se repitieron con el contenido final de `pantalla_revision.dart` (blob `af9af680`). Salieron idénticas byte a byte a las anteriores, con el campo y «Guardar decisión» enteros. Las demás no se repitieron.
+- Arnés temporal · **13 comprobaciones aprobadas**. Se revisaron las capturas de los seis casos, las comparativas de REV-02 y los dos casos adicionales con teclado.
+
+Los 13 PNG de 780 × 1688 están en `C:/Willy/Trabajo/MININTER/Movil_Buscador_capturas/HU-12/vuelta2`. OCR-01 y ROS-02 usan dobles de cámara. El arnés simula el teclado y su altura, aplica escala de texto 2,0 en las muestras de letra máxima y carga una fuente monoespaciada para la placa sintética `ZZ0-229`. Las imágenes de revisión son figuras geométricas. Algunos iconos decorativos dependen de las fuentes de escritorio del arnés.
+
+| Evidencia | Archivos |
+|---|---|
+| Cámara OCR-01 y ROS-02 | `01a-ALA-01-OCR-01.png`, `01b-ALA-01-ROS-02.png` |
+| Comparación del BLOQUEA | `02-REV-02-teclado-antes-del-aviso.png`, `02-ALA-03-REV-02-teclado-antes-correccion.png`, `02-ALA-03-REV-02-teclado.png` |
+| Letra al máximo | `03a-ALA-03-inicio-letra-maxima.png`, `03b-ALA-03-REV-02-letra-maxima.png` |
+| Dos avisos juntos | `04a-ALA-04-y-ALA-03.png`, `04b-ALA-02-y-ALA-01.png` |
+| REV-01 vacía ante un fallo | `05-REV-01-vacia-ALA-04.png` |
+| Placa y motivo | `06-ALA-01-placa-y-motivo.png` |
+| Comprobaciones adicionales con teclado | `07-ALA-04-REV-02-teclado.png`, `08-ALA-01-placa-teclado.png` |

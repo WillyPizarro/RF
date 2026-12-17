@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -23,6 +24,7 @@ const _mensajeImagen = 'No se pudo cargar la imagen; intente nuevamente';
 const _textoSinMotivo = 'Escriba el motivo de su decisión.';
 const _textoSinDecision = 'Elija una decisión';
 const _motivoMinimo = 10;
+const _margenRevision = 16.0;
 const _decisiones = {
   'confirmar': 'Confirmar coincidencia',
   'descartar': 'Descartar',
@@ -54,6 +56,12 @@ class _EstadoPantallaRevision extends State<PantallaRevision> {
   String? _decision;
   final _motivo = TextEditingController();
   final _focoMotivo = FocusNode();
+  final _campoMotivo = GlobalKey();
+  final _motivoYGuardado = GlobalKey();
+  final _progresoGuardado = GlobalKey();
+  final _desplazamientoRevision = ScrollController();
+  double? _altoRevision;
+  double? _espacioDespues;
   String? _errorDecision;
   String? _errorMotivo;
   bool _guardando = false;
@@ -71,6 +79,7 @@ class _EstadoPantallaRevision extends State<PantallaRevision> {
     _sesion = AmbitoSesion.leer(context);
     _sesion.registrarAtras(_atras);
     _sesion.addListener(_actualizarPendientes);
+    _desplazamientoRevision.addListener(_registrarDesplazamiento);
     unawaited(_cargarLista());
   }
 
@@ -82,6 +91,7 @@ class _EstadoPantallaRevision extends State<PantallaRevision> {
     _sesion.removeListener(_actualizarPendientes);
     _motivo.dispose();
     _focoMotivo.dispose();
+    _desplazamientoRevision.dispose();
     super.dispose();
   }
 
@@ -162,6 +172,8 @@ class _EstadoPantallaRevision extends State<PantallaRevision> {
   /// Abre REV-02: el detalle (los órdenes de los candidatos) y las dos imágenes.
   Future<void> _abrir(RevisionPendiente p) async {
     final actual = ++_generacion;
+    _altoRevision = null;
+    _espacioDespues = null;
     _soltarImagenes();
     _motivo.clear();
     setState(() {
@@ -352,7 +364,13 @@ class _EstadoPantallaRevision extends State<PantallaRevision> {
           cuerpo: _vistaLista(),
         );
       case _Vista.revisar:
-        return _marco(titulo: titulo, cuerpo: _vistaRevisar(p!));
+        return _marco(
+          titulo: titulo,
+          cuerpo: NotificationListener<ScrollMetricsNotification>(
+            onNotification: _ajustarDesplazamientoRevision,
+            child: _vistaRevisar(p!),
+          ),
+        );
       case _Vista.errorImagen:
         return _marco(
           titulo: titulo,
@@ -491,11 +509,48 @@ class _EstadoPantallaRevision extends State<PantallaRevision> {
     );
   }
 
+  void _registrarDesplazamiento() {
+    final posicion = _desplazamientoRevision.position;
+    if (posicion.hasContentDimensions && posicion.viewportDimension == _altoRevision) {
+      _espacioDespues = posicion.extentAfter;
+    }
+  }
+
+  bool _ajustarDesplazamientoRevision(ScrollMetricsNotification aviso) {
+    if (aviso.depth != 0 || !_desplazamientoRevision.hasClients) return false;
+    final altoAnterior = _altoRevision;
+    final espacioAnterior = _espacioDespues;
+    final medidas = aviso.metrics;
+    _altoRevision = medidas.viewportDimension;
+    _espacioDespues = medidas.extentAfter;
+    if (altoAnterior == null || espacioAnterior == null || medidas.viewportDimension >= altoAnterior) return false;
+    final novedades = _sesion.novedades;
+    if (!novedades.sinActualizar && novedades.casosNuevos == 0) return false;
+
+    final grupo = _motivoYGuardado.currentContext?.size;
+    final progreso = _progresoGuardado.currentContext?.size;
+    final espacioFinal = _margenRevision + (progreso?.height ?? 0);
+    // Al reducirse el espacio, conserva el botón que ya estaba entero si también cabe el motivo.
+    if (grupo != null && espacioAnterior <= espacioFinal && grupo.height <= medidas.viewportDimension) {
+      final espacio = math.max(espacioAnterior, espacioFinal + grupo.height - medidas.viewportDimension);
+      final posicion = _desplazamientoRevision.position;
+      final destino = math.max(posicion.minScrollExtent, posicion.maxScrollExtent - espacio);
+      if (posicion.pixels < destino) posicion.jumpTo(destino);
+    } else if (_focoMotivo.hasFocus) {
+      final campo = _campoMotivo.currentContext;
+      if (campo != null) {
+        unawaited(Scrollable.ensureVisible(campo, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd));
+      }
+    }
+    return false;
+  }
+
   // REV-02 y REV-03
   Widget _vistaRevisar(RevisionPendiente p) {
     const estiloEtiqueta = TextStyle(fontSize: 15, color: Colores.texto, fontWeight: FontWeight.w600);
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(_margenRevision),
+      controller: _desplazamientoRevision,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -568,25 +623,33 @@ class _EstadoPantallaRevision extends State<PantallaRevision> {
           const SizedBox(height: 16),
           const EtiquetaCampo('Motivo de la decisión *', estilo: estiloEtiqueta),
           const SizedBox(height: 6),
-          CampoTexto(
-            etiqueta: 'Motivo de la decisión *',
-            controlador: _motivo,
-            focusNode: _focoMotivo,
-            soloLectura: _guardando,
-            conError: _errorMotivo != null,
-            lineas: 3,
-            alCambiar: (_) {
-              if (_errorMotivo != null) setState(() => _errorMotivo = null);
-            },
+          Column(
+            key: _motivoYGuardado,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              CampoTexto(
+                key: _campoMotivo,
+                etiqueta: 'Motivo de la decisión *',
+                controlador: _motivo,
+                focusNode: _focoMotivo,
+                soloLectura: _guardando,
+                conError: _errorMotivo != null,
+                lineas: 3,
+                alCambiar: (_) {
+                  if (_errorMotivo != null) setState(() => _errorMotivo = null);
+                },
+              ),
+              if (_errorMotivo != null) MensajeCampo(_errorMotivo!),
+              const SizedBox(height: 20),
+              Boton(
+                texto: 'Guardar decisión',
+                alTocar: () => unawaited(_guardar()),
+                deshabilitado: _guardando || _captura == null || _referencia == null,
+              ),
+            ],
           ),
-          if (_errorMotivo != null) MensajeCampo(_errorMotivo!),
-          const SizedBox(height: 20),
-          Boton(
-            texto: 'Guardar decisión',
-            alTocar: () => unawaited(_guardar()),
-            deshabilitado: _guardando || _captura == null || _referencia == null,
-          ),
-          if (_guardando) const Padding(padding: EdgeInsets.only(top: 12), child: Espera()),
+          if (_guardando)
+            Padding(key: _progresoGuardado, padding: const EdgeInsets.only(top: 12), child: const Espera()),
         ],
       ),
     );
