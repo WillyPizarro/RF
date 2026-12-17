@@ -87,8 +87,8 @@ Bloque más claro: el 3 por poco con el ajuste encendido, ninguno con el ajuste 
 | App de M-19 antes de cada desinstalación | SHA-256 completo igual al del archivo, `ca8237dd2610…` |
 | App de M-19 repuesta al final | SHA-256 completo igual al del archivo |
 | "Vibración al tocar" original | Apagada, y apagada al cierre |
-| Apagado de pantalla original | No anotado. El humano no lo recuerda. 10 minutos durante la prueba |
-| Apertura e ingreso con la app repuesta | Pendiente de la confirmación del humano |
+| Apagado de pantalla original | No anotado. El humano no lo recuerda. 10 minutos durante la prueba. El valor final lo elige el humano |
+| Apertura e ingreso con la app repuesta | Correctos, confirmados por el humano |
 
 **NO VERIFICADO.** El S26, el APK de release, otros modos de sonido, el ahorro de batería apagado y la alternativa con `VIBRATE`.
 
