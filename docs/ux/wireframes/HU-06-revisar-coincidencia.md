@@ -106,12 +106,16 @@
 │ Resultado inicial:           │
 │ Posible coincidencia —       │
 │ requiere revisión            │
-│ Revisión: coincidencia       │
-│ confirmada por el revisor    │  ← o "descartada" / "no concluyente"
+│ Posible coincidencia         │
+│ confirmada por el revisor.   │
+│ Verifique la identidad con   │
+│ el DNI antes de actuar.      │
 │                     [PA 28]  │
 │ 18/11 09:45                  │
 │ [Motivo del revisor   PA 27] │
 ```
+- **Confirmada** (HU-13, CONTRATO-HU-06 v1.4, 2026-12-17): el texto del dibujo reemplaza a "Revisión: coincidencia confirmada por el revisor". Debajo van el código, el nombre y "Ver foto de referencia" de cada candidato: ver [HU-13-foto-referencia-agente.md](HU-13-foto-referencia-agente.md).
+- **Descartada:** "Revisión: coincidencia descartada por el revisor". **No concluyente:** "Revisión: no concluyente — verifique por otros medios". Sin foto, código ni nombre, y sin un espacio que sugiera que existen.
 - Si sigue pendiente: "Estado: Pendiente de revisión" (E3).
 - Si venció: en lugar del resultado de la revisión muestra "No concluyente — verifique por otros medios", con la marca PA 23 (ADR-0008, provisional).
 - PA 28: la redacción tras la revisión es provisional y no debe leerse como "identificado".
