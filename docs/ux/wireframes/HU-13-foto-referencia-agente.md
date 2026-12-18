@@ -134,6 +134,7 @@ E3, E5 y E6 no tienen pantalla nueva: son rechazos del servidor, o pantallas que
 │ [        Reintentar        ] │
 ```
 - Un solo bloque y un solo "Reintentar", que recupera el código, el nombre y el aviso. Sin "Ver foto de referencia" (decisión 4).
+- **Pausa tras recuperarse (CONTRATO-HU-13 v1.3):** durante los 500 ms siguientes a que aparecen, "Ver foto de referencia" y "Avisar al 105 (simulado)" ignoran los toques. No se ven ni se anuncian desactivados, y no se mueven. Así un doble toque en "Reintentar" no abre una foto ni el aviso.
 - **Texto propio de VER-02, aprobado por el humano el 2026-12-17.** El de A13 habla solo del aviso al 105, y el agente podía creer que los datos de la persona no existen. PLA-05 sigue con el texto de A13.
 - Solo cambia el texto visible. El estilo del bloque, "Comprobando…", la etiqueta del lector en "Reintentar" y el foco al recuperarse siguen como en HU-09 (A13).
 
