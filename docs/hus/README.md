@@ -18,7 +18,7 @@ Fuente: `PRD.md` (2026-11-18). Rol: BA. Skill: `escribir-hus`. Estado: **aprobad
 | [HU-10](HU-10-consultas-complementarias-placa.md) | Consultar datos del vehículo y papeletas de una placa (simulado) | Usuario en campo | Consultas complementarias de placa (decisión del 2026-11-20) |
 | [HU-11](HU-11-revisor-web-alarmas.md) | Revisar coincidencias en una página web, con alarmas | Revisor humano | **Postergada** el 2026-12-16, sin desarrollo hasta nueva orden |
 | [HU-12](HU-12-avisos-en-la-app.md) | Recibir avisos de revisión en la app | Revisor humano y usuario en campo | Avisos en la app (decisión del 2026-12-16; **aprobada el 2026-12-16**) |
-| [HU-13](HU-13-foto-referencia-agente.md) | Ver la foto de referencia tras la confirmación del revisor | Usuario en campo | Excepción al alcance congelado (decisión del 2026-12-17; **redacción pendiente de aprobación**) |
+| [HU-13](HU-13-foto-referencia-agente.md) | Ver la foto de referencia tras la confirmación del revisor | Usuario en campo | Ajustes acotados (decisión del 2026-12-17; **aprobada el 2026-12-17**) |
 
 ## Otros documentos del BA
 
@@ -48,9 +48,9 @@ Fuente: `PRD.md` (2026-11-18). Rol: BA. Skill: `escribir-hus`. Estado: **aprobad
 | C6 | La foto con varias personas (2026-11-20) contradice ADR-0002 y ADR-0004, que exigen "un solo rostro" en el dispositivo y en el servidor | HU-05 E2 deja de rechazar por varios rostros; ARCH debe actualizar los ADR | Nada de negocio: es tarea de ARCH |
 | C8 | HU-12 pide vibración, aviso y número de pendientes en la app (y HU-11, postergada, sonido en la web), pero HU-06 E3 y CONTRATO-HU-06 dicen "ninguna alerta" y "sin badges, sonidos ni notificaciones" | Los avisos solo informan que hay trabajo pendiente o que un caso se cerró; ninguna alerta ni acción operativa antes de la revisión humana | Nada de negocio si se aprueba HU-12: LEAD y UX ajustan contrato y wireframes |
 | C9 | HU-12 (y HU-11) exige que la consulta automática no prolongue la sesión y que escribir cuente como actividad, pero CONTRATO-HU-01 §3 cuenta toda solicitud autenticada y toda renovación, y §4 solo cuenta los toques | HU-12 E4 manda: solo cuentan las acciones de la persona, incluido escribir | Nada de negocio: LEAD y ARCH definen cómo distinguir la consulta automática |
-| C10 | HU-13 muestra al agente la foto, el código y el nombre tras la confirmación, pero CONTRATO-HU-06 §4 dice que ninguna respuesta al agente trae candidatos ni imagen, y §2 niega la foto cuando la revisión ya no está pendiente | HU-13 manda solo para el agente que consultó y solo tras "Confirmar coincidencia" | Nada de negocio: LEAD ajusta el contrato |
-| C11 | Tres textos para una coincidencia confirmada: VER-02 (HU-06), el aviso al 105 (HU-09) y HU-13 | HU-13 usa el texto del encargo; los otros dos no cambian | PA #28, y si el texto nuevo reemplaza al de VER-02 |
-| C12 | El PA #2 (opción F) pide la opinión del área legal antes de que el agente vea la foto de referencia; HU-13 la muestra sin ella | Solo en el prototipo, después de la revisión humana y con nombres y códigos sintéticos | Opinión del área legal (PA #2 y #15) |
+| C10 | HU-13 muestra al agente la foto, el código y el nombre tras la confirmación, pero CONTRATO-HU-06 §4 dice que ninguna respuesta al agente trae candidatos ni imagen | HU-13 manda solo para el agente que consultó y solo tras "Confirmar coincidencia" | Nada de negocio: el LEAD lo ajusta en CONTRATO-HU-13 §6 |
+| C11 | Había tres textos para una coincidencia confirmada: VER-02 (HU-06), el aviso al 105 (HU-09) y HU-13 | Decidido el 2026-12-17: el de HU-13 reemplaza al de VER-02; el aviso al 105 no cambia | Redacción definitiva, PA #28 |
+| C12 | El PA #2 (opción F) pide la opinión del área legal antes de que el agente vea la foto de referencia; HU-13 la muestra sin ella | Aceptado por el humano el 2026-12-17 solo en el prototipo, después de la revisión humana y con nombres y códigos sintéticos | Opinión del área legal, antes de un piloto (PA #2 y #15) |
 
 ## Puntos abiertos nuevos (surgidos al escribir las HUs)
 
@@ -134,9 +134,9 @@ Aprobados HU-05 E8 y E9, HU-09 y la propuesta de UX (vista previa con confirmaci
 - Supuestos nuevos del BA: al volver del segundo plano con la sesión activa, el revisor recibe un solo aviso; si la sesión venció, ninguno. Al tocar el aviso va a la lista de pendientes.
 - Conflictos C8 y C9. Corte: 2026-12-23; si no está probada para entonces, no entra en la demo.
 
-## HU-13 foto de referencia para el agente y guion automático en HU-03 (decisión del humano, 2026-12-17; redacción pendiente de aprobación)
+## HU-13 foto de referencia para el agente y guion automático en HU-03 (decisión del humano, 2026-12-17; aprobados el 2026-12-17)
 
 - HU-13 nueva, siete escenarios: confirmada con foto, sin confirmación no hay foto (descartada, no concluyente, pendiente o vencida), solo el agente que consultó, error al cargar, el revisor no ve más que antes, la captura se sigue borrando y más de un candidato.
-- Punto abierto principal: el revisor confirma la consulta, no a una persona. Con 2 o 3 candidatos, el supuesto provisional es mostrarlos todos sin destacar ninguno.
+- Decidido por el humano: con 2 o 3 candidatos el agente los ve todos, sin destacar ninguno; la foto se abre con un toque; sin plazo y sin opinión legal solo en el prototipo; el texto del DNI reemplaza al de VER-02 confirmada; el consentimiento de P2 cubre este uso.
 - HU-03: nuevo Escenario 6, la app pone el guion al escribir la placa a mano. La lectura con cámara y la validación del servidor no cambian.
-- Conflictos C10, C11 y C12. Corte: 2026-12-23.
+- Conflictos C10, C11 y C12. Corte: 2026-12-23; lo que no esté probado el 2026-12-22 no entra en la demo.

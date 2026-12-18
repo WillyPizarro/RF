@@ -1,6 +1,6 @@
 # HU-13: Ver la foto de referencia tras la confirmación del revisor
 
-**Estado:** redacción propuesta el 2026-12-17, **pendiente de aprobación humana (vía PM)**. El humano aprobó ese día la funcionalidad, como excepción acotada al alcance congelado. **Corte: 2026-12-23**; se propone que, si no está probada para entonces, no entre en la demo, como HU-12.
+**Estado:** **aprobada por el humano el 2026-12-17 (vía PM)**, como excepción acotada al alcance congelado. Contrato: `docs/contratos/CONTRATO-HU-13.md`. **Corte: 2026-12-23**; si no está probada el 2026-12-22, no entra en la demo.
 
 ## Historia de usuario
 Como agente (usuario en campo) que hizo una verificación de rostro
@@ -8,7 +8,7 @@ Quiero ver en el detalle de "Mis verificaciones" la foto de referencia de la per
 Para reconocer a qué persona corresponde esa verificación y comprobar su identidad antes de actuar
 
 ## Contexto
-Decisión del humano, 2026-12-17 (encargo del PM). Hoy el agente solo ve el número V-xxxx, la hora y la decisión; si hizo varias verificaciones, no sabe a cuál de sus capturas corresponde. La captura ya no existe: se borra al decidir (regla 5 de `AGENTS.md`, ADR-0008).
+PRD › Alcance — Incluye › Componente 2 › "Ajustes acotados" (decisión del humano, 2026-12-17). Hoy el agente solo ve el número V-xxxx, la hora y la decisión; si hizo varias verificaciones, no sabe a cuál de sus capturas corresponde. La captura ya no existe: se borra al decidir (regla 5 de `AGENTS.md`, ADR-0008).
 
 Depende de HU-06 (la decisión y el detalle, VER-02), HU-07 (bitácora) y HU-08 (simulador, de donde sale la foto). Convive con HU-09 (el aviso al 105 se pulsa en el mismo detalle) y HU-12 (el aviso que lleva a ese detalle).
 
@@ -23,7 +23,7 @@ Característica: Foto de referencia para el agente tras la confirmación
     Y que el revisor eligió "Confirmar coincidencia"
     Cuando el agente abre el detalle de esa verificación en "Mis verificaciones"
     Entonces ve el código de requisitoria y el nombre sintético de la persona de la lista, con la opción "Ver foto de referencia"
-    Y ve el texto "Posible coincidencia confirmada por el revisor. Verifique la identidad con el DNI antes de actuar."
+    Y ve el texto "Posible coincidencia confirmada por el revisor. Verifique la identidad con el DNI antes de actuar.", en lugar de "Revisión: coincidencia confirmada por el revisor"
     Y no ve su captura, el score, el motivo ni el nombre del revisor
     Y en ningún caso aparece la palabra "identificado"
     Cuando toca "Ver foto de referencia"
@@ -111,7 +111,7 @@ Característica: Foto de referencia para el agente tras la confirmación
     Y el agente solo puede ver la foto de referencia, nunca la captura
 ```
 
-### Escenario 7 — Caso borde: más de un candidato (supuesto del BA, depende del punto abierto 1)
+### Escenario 7 — Caso borde: más de un candidato
 ```gherkin
   Escenario: La verificación confirmada tiene dos o tres candidatos
     Dado que el revisor confirmó una verificación con más de un candidato
@@ -123,32 +123,37 @@ Característica: Foto de referencia para el agente tras la confirmación
 ```
 
 ## Supuestos
-Los marcados *(BA)* o *(LEAD)* no venían en el encargo y se aprueban con esta HU.
+Decisiones del humano (2026-12-17):
+
+- Con 2 o 3 candidatos el agente los ve todos, sin destacar ninguno (Escenario 7).
+- La foto se abre con un toque, no sola al entrar al detalle: así cada registro de la bitácora es una apertura real. El código y el nombre se ven sin tocar nada y no generan ese registro.
+- En el prototipo no hay plazo para ver la foto; cada apertura queda en la bitácora.
+- Se acepta sin opinión del área legal, solo en el prototipo.
+- El texto del DNI reemplaza al que mostraba el detalle de una verificación confirmada.
+- El consentimiento firmado de P2, integrante del equipo, cubre que su foto se muestre al agente con un código y un nombre ficticios. Lo confirmó el humano; el BA no revisó el documento. No alcanza a otras personas.
+
+Los marcados *(BA)* no venían en el encargo y quedaron aprobados con esta HU.
 
 - *(BA)* La historia dice "comprobar su identidad antes de actuar" en lugar de "a quién debo detener", como decía el encargo: una posible coincidencia no basta para detener a alguien, y el propio texto de la pantalla pide verificar el DNI primero.
-- *(BA)* Con varios candidatos se muestran todos (Escenario 7), igual que en el aviso al 105 (CONTRATO-HU-09, P2). Es provisional.
-- *(LEAD)* La foto se abre con un toque, no sola al entrar al detalle: así cada registro de la bitácora es una apertura real. El código y el nombre se ven sin tocar nada y no generan ese registro.
 - *(BA)* La foto solo se muestra en pantalla: no se guarda en el teléfono y deja de estar visible al salir del detalle o al cerrarse la sesión.
 - *(BA)* Pendiente y vencida se tratan como descartada: sin foto. El encargo solo nombraba descartar y no concluyente.
 - *(BA)* Si la apertura no se puede registrar, la foto no se entrega. Es la regla que ya rige para la captura que ve el revisor (`CAPTURA_VISTA`).
-- El nombre y el código son sintéticos. La foto puede ser de un integrante del equipo que dio su consentimiento (ADR-0008); ver el punto abierto 4.
+- El nombre y el código son sintéticos. La foto puede ser de un integrante del equipo con consentimiento (ADR-0008).
 
-## Conflictos con otras fuentes (documentados, no resueltos)
-- **C10 — HU-06 y CONTRATO-HU-06.** El §4 dice que ninguna respuesta al agente trae candidatos ni imagen, y el §2 niega la foto de referencia cuando la revisión ya no está pendiente. Esta HU pide lo contrario, solo para el agente y solo tras confirmar. LEAD ajusta el contrato; lo que ve el revisor no cambia.
-- **C11 — Redacción de la coincidencia confirmada.** Hay tres textos para el mismo hecho: "Revisión: coincidencia confirmada por el revisor" (HU-06, VER-02), "Posible coincidencia — requiere revisión" (HU-09, aun después de confirmar) y el que propone esta HU. Falta decidir si el nuevo reemplaza al de VER-02 o se suma (PA #28). HU-12 E2 remite a los textos de HU-06, así que cambiaría con ellos.
-- **C12 — PRD PA #2, opción F.** Dice que, para que el agente vea la foto de referencia, "hace falta la opinión del área legal y la evaluación de impacto (dato biométrico)". Esta HU la muestra sin esa opinión. No es la opción F: la foto llega después de la decisión del revisor, no antes.
+## Conflictos con otras fuentes
+- **C10 — HU-06 y CONTRATO-HU-06.** El §4 dice que ninguna respuesta al agente trae candidatos ni imagen. Esta HU hace la excepción: solo el agente que consultó y solo tras confirmar. La recoge el LEAD en CONTRATO-HU-13 §6; lo que ve el revisor no cambia.
+- **C11 — Redacción de la coincidencia confirmada. Resuelto para el prototipo** (humano, 2026-12-17): en el detalle, el texto del DNI reemplaza a "Revisión: coincidencia confirmada por el revisor". HU-12 E2 remite a los textos de HU-06; para la confirmada vale el nuevo. El aviso al 105 (HU-09) sigue con "Posible coincidencia — requiere revisión". La redacción definitiva depende del PA #28.
+- **C12 — PRD PA #2, opción F.** Dice que, para que el agente vea la foto de referencia, "hace falta la opinión del área legal y la evaluación de impacto (dato biométrico)". El humano aceptó mostrarla sin esa opinión solo en el prototipo; queda como brecha para un piloto. No es la opción F: la foto llega después de la decisión del revisor, no antes.
 - **HU-09:** sin choque. El aviso al 105 sigue sin llevar fotos y se pulsa igual.
 - **HU-12:** sin choque con los avisos, que siguen sin decisión, nombres ni fotos. La foto solo aparece en el detalle.
-- **PRD › Alcance:** llama a los avisos en la app "única excepción al alcance congelado". Falta que el PM agregue esta HU.
 
 ## Puntos abiertos
-1. **Nuevo, bloquea el Escenario 7.** El revisor confirma la consulta, no a una persona (HU-06). Con 2 o 3 candidatos, ¿el agente ve a todos, o el revisor debe señalar a cuál confirma? Ver a todos pone ante el agente fotos de personas que quizá el revisor no reconoció. Señalar a uno cambia HU-06 y su pantalla. *Mientras tanto:* todos, sin destacar ninguno.
-2. **Nuevo.** ¿Hasta cuándo puede el agente ver la foto de una verificación confirmada: siempre, por un plazo, o mientras la requisitoria siga vigente? *Mientras tanto:* sin plazo propio; cada apertura queda en la bitácora.
-3. PRD PA #2 (opción F) y PA #15: ¿el área legal acepta que el agente vea la foto, el código y el nombre de la persona de la lista? *Mientras tanto:* solo en el prototipo, con nombres y códigos sintéticos.
-4. **Nuevo.** ¿El consentimiento firmado por los integrantes del equipo cubre que su foto se muestre al agente en su teléfono, junto a un nombre y un código de requisitoria ficticios? **NO VERIFICADO** por el BA; lo revisa el humano antes de la demo.
-5. PRD PA #28: ¿con qué redacción se comunica la coincidencia confirmada? *Mientras tanto:* el texto del Escenario 1 (ver C11).
-6. PRD PA #27: ¿el agente ve el motivo de la decisión del revisor? *Mientras tanto:* no. Al mostrar la foto, el agente puede preguntar por qué se confirmó.
-7. PRD PA #26: ¿el revisor ve el score? *Mientras tanto:* ni el revisor ni el agente lo ven. Esta HU no lo cambia.
+1. Para un piloto: con 2 o 3 candidatos, ¿el revisor debe señalar a cuál confirma? Hoy confirma la consulta, así que el agente puede ver fotos de personas que el revisor quizá no reconoció. *Mientras tanto:* todos, sin destacar ninguno (aprobado).
+2. Para un piloto: ¿hasta cuándo puede el agente ver la foto de una verificación confirmada: siempre, por un plazo, o mientras la requisitoria siga vigente? *Mientras tanto:* sin plazo (aprobado).
+3. PRD PA #2 (opción F) y PA #15: ¿el área legal acepta que el agente vea la foto, el código y el nombre de la persona de la lista? *Mientras tanto:* solo en el prototipo, con nombres y códigos sintéticos (aprobado).
+4. PRD PA #28: ¿con qué redacción definitiva se comunica la coincidencia confirmada? Falta la validación del área legal. *Mientras tanto:* el texto del Escenario 1 (aprobado).
+5. PRD PA #27: ¿el agente ve el motivo de la decisión del revisor? *Mientras tanto:* no. Al mostrar la foto, el agente puede preguntar por qué se confirmó.
+6. PRD PA #26: ¿el revisor ve el score? *Mientras tanto:* ni el revisor ni el agente lo ven. Esta HU no lo cambia.
 
 ## Fuera de alcance
 - Conservar o mostrar la captura del agente después de la decisión.

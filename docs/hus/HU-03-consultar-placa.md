@@ -58,7 +58,7 @@ Característica: Consulta de placa
     Y la consulta queda registrada en la bitácora
 ```
 
-### Escenario 6 — Guion automático al escribir (decisión del humano, 2026-12-17; redacción pendiente de aprobación)
+### Escenario 6 — Guion automático al escribir (aprobado por el humano el 2026-12-17; CONTRATO-HU-13, parte B)
 ```gherkin
   Esquema del escenario: El usuario escribe la placa a mano
     Dado que el usuario está en el campo de la placa
