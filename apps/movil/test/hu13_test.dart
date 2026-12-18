@@ -137,6 +137,13 @@ Finder botonFoto(int orden, int cantidad) => find.bySemanticsLabel(
   cantidad == 1 ? abrirFoto : '$abrirFoto, candidato $orden de $cantidad',
 );
 
+Future<void> pintarSinAvanzar(WidgetTester t, Finder control) async {
+  for (var frame = 0; frame < 8 && control.evaluate().isEmpty; frame++) {
+    await t.pump();
+  }
+  expect(control, findsOneWidget);
+}
+
 Future<Offset> recuperarSinDatos(
   Prueba p,
   AvisoFalso av, {
@@ -158,11 +165,7 @@ Future<Offset> recuperarSinDatos(
   expect(texto(A.avisar), findsNothing);
   respuesta.complete(Resp(200, av.vista));
   // Pintar la recuperación manteniendo el reloj en el instante de la respuesta.
-  final aviso = texto(A.avisar);
-  for (var frame = 0; frame < 8 && aviso.evaluate().isEmpty; frame++) {
-    await t.pump();
-  }
-  expect(aviso, findsOneWidget);
+  await pintarSinAvanzar(t, texto(A.avisar));
   return centro;
 }
 
@@ -185,6 +188,52 @@ final class ArchivosObservados extends IOOverrides {
 }
 
 void main() {
+  conReloj('un reintento fallido no acorta la pausa del siguiente', (
+    t,
+  ) async {
+    final p = Prueba(t, 'agente');
+    final av = instalar(p);
+    instalarFotos(p);
+    final fallo = Completer<Resp>();
+    final exito = Completer<Resp>();
+    av.respuestaGet = (_) => switch (av.gets.length) {
+      1 => red,
+      2 => fallo.future,
+      _ => exito.future,
+    };
+    await abrir(p);
+    await esperar(t, texto(sinDatos));
+    final reintentar = find.bySemanticsLabel(A.reintentarEtiqueta);
+    await toque(t, reintentar);
+    expect(av.gets, hasLength(2));
+    fallo.complete(red);
+      await t.pump();
+    final instanteDelFallo = t.binding.clock.now();
+    await t.pump(const Duration(milliseconds: 200));
+    await pintarSinAvanzar(t, reintentar);
+    esperaHabilitado(t, reintentar, true);
+    await toque(t, reintentar);
+    expect(av.gets, hasLength(3));
+    expect(
+      t.binding.clock.now().difference(instanteDelFallo),
+      const Duration(milliseconds: 200),
+    );
+    exito.complete(Resp(200, av.vista));
+    await pintarSinAvanzar(t, texto(A.avisar));
+    final foto = botonFoto(1, 1);
+
+    await t.pump(const Duration(milliseconds: 400));
+    await toque(t, foto);
+    if (pedidosFoto(p).isNotEmpty) await esperarFotos(t);
+    sinAccionEnVer02(p, av);
+
+    await t.pump(const Duration(milliseconds: 101));
+    sinAccionEnVer02(p, av);
+    await toque(t, foto);
+    expect(pedidosFoto(p).map((r) => r.toString()), [rutaFoto(1)]);
+    await esperarFotos(t);
+  });
+
   for (final cantidad in [1, 2, 3]) {
     conReloj(
       'M-9: dos toques en el centro de Reintentar con $cantidad candidatos',

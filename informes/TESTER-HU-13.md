@@ -1,6 +1,6 @@
 # HU-13 · Pruebas de M-4 y M-5
 
-Contrato HU-13 v1.3 y adendas 1 a 4 del encargo. Los casos móviles montan la app con `MockClient` y datos sintéticos. Las imágenes de prueba se generan durante la ejecución.
+Contrato HU-13 v1.3 y adendas 1 a 4 del encargo. Se conserva como regresión el caso de la adenda 5, retirada en `1bc50f9`. Los casos móviles montan la app con `MockClient` y datos sintéticos. Las imágenes de prueba se generan durante la ejecución.
 
 | Contrato | Evidencia automatizada |
 |---|---|
@@ -12,6 +12,7 @@ Contrato HU-13 v1.3 y adendas 1 a 4 del encargo. Los casos móviles montan la ap
 | §3 · Errores por candidato, reintento, API anterior, 15 s, 401/403, sin datos v1.2 y estados sin confirmar | `hu13_test.dart` · casos de error, expiración, recuperación de datos y estados de revisión |
 | §3 · Respuesta tardía, salida por Atrás o AVI-01, vencimiento, retención | `hu13_test.dart` · cambio de consulta y pruebas de archivos Dart, caché de Flutter y almacén seguro simulado |
 | §3 v1.3 · Pausa tras recuperar «sin datos» | `hu13_test.dart` · nueve casos `M-9`. Segundo toque en el centro de «Reintentar» para uno, dos y tres candidatos, las tres fotos y el aviso a 499 y 500 ms, y ambas acciones sin pausa en la primera carga |
+| Regresión · Un reintento fallido no acorta la siguiente pausa | `hu13_test.dart` · el segundo reintento sale bien 200 ms después del fallo. Se descarta el toque a 400 ms del éxito y se acepta un nuevo toque a 501 ms. Aprobado en `820c163` |
 | §4–5 · Lectura manual, pegado, borrado, cursor, regex del catálogo, ambigüedad, validación remota, actividad y cámara | `hu13_guion_test.dart` · 19 casos, incluidos los cuatro de la adenda 3. `test_hu13_referencia.py` · `test_api_no_completa_el_guion` verifica el 422 en la API real |
 
 ## Pruebas existentes actualizadas
@@ -39,6 +40,7 @@ Desde `apps/movil`:
 flutter test --no-pub --reporter expanded test/hu13_guion_test.dart test/hu13_bitacora_test.dart test/hu13_test.dart
 flutter test --no-pub --reporter expanded --name 'VER-02|vista previa automática' test/hu06_test.dart test/hu09_test.dart test/hu12_test.dart
 flutter test --no-pub --reporter expanded --name M-9 test/hu13_test.dart
+flutter test --no-pub --reporter expanded --name 'un reintento fallido' test/hu13_test.dart
 ```
 
 Desde la raíz, con el proyecto y los volúmenes aislados del turno de Docker y una carpeta de galería de prueba sin fotos previas de los tres candidatos:
