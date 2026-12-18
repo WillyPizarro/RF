@@ -76,3 +76,18 @@ UX conforme → suite completa, una sola vez y con mi orden → teléfonos el ma
 
 - El contrato pide entregar **la misma foto que vio el revisor**. Basta con comprobar el estado, el tipo, que no esté vacía y que los primeros bytes correspondan a JPEG o PNG. Si después no abre, la app muestra el error de §3.
 - Hazlo antes de la M-3, en un commit aparte, y avisa: `ESTADO DEV: HU-13 M-6, <commit>`. El resto de `8a2fd87` no cambia.
+
+## Adenda 3 (2026-12-17): el guion mientras el teclado compone, y al pegar
+
+Precisión de CONTRATO-HU-13 §4, para los dos. El contrato no cambia: "al completar la placa, el campo muestra `ABC-123`".
+
+| Caso | Salida esperada |
+|---|---|
+| El teclado tiene el texto en composición (`composing` activo) y se escriben minúsculas | Se ven en mayúsculas en ese momento, como antes de HU-13 |
+| El teclado tiene el texto en composición y se completa `ABC123` | `ABC-123` **en ese momento**, sin esperar a salir del campo ni a que el teclado termine |
+| Borrar, con o sin composición | El guion no reaparece, y tampoco cuando la composición termina después de borrar |
+| Pegar `ABC123` encima de un texto más largo, como `XYZ-987` | `ABC-123`: es un reemplazo, no un borrado |
+
+- **M-7 · DEV.** Revisión de `6b7f718`: mientras hay composición el campo devuelve el texto sin tocarlo, y un reemplazo más corto se toma como borrado. Corrígelo en un commit aparte, solo de la parte B, **antes de seguir con la M-3**. Aviso: `ESTADO DEV: HU-13 M-7, <commit>`.
+- **TESTER.** Suma estos casos a tus pruebas del guion, con `TextEditingValue` y su `composing`.
+- En un teclado real sigue **NO VERIFICADO** hasta el martes 22, en el S23 y el S26.
