@@ -1,8 +1,8 @@
 # CONTRATO — HU-13 Foto de referencia para el agente, y guion automático de la placa (HU-03)
 
 **Tipo:** Feature
-**Versión:** v1.1
-**Estado:** **APROBADO por el humano (vía PM), 2026-12-17**, con las decisiones 1 a 5 y las respuestas de abajo · **v1.1:** textos y estados fijados por el UX (`7dfd761`), dentro de lo que permitía la v1
+**Versión:** v1.2
+**Estado:** **APROBADO por el humano (vía PM), 2026-12-17**, con las decisiones 1 a 5 y las respuestas de abajo · **v1.1:** textos y estados fijados por el UX (`7dfd761`), dentro de lo que permitía la v1 · **v1.2 aprobada (humano vía PM, 2026-12-17)**: texto de "sin datos"
 **Origen:** encargo del PM del 2026-12-17 (el humano aprobó la funcionalidad, como excepción al alcance congelado) · `docs/hus/HU-13-foto-referencia-agente.md` · `docs/hus/HU-03-consultar-placa.md`, escenario 6
 **Rama:** `hu-13`, desde `revisor-web` `da6aff6`. Worktree `Movil_Buscador-hu13`. **PR separado, después del despliegue de HU-12**
 **Corte:** si el martes 2026-12-22 no está en verde, queda fuera de la entrega del 30
@@ -60,7 +60,7 @@ Ver solo el código y el nombre al abrir el detalle **no** genera `REFERENCIA_VI
 
 ### 3. App: VER-02
 
-**v1.1:** los textos, estados, orden, foco y anuncios del lector son los de `docs/ux/wireframes/HU-13-foto-referencia-agente.md` (`7dfd761`), salvo su "Observación para el LEAD y el PM", que no rige. Agrega "Cargando foto de referencia…" y el rótulo "Foto de referencia", y precisa que abrir AVI-01 también suelta la foto.
+**v1.1:** los textos, estados, orden, foco y anuncios del lector son los de `docs/ux/wireframes/HU-13-foto-referencia-agente.md` (`7dfd761`). Para "sin datos" manda el texto de la v1.2, abajo. Agrega "Cargando foto de referencia…" y el rótulo "Foto de referencia", y precisa que abrir AVI-01 también suelta la foto.
 
 | Caso | Salida esperada | Origen |
 |---|---|---|
@@ -71,7 +71,7 @@ Ver solo el código y el nombre al abrir el detalle **no** genera `REFERENCIA_VI
 | Dos o tres candidatos | Todos, en su orden, con "Candidato n de N", código, nombre y su propio botón. Antes de ellos: **"Hay varias posibles coincidencias. El revisor no señaló cuál."** Ninguno destacado | E7 · respuesta 1 |
 | Falla la foto: red, más de 15 s, estado distinto de `200` o imagen que no abre | "No se pudo cargar la foto de referencia; intente nuevamente" y "Reintentar", solo en ese candidato. Nunca la foto de otro ni un resultado negativo | E4 · regla 7 |
 | `401` y `403` | Como en el resto de la app | CONTRATO-HU-01, HU-02 |
-| Falla la carga del código y el nombre | Sin botón de foto: una foto nunca sale sin saber de quién es. Queda el error de HU-09 (A13) con su "Reintentar", que recupera las dos cosas | DECISIÓN PROPUESTA 4 |
+| Falla la carga del código y el nombre | Sin botón de foto: una foto nunca sale sin saber de quién es. Queda el bloque de HU-09 (A13) con su "Reintentar", que recupera las dos cosas. **v1.2:** en VER-02 el texto es **"No se pudieron cargar los datos de la persona ni el aviso simulado al 105; intente nuevamente"** | DECISIÓN PROPUESTA 4 |
 | El aviso al 105 ya se registró | La foto, el código y el nombre se siguen viendo | CONTRATO-HU-09 §1.1 |
 | Sin confirmar | VER-02 igual que hoy, sin ninguna señal de que haya una persona | E2 |
 | Salir de VER-02, cerrar la sesión o que venza | La foto se suelta. Vivió solo en memoria: ni en disco, ni en caché, ni en el almacén seguro | BA · ADR-0008 |
@@ -205,3 +205,4 @@ Las fechas son límites. Suponen que la aprobación llega **el viernes 18 antes 
 |---|---|---|---|---|
 | v1 | 2026-12-17 | Versión inicial | Encargo del PM | Humano (vía PM), 2026-12-17 |
 | v1.1 | 2026-12-17 | §3: textos, estados y accesibilidad de VER-02 fijados por el UX | La v1 lo dejaba al UX antes de las pruebas | LEAD, informado al PM |
+| v1.2 | 2026-12-17 | §3: texto de "sin datos" en VER-02 | El de A13 no decía que faltaban los datos de la persona (UX, `7dfd761`) | Humano (vía PM), 2026-12-17 |

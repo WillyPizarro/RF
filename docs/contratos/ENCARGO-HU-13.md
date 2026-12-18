@@ -63,3 +63,16 @@ UX conforme → suite completa, una sola vez y con mi orden → teléfonos el ma
 - **"Sin datos":** rige el texto A13 de HU-09 tal cual. Hay una propuesta del UX para cambiarlo, sin decidir: si se acepta, lo aviso en otra adenda. Nadie se adelanta.
 - A las capturas de la M-3 se suman "cargando foto" y una foto horizontal.
 - Al recuperar "sin datos", revisa que "Ver foto de referencia" no quede justo donde estaba "Reintentar". Si pasa, anótalo en el informe con una captura; no lo cambies.
+
+## Adenda 2 (2026-12-17)
+
+**1. Para los dos: texto de "sin datos" en VER-02** (CONTRATO-HU-13 v1.2, CONTRATO-HU-09 v1.10). Reemplaza el segundo punto de la adenda 1.
+
+- VER-02: "No se pudieron cargar los datos de la persona ni el aviso simulado al 105; intente nuevamente".
+- PLA-05 sigue con el de A13. El resto de A13 no cambia en ninguna de las dos, incluida la etiqueta "Reintentar, aviso al 105 (simulado)".
+- TESTER: actualiza la prueba de HU-09 que espere el texto anterior en VER-02, si la hay, y nómbrala en el informe.
+
+**2. M-6 · DEV, validar la foto sin decodificarla entera** (revisión de `8a2fd87`). `fotoParaAgente` lee todos los píxeles de la imagen. Dos problemas: una foto que el revisor sí vio se puede rechazar si Java no soporta su color, y una foto de cámara ocupa decenas de MB en una API con memoria limitada.
+
+- El contrato pide entregar **la misma foto que vio el revisor**. Basta con comprobar el estado, el tipo, que no esté vacía y que los primeros bytes correspondan a JPEG o PNG. Si después no abre, la app muestra el error de §3.
+- Hazlo antes de la M-3, en un commit aparte, y avisa: `ESTADO DEV: HU-13 M-6, <commit>`. El resto de `8a2fd87` no cambia.
