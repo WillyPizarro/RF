@@ -4,7 +4,7 @@
 
 ## Resultado
 
-**VERDE en local**, con los puntos NO VERIFICADO de abajo. La unidad **no se cierra** hasta probar el APK de *release* en los teléfonos (martes 22). La parte 3 (VER-02 encima) **no se hace**: el PM confirmó el 2026-12-16 la versión base aprobada por el humano. Queda como mejora futura.
+**VERDE en local**, con los puntos NO VERIFICADO de abajo. **El APK de *release* se probó en el S23 y el S26 el 2026-12-17**, con lo informado por el humano (sección "Teléfonos"). Falta la API en el VPS: la unidad se cierra después de desplegar y comprobar. La parte 3 (VER-02 encima) **no se hace**: el PM confirmó el 2026-12-16 la versión base aprobada por el humano. Queda como mejora futura.
 
 | Corrida del LEAD | Sobre | Resultado |
 |---|---|---|
@@ -14,6 +14,23 @@
 La API no cambió entre las dos corridas: de `434610e` a `ffe11ae` no hay cambios en `services/`, `infra/` ni `contratos/`.
 
 **Vibración en el S23** (TESTER, `9caa73d`, app de depuración con `ffe11ae`): 5 de 5 con "Interacciones táctiles" encendida, 5 de 5 apagada y 0 en silencio. Uso de notificación en las 15. El observador conocía lo esperado; el registro de Android coincide con lo que anotó.
+
+## Teléfonos (2026-12-17)
+
+APK de *release* 0.2.0, sha256 `98231b19…bb20`, contra la API que ya estaba en el VPS (sin HU-12). Caras y placas sintéticas.
+
+| Parte del guion | Resultado | Fuente |
+|---|---|---|
+| A · S26: actualizar encima de la versión anterior | OK | Informado por el humano |
+| B · S23: instalar desde cero, ingresar y placa no registrada | OK | Informado por el humano; tomas 1 a 4 |
+| C · Placa y rostro con la cámara, y avisos | OK | Informado por el humano |
+| D · Los mismos avisos con los roles al revés, modo avión y vuelta a la app | OK | Informado por el humano; tomas 5 y 6 |
+| E · TalkBack | **No se hizo**, por decisión del humano | — |
+
+- **Evidencia:** solo seis capturas del S23, fuera del repositorio: permiso de instalar, cuadro "Instalar", inicio del agente, placa no registrada, dos casos pendientes y "Decisión registrada". **No prueban** la vibración, los avisos, la cámara ni nada del S26.
+- El LEAD no estuvo en la sesión. Abrió las capturas 5 y 6: muestran dos casos pendientes y una decisión registrada, con datos sintéticos.
+- **Modo silencio:** el S26 no vibró en silencio. Es lo esperado (§4 bis) y va al manual de usuario.
+- El código de la app no cambió desde ese APK (`c61a198`).
 
 ## Trazabilidad
 
@@ -52,12 +69,12 @@ Cada rol tocó solo sus rutas, salvo una excepción autorizada por el LEAD: el T
 
 ## NO VERIFICADO
 
-1. El APK de *release* con HU-12 en el S23 y el S26: avisos, vibración, placa y rostro.
-2. La API de HU-12 en el VPS.
-3. TalkBack: que lea el aviso una sola vez y que ✕ diga "Cerrar aviso".
+1. ~~El APK de *release* en los teléfonos.~~ Probado el 2026-12-17, según lo informado por el humano. No hay registro de cada aviso ni de cada vibración.
+2. La API de HU-12 en el VPS. Incluye que las consultas automáticas no mantengan viva la sesión: se comprueba allá con una prueba de unos 11 minutos.
+3. TalkBack, que no se probó por decisión del humano: que lea el aviso una sola vez y que ✕ diga "Cerrar aviso".
 4. Teclado abierto con la letra al máximo, en un teléfono.
 5. Vibración con "No molestar", con la vibración de notificaciones apagada, en un teléfono sin vibrador y en Android 12 o anterior, donde el silencio podría no bloquearla.
 
 ## Antes del PR único
 
-Control del lunes 21 · APK de *release* con `revisar_registradores_mlkit_apk.py` en verde · teléfonos el martes 22 · ADR-0022 a Aceptado solo en lo que usa HU-12, con `VIBRATE` anotado (lo pide el PM a ARCH) · OK del humano. DESPLIEGUE-01 tiene su propio veredicto: `informes/VEREDICTO-DESPLIEGUE-01-M20.md`.
+Hecho: APK de *release* (`c61a198`), teléfonos (2026-12-17) y ADR-0022 aceptado solo en lo que usa HU-12 (`2c395fe`). **Falta el OK del humano** para subir, abrir el PR, mergear, desplegar y publicar. DESPLIEGUE-01 tiene su propio veredicto: `informes/VEREDICTO-DESPLIEGUE-01-M20.md`.
