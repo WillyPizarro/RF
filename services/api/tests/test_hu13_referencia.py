@@ -61,7 +61,7 @@ def galeria_hu13(con_doble):
     segunda = carpeta / f"{PERSONAS[0]}__2.jpg"
     creadas = []
     try:
-        for archivo, contenido, _ in primeras + [(segunda, jpeg_sintetico(72), "image/jpeg")]:
+        for archivo, contenido, _ in primeras + [(segunda, jpeg_sintetico(72, "hu13-segunda"), "image/jpeg")]:
             with archivo.open("xb") as salida:
                 creadas.append(archivo)
                 salida.write(contenido)
