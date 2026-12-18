@@ -1300,7 +1300,8 @@
                     "ERROR_FUENTE",
                     "CONSULTA_BITACORA",
                     "CAPTURA_VISTA",
-                    "AVISO_105_SIMULADO"
+                    "AVISO_105_SIMULADO",
+                    "REFERENCIA_VISTA"
                   ],
                   "type": "string"
                 },
@@ -1402,6 +1403,117 @@
           },
           "503": {
             "description": "No se pudo completar la operacion o la fuente no esta disponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/consultas/{id}/referencia/{orden}": {
+      "get": {
+        "tags": ["consultas"],
+        "summary": "Ver foto de referencia del candidato",
+        "description": "Solo el agente dueño de una consulta de rostro decidida con confirmar. Cada entrega registra REFERENCIA_VISTA antes de responder. Se comprueba primero el rol, luego la consulta, su estado y finalmente el orden.",
+        "operationId": "referencia_v1_consultas__id__referencia__orden__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "orden",
+            "in": "path",
+            "required": true,
+            "description": "Orden del candidato en la consulta.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Primera foto de referencia del candidato. Registra REFERENCIA_VISTA.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              }
+            },
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión ausente, inválida o vencida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SIN_PERMISO. El rol no es agente. Registra ACCESO_DENEGADO.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CONSULTA_NO_ENCONTRADA si es ajena, inexistente o el id no es UUID. CANDIDATO_NO_ENCONTRADO si no hay un candidato con ese orden.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "REFERENCIA_NO_HABILITADA. Esta consulta no permite ver la foto de referencia.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "FUENTE_NO_DISPONIBLE registra ERROR_FUENTE. Si falla la escritura en bitácora, SERVICIO_NO_DISPONIBLE. No se entrega la imagen.",
             "content": {
               "application/json": {
                 "schema": {

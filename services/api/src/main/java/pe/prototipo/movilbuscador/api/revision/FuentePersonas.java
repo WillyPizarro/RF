@@ -1,5 +1,6 @@
 package pe.prototipo.movilbuscador.api.revision;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -14,6 +15,10 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.MemoryCacheImageInputStream;
 
 import org.springframework.stereotype.Component;
 
@@ -128,10 +133,44 @@ public class FuentePersonas {
     }
 
     public Imagen foto(String personaId) throws Falla {
+        return foto(personaId, false);
+    }
+
+    public Imagen fotoParaAgente(String personaId) throws Falla {
+        Imagen imagen = foto(personaId, true);
+        // El simulador puede etiquetar un cuerpo inválido como imagen. Validar en memoria.
+        try (var flujo = new MemoryCacheImageInputStream(new ByteArrayInputStream(imagen.contenido()))) {
+            var lectores = ImageIO.getImageReaders(flujo);
+            if (!lectores.hasNext()) {
+                throw new Falla(503, "ImagenInvalida");
+            }
+            ImageReader lector = lectores.next();
+            try {
+                if (!imagen.tipo().equalsIgnoreCase("image/" + lector.getFormatName())) {
+                    throw new Falla(503, "ImagenInvalida");
+                }
+                lector.setInput(flujo, true, true);
+                lector.read(0);
+            } finally {
+                lector.dispose();
+            }
+        } catch (IOException | RuntimeException e) {
+            throw new Falla(503, "ImagenInvalida");
+        }
+        return imagen;
+    }
+
+    private Imagen foto(String personaId, boolean validaEstado) throws Falla {
         String base = config.fuenteRequisitoriasUrl();
         Respuesta r = get(base + "/personas/" + personaId, true);
+        if (validaEstado && r.estado() != 200) {
+            throw new Falla(503, "HTTPStatusError");
+        }
         Object foto = primeraFoto(r.contenido());
         r = get(base + "/personas/" + personaId + "/fotos/" + PyTexto.str(foto), false);
+        if (validaEstado && r.estado() != 200) {
+            throw new Falla(503, "HTTPStatusError");
+        }
         String tipo = Py.strip(String.join(", ", r.tipos()).split(";", -1)[0]);
         if (!tipo.equals("image/jpeg") && !tipo.equals("image/png")) {
             throw new Falla(503, "ValueError"); // tipo de imagen no previsto

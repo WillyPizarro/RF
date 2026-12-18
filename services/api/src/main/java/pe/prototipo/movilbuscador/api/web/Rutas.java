@@ -43,6 +43,7 @@ public final class Rutas {
             // son dos rutas: un metodo que no esta da 405 con el Allow de la primera (GET).
             ruta("/v1/consultas/{id}/aviso-105", "GET"),
             ruta("/v1/consultas/{id}/aviso-105", "POST"),
+            ruta("/v1/consultas/{id}/referencia/{orden}", "GET"),
             ruta("/v1/bitacora", "GET"),
             ruta("/v1/bitacora/{registro}", "GET"));
 

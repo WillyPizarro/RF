@@ -1,5 +1,6 @@
 package pe.prototipo.movilbuscador.api.aviso;
 
+import java.math.BigInteger;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -24,6 +25,7 @@ import pe.prototipo.movilbuscador.api.revision.FuentePersonas;
 import pe.prototipo.movilbuscador.api.seguridad.Acceso;
 import pe.prototipo.movilbuscador.api.seguridad.UsuarioSesion;
 import pe.prototipo.movilbuscador.api.util.Py;
+import pe.prototipo.movilbuscador.api.util.PyTexto;
 import pe.prototipo.movilbuscador.api.web.CuerpoJson;
 import pe.prototipo.movilbuscador.api.web.ErrorApi;
 import pe.prototipo.movilbuscador.api.web.FiltroTraza;
@@ -67,6 +69,9 @@ public class AvisoControlador {
     private static final String CANDIDATOS = """
             SELECT orden, persona_ref_id FROM candidato
             WHERE consulta_id = CAST(:id AS uuid) ORDER BY orden""";
+    private static final String PERSONA_DEL_CANDIDATO = """
+            SELECT persona_ref_id FROM candidato
+            WHERE consulta_id = CAST(:id AS uuid) AND orden = :orden""";
 
     private final JdbcClient jdbc;
     private final TransactionTemplate transacciones;
@@ -92,6 +97,10 @@ public class AvisoControlador {
             if (tipo.equals("placa")) {
                 return "con_requisitoria".equals(resultado) && "completada".equals(estado);
             }
+            return rostroConfirmado();
+        }
+
+        boolean rostroConfirmado() {
             return tipo.equals("rostro") && "decidida".equals(revisionEstado) && "confirmar".equals(decision);
         }
     }
@@ -116,6 +125,63 @@ public class AvisoControlador {
     private Optional<OffsetDateTime> avisoRegistrado(String id) {
         return jdbc.sql(AVISO).param("id", id).query((rs, n) -> rs.getObject("ocurrido_en", OffsetDateTime.class))
                 .optional();
+    }
+
+    @GetMapping("/v1/consultas/{id}/referencia/{orden}")
+    public ResponseEntity<byte[]> verReferencia(HttpServletRequest request) {
+        UsuarioSesion agente = acceso.requiereRol(request, "agente");
+        String id = idDe(request);
+        int orden;
+        String persona;
+        try {
+            Consulta c = consulta(id, agente.id()).orElseThrow(AvisoControlador::noEncontrada);
+            if (!c.rostroConfirmado()) {
+                throw new ErrorApi(409, "REFERENCIA_NO_HABILITADA", "Esta consulta no permite ver la foto de referencia");
+            }
+            orden = PyTexto.entero(FiltroTraza.camino(request).split("/", -1)[5])
+                    .filter(n -> n.signum() > 0 && n.bitLength() <= 31)
+                    .map(BigInteger::intValue)
+                    .orElseThrow(AvisoControlador::candidatoNoEncontrado);
+            persona = jdbc.sql(PERSONA_DEL_CANDIDATO).param("id", c.id()).param("orden", orden)
+                    .query(String.class).optional().orElseThrow(AvisoControlador::candidatoNoEncontrado);
+        } catch (ErrorApi e) {
+            throw e;
+        } catch (RuntimeException e) {
+            LOG.atWarn().addKeyValue("tipo", e.getClass().getSimpleName()).log("referencia_no_leida");
+            throw ErrorApi.servicioNoDisponible();
+        }
+
+        FuentePersonas.Imagen imagen;
+        try {
+            imagen = fuente.fotoParaAgente(persona);
+        } catch (FuentePersonas.Falla e) {
+            LOG.atWarn().addKeyValue("tipo", e.nombre()).log("referencia_no_disponible");
+            registrarReferencia(request, agente, id, "ERROR_FUENTE", Map.of("fuente", "requisitorias-personas"));
+            throw new ErrorApi(503, "FUENTE_NO_DISPONIBLE", "No se pudo cargar la imagen; intente nuevamente");
+        }
+        registrarReferencia(request, agente, id, "REFERENCIA_VISTA", Map.of("orden", orden));
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(imagen.tipo())).body(imagen.contenido());
+    }
+
+    private static ErrorApi candidatoNoEncontrado() {
+        return new ErrorApi(404, "CANDIDATO_NO_ENCONTRADO", "El candidato no existe");
+    }
+
+    private void registrarReferencia(HttpServletRequest request, UsuarioSesion agente, String id, String tipo,
+            Map<String, Object> parametros) {
+        try {
+            transacciones.executeWithoutResult(tx -> {
+                var evento = bitacora.evento(request, tipo).usuario(agente.id(), agente.rol())
+                        .consulta(id).parametros(parametros);
+                if ("ERROR_FUENTE".equals(tipo)) {
+                    evento.resultado("error").codigoError("FUENTE_NO_DISPONIBLE");
+                }
+                evento.registrar();
+            });
+        } catch (RuntimeException e) {
+            LOG.atWarn().addKeyValue("tipo", e.getClass().getSimpleName()).log("referencia_no_registrada");
+            throw ErrorApi.servicioNoDisponible();
+        }
     }
 
     // --- §1.1 GET: vista previa (no registra nada) ------------------------------------------------
