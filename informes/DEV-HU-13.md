@@ -36,3 +36,10 @@ En `07a-ver02-sin-datos.png` y `07b-ver02-datos-recuperados.png`, «Ver foto de 
 El contrato de VER-02 actualiza el texto de la confirmación y el error A13 para rostro. En PLA-05 sigue el texto A13 de placa. No se agregaron variables de entorno, dependencias ni migraciones.
 
 La verificación en Android con TalkBack y el teclado Samsung del S23 y S26 corresponde al turno en teléfonos del encargo. La suite de aceptación y la prueba con Compose quedan a cargo del TESTER.
+
+## Traspaso DEV
+
+- **Estado.** Implementación DEV entregada, capturas revisadas por UX y M-10 retirada. La única suite pendiente es la API completa, a cargo del humano.
+- **Último commit de implementación DEV.** `820c163` (M-8). La rama estaba en `13e4924` antes de este traspaso, con la prueba de regresión de la pausa incorporada por TESTER.
+- **Martes 22.** En S23, probar la foto con el APK de depuración, la API local por cable y caras sintéticas. Comprobar varios candidatos, reintentos, pausa, bitácora y foco con TalkBack. En S23 y S26, comprobar el guion con el APK de release y el teclado Samsung. LEAD emite el veredicto del corte. La foto en S26 con release se verifica el miércoles 23 tras desplegar la API.
+- **Temporales.** DEV dejó el arnés Flutter Web y los perfiles de Chrome en `apps/movil/build/hu13-dev-web/`, y la caché Maven en `services/api/target/m2-dev/`. DEV no creó worktrees. Conservar los del TESTER `hu13-rojo`, `hu13-m9-rojo` y `hu13-m10-rojo`.
