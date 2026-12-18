@@ -122,3 +122,9 @@ Revisión de `820c163`. El resto de la M-8 está bien.
 - **TESTER:** un caso más en `hu13_test.dart`. Un reintento falla, el siguiente sale bien 200 ms después, y un toque 400 ms más tarde en "Ver foto de referencia" no pide la foto; pasados los 500 ms, sí. Aviso con el commit y el rojo contra `820c163`.
 
 **RETIRADA (2026-12-17).** El DEV mostró que `820c163` ya cumple: si el reintento falla, `_cargar` sale antes de armar el `Timer`. Fue un error de lectura del LEAD. No hay M-10 y el código queda en `820c163`. Si el TESTER ya escribió el caso, se conserva como prueba en verde, sin rojo.
+
+## Adenda 6 (2026-12-17): arbitraje de la suite completa de la API
+
+Suite completa sobre `13e4924`: **454 verdes, 1 roja, 24 omitidas**. La roja es `test_contrato_openapi.py::test_contrato_rutas_vigentes`: el OpenAPI declara `/v1/consultas/{id}/referencia/{orden}` y la lista de la prueba no la tiene.
+
+**Se apartó la prueba.** CONTRATO-HU-13 §1 define esa ruta con `GET`. **M-11 · TESTER:** agregarla a `RUTAS_VIGENTES` solo con `get`, citando el contrato. La comparación exacta no se afloja. Aviso: `ESTADO TESTER: HU-13 M-11, <commit>`. El LEAD corre el archivo.
