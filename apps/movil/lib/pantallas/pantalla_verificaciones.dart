@@ -12,13 +12,14 @@ import 'comunes.dart';
 /// Mis verificaciones del agente, VER-01 y VER-02 (CONTRATO-HU-06 v1.1 §4 y §5).
 ///
 /// - Solo las verificaciones propias que fueron a revisión, las más nuevas primero.
-/// - Sin score, sin candidatos, sin imagen y sin el motivo ni el nombre del revisor (PA #27).
+/// - Tras confirmar, el agente puede abrir la foto de referencia de cada candidato (HU-13).
 /// - Nunca muestra un estado que no vino de la API (regla 7): cualquier error es un error.
 
 const _mensajeError = 'No se pudo completar la operación; intente nuevamente';
 const _textoVencida = 'No concluyente — verifique por otros medios';
+const _textoConfirmada =
+    'Posible coincidencia confirmada por el revisor. Verifique la identidad con el DNI antes de actuar.';
 const _textoRevision = {
-  'confirmar': 'Revisión: coincidencia confirmada por el revisor',
   'descartar': 'Revisión: coincidencia descartada por el revisor',
   'no_concluyente': 'Revisión: no concluyente — verifique por otros medios',
 };
@@ -285,6 +286,7 @@ class _EstadoPantallaVerificaciones extends State<PantallaVerificaciones> {
   // VER-02 (sin el motivo ni el nombre del revisor)
   Widget _vistaDetalle(Verificacion d) {
     const estilo = TextStyle(fontSize: 16, color: Colores.texto);
+    const estiloResultado = TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colores.texto);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -298,14 +300,17 @@ class _EstadoPantallaVerificaciones extends State<PantallaVerificaciones> {
           const Text('Resultado inicial:', style: estilo),
           const Text(
             'Posible coincidencia — requiere revisión',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colores.texto),
+            style: estiloResultado,
           ),
           const SizedBox(height: 16),
           ...switch (d.situacion) {
             SituacionVerificacion.pendiente => [const Text('Estado: Pendiente de revisión', style: estilo)],
             SituacionVerificacion.vencida => [const Text(_textoVencida, style: estilo)],
             SituacionVerificacion.revisada => [
-                Text(_textoRevision[d.decision]!, style: estilo),
+                if (d.decision == 'confirmar')
+                  const Text(_textoConfirmada, style: estiloResultado)
+                else
+                  Text(_textoRevision[d.decision]!, style: estilo),
                 if (d.decididaEn != null) ...[
                   const SizedBox(height: 4),
                   Text(fechaHoraCorta(d.decididaEn!), style: const TextStyle(fontSize: 15, color: Colores.tenue)),
@@ -316,6 +321,7 @@ class _EstadoPantallaVerificaciones extends State<PantallaVerificaciones> {
                   SeccionAviso105(
                     key: ValueKey('aviso-105-${d.consultaId}'),
                     consultaId: d.consultaId,
+                    mostrarReferencias: true,
                     consultaAutomatica: _detalleActualizadoAutomaticamente,
                     alAbrir: (vista, permiso) => setState(() => _aviso = (vista, permiso)),
                   ),

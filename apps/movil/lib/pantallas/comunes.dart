@@ -219,6 +219,7 @@ class Boton extends StatelessWidget {
     this.icono,
     this.focusNode,
     this.colorTextoDeshabilitado,
+    this.textoReserva,
   });
 
   /// Para llevar el foco al botón (HU-09 A13: tras un reintento que sale bien).
@@ -226,6 +227,9 @@ class Boton extends StatelessWidget {
 
   /// Color del texto desactivado, si el de siempre no es legible (HU-09: "Aviso simulado registrado").
   final Color? colorTextoDeshabilitado;
+
+  /// Texto que determina el alto mínimo cuando la acción cambia de etiqueta al cargar.
+  final String? textoReserva;
 
   final String texto;
   final VoidCallback? alTocar;
@@ -242,6 +246,12 @@ class Boton extends StatelessWidget {
     final colorTexto = deshabilitado
         ? (colorTextoDeshabilitado ?? Colores.textoDeshabilitado)
         : (secundario ? Colores.primario : Colors.white);
+    final estiloTexto = TextStyle(
+      color: colorTexto,
+      fontSize: secundario ? 14 : 18,
+      fontWeight: FontWeight.w700,
+    );
+    final rotulo = Text(texto, textAlign: TextAlign.center, style: estiloTexto);
     final contenido = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -253,15 +263,25 @@ class Boton extends StatelessWidget {
             ),
           ),
         Flexible(
-          child: Text(
-            texto,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: colorTexto,
-              fontSize: secundario ? 14 : 18,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+          child: textoReserva == null
+              ? rotulo
+              : Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    ExcludeSemantics(
+                      child: RichText(
+                        text: TextSpan(
+                          text: textoReserva,
+                          style: DefaultTextStyle.of(context).style.merge(estiloTexto)
+                              .copyWith(color: Colors.transparent),
+                        ),
+                        textAlign: TextAlign.center,
+                        textScaler: MediaQuery.textScalerOf(context),
+                      ),
+                    ),
+                    rotulo,
+                  ],
+                ),
         ),
       ],
     );
