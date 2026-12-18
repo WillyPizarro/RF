@@ -77,7 +77,7 @@ Diagramas HTML interactivos generados con `archify`. Sus fuentes JSON están en 
 | [ADR-0005](adrs/0005-bitacora.md) | Bitácora de solo inserción, sin resultado sin registro, consultable en la app | Aceptado |
 | [ADR-0006](adrs/0006-simuladores-fuentes.md) | Simuladores como servicio HTTP con contrato OpenAPI | Aceptado |
 | [ADR-0007](adrs/0007-contrato-app-api.md) | REST versionado con OpenAPI generado | Aceptado |
-| [ADR-0008](adrs/0008-retencion-datos-personales.md) | Retención de la captura, galería con consentimiento, retención de la bitácora | Aceptado |
+| [ADR-0008](adrs/0008-retencion-datos-personales.md) | Retención de la captura, galería con consentimiento, retención de la bitácora. Precisado por HU-13: tras la confirmación, el agente ve la foto de referencia, nunca la captura | Aceptado; precisado (2026-12-17) |
 | [ADR-0009](adrs/0009-despliegue.md) | VPS con docker compose y Supabase en la nube | Aceptado |
 | [ADR-0010](adrs/0010-conectividad-plataforma.md) | Solo en línea, Android como referencia | Aceptado |
 | [ADR-0011](adrs/0011-umbrales-provisionales.md) | Valores provisionales de sesión, desempeño, OCR y motivo | Aceptado (provisional) |
@@ -123,7 +123,7 @@ Base de datos de la API (Postgres en Supabase). El esquema `auth` pertenece a Su
 | `config_umbral` | `version`, `umbral_alto`, `umbral_bajo`, `modelo`, `hash_modelo`, `fecha`, `origen` (enlace a la evaluación) | Hace que cada umbral quede trazable (ADR-0004). |
 | `bitacora` | `id`, `ocurrido_en` (UTC, del servidor), `usuario_id`, `rol`, `tipo_evento`, `motivo`, `parametros` (placa; nunca imagen), `resultado`, `score`, `version_modelo`, `version_umbral`, `captura_id`, `consulta_id`, `codigo_error`, `id_traza`, `es_sintetico` | Solo inserción: permisos más trigger (ADR-0005). |
 
-Tipos de evento de la bitácora: `LOGIN_OK`, `LOGIN_FALLIDO`, `CUENTA_BLOQUEADA`, `LOGOUT`, `SESION_VENCIDA`, `ACCESO_DENEGADO`, `CONSULTA_PLACA`, `CONSULTA_ROSTRO`, `CAPTURA_RECHAZADA`, `DECISION_REVISION`, `CAPTURA_VISTA`, `REVISION_VENCIDA`, `CAPTURA_ELIMINADA`, `ERROR_FUENTE`, `CONSULTA_BITACORA`. Diseñado y sin desarrollo: `AVISO_105_SIMULADO` (HU-09, ADR-0016, sin coordenadas); `rostros_en_foto` en los `parametros` de `CONSULTA_ROSTRO` y `CAPTURA_RECHAZADA` (ADR-0015); y `CONSULTA_VEHICULO_REGISTRAL`, `CONSULTA_PAPELETAS` y `MARCA_NO_COINCIDE` (HU-10, con el `consulta_id` y el motivo de la consulta de placa; no se guardan los datos que devuelven las fuentes).
+Tipos de evento de la bitácora: `LOGIN_OK`, `LOGIN_FALLIDO`, `CUENTA_BLOQUEADA`, `LOGOUT`, `SESION_VENCIDA`, `ACCESO_DENEGADO`, `CONSULTA_PLACA`, `CONSULTA_ROSTRO`, `CAPTURA_RECHAZADA`, `DECISION_REVISION`, `CAPTURA_VISTA`, `REFERENCIA_VISTA` (HU-13, con `parametros = {"orden": N}`), `REVISION_VENCIDA`, `CAPTURA_ELIMINADA`, `ERROR_FUENTE`, `CONSULTA_BITACORA`. Diseñado y sin desarrollo: `AVISO_105_SIMULADO` (HU-09, ADR-0016, sin coordenadas); `rostros_en_foto` en los `parametros` de `CONSULTA_ROSTRO` y `CAPTURA_RECHAZADA` (ADR-0015); y `CONSULTA_VEHICULO_REGISTRAL`, `CONSULTA_PAPELETAS` y `MARCA_NO_COINCIDE` (HU-10, con el `consulta_id` y el motivo de la consulta de placa; no se guardan los datos que devuelven las fuentes).
 
 Base de datos de los simuladores (esquema propio, ADR-0006): `sim_vehiculo` (placa, marca, modelo, color, requisitoria vigente, tipo), `sim_persona` (id, nombres y documento sintéticos, requisitoria, referencia a la foto cifrada) y `sim_galeria` (versión y lista de personas). Los campos son provisionales hasta conocer las fuentes reales (PA #6).
 
@@ -139,7 +139,7 @@ Base de datos de los simuladores (esquema propio, ADR-0006): `sim_vehiculo` (pla
 |---|---|---|---|---|---|---|---|
 | Captura facial (no candidato) | Sensible (biometría) | Comparar contra la lista acotada | Producción: función de la entidad, que confirma Legal. MVP: consentimiento | Cámara del celular | Solo en la memoria de la API | Se descarta al terminar la solicitud | Nadie |
 | Captura facial (candidato) | Sensible | Revisión humana (HU-06) | Ídem | Cámara del celular | `captura_pendiente`, cifrada | Hasta la decisión o 24 h | Revisor |
-| Fotos de la galería | Sensible | Referencia de comparación | Consentimiento firmado ampliado | Equipo del proveedor | Almacenamiento del simulador, cifrado | Hasta el cierre y el acta de eliminación | API (motor) y revisor (visualización) |
+| Fotos de la galería | Sensible | Referencia de comparación | Consentimiento firmado ampliado | Equipo del proveedor | Almacenamiento del simulador, cifrado | Hasta el cierre y el acta de eliminación | API (motor), revisor (visualización) y, tras "Confirmar coincidencia", el agente que consultó (HU-13) |
 | Embeddings de la galería | Sensible (derivado biométrico) | Comparación | Ídem | Calculados por la API | `embedding_galeria` | Hasta el cierre | API |
 | Placa consultada | Identificativo indirecto | Verificar requisitoria | Función de la entidad | Ingreso manual u OCR | `consulta`, `bitacora` | Todo el proyecto, luego se borra el ambiente | Agente (las propias), supervisor |
 | Imagen de la placa | Identificativo indirecto | OCR | — | Cámara | No se guarda: se procesa en el dispositivo | — | Nadie |
@@ -178,6 +178,7 @@ Base de datos de los simuladores (esquema propio, ADR-0006): `sim_vehiculo` (pla
 8. Residencia de datos (Postgres fuera del Perú en el MVP); llaves gestionadas por la entidad.
 9. Circuit breaker y monitoreo para fuentes reales; notificaciones push.
 10. Telemetría de SDK de terceros (ML Kit, [ADR-0002](adrs/0002-stack-movil-expo-mlkit.md)): base legal y flujo transfronterizo hacia Google, a validar por Legal (PA #31); información al usuario; control de red por MDM o firewall de la entidad. Dominio identificado en la cola del S23 y confirmado en la red (2026-11-25, niveles 1 y 2): `firebaselogging.googleapis.com`, el único destino de la app. Lo que sale incluye el país, el operador móvil (MCC/MNC), la huella del build y un identificador de instalación, sin imagen ni placa: con eso cada envío se puede vincular a un teléfono, y es un argumento para la pregunta de Legal. Falta confirmar que el OCR siga funcionando con la red presente y esos dominios bloqueados (sin ninguna red sí funciona, sección 10 del S23). Incluye lo que hagan en la red las dependencias transitivas `play-services-mlkit-*` que traen las variantes empaquetadas (NO VERIFICADO, [ADR-0017](adrs/0017-app-movil-flutter-mlkit.md) punto 3). Si el MININTER exige cero tráfico a terceros, el plan alternativo es cambiar el motor de OCR (opción C de la [evaluación](evaluaciones/HU-04-telemetria-mlkit.md)), con un ADR nuevo.
+11. Foto de referencia para el agente (HU-13, [ADR-0008](adrs/0008-retencion-datos-personales.md)). El prototipo la muestra tras la confirmación del revisor; antes de un piloto hay que definir: (a) **el plazo** para verla, porque hoy el agente puede abrir la de cualquier consulta suya confirmada, sin vencimiento; (b) **la opinión del área legal** y la evaluación de impacto que pide el PA #2, opción F (HU-13 no es esa opción: la foto llega después de la decisión, no antes), porque el humano la aceptó sin ellas solo para el prototipo; y (c) **que el revisor señale al candidato**, porque hoy confirma la consulta y, con 2 o 3 candidatos, el agente los ve a todos. Lo último cambia HU-06, la base de datos y la pantalla del revisor.
 
 ## Criterios de aceptación por flujo
 
@@ -228,6 +229,16 @@ Los valores numéricos vienen de los ADR-0004 y ADR-0011 y son provisionales has
 - [ ] Mientras la revisión está pendiente, el agente ve "Pendiente de revisión" y no se dispara ninguna alerta ni acción.
 - [ ] A las 24 h sin decisión, la revisión pasa a `vencida`, la captura no existe y el agente ve "No concluyente" (provisional, PA #23).
 - [ ] Un agente no puede decidir sobre su propia consulta (403).
+
+### Foto de referencia para el agente (HU-13)
+
+Contrato: CONTRATO-HU-13 v1.3. Ruta: `GET /v1/consultas/{id}/referencia/{orden}`, solo para el agente que hizo la consulta. Sin tablas ni migraciones.
+
+- [ ] Tras "Confirmar coincidencia", responde `200` con la foto de referencia del candidato `orden` y `Cache-Control: no-store`. Nunca entrega la captura, que se borra al decidir.
+- [ ] Cada `200` registra un `REFERENCIA_VISTA` **antes** de entregar la foto, sin la foto, el código, el nombre ni el identificador de la persona. Si la bitácora no se puede escribir, responde `503` y no entrega la foto (*fail-closed*).
+- [ ] Descartada, no concluyente, pendiente o vencida: `409 REFERENCIA_NO_HABILITADA`. Consulta de otro agente: `404`. Revisor o supervisor: `403` y `ACCESO_DENEGADO`. Ninguno registra `REFERENCIA_VISTA`.
+- [ ] Si la fuente falla, responde `503 FUENTE_NO_DISPONIBLE` y registra `ERROR_FUENTE`; la app ofrece "Reintentar" y nunca muestra un resultado negativo.
+- [ ] La app pide la foto solo cuando el agente toca "Ver foto de referencia", la tiene solo en memoria y la suelta al salir del detalle o al cerrarse la sesión.
 
 ### Bitácora (HU-07)
 
