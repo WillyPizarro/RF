@@ -44,7 +44,7 @@ abstract final class H {
   static const resultadoInicial = 'Resultado inicial:';
   static const posible = 'Posible coincidencia — requiere revisión';
   static const estadoPend = 'Estado: Pendiente de revisión';
-  static const revConfirmada = 'Revisión: coincidencia confirmada por el revisor';
+  static const revConfirmada = 'Posible coincidencia confirmada por el revisor. Verifique la identidad con el DNI antes de actuar.';
   static const revDescartada = 'Revisión: coincidencia descartada por el revisor';
   static const revNoConcluyente = 'Revisión: no concluyente — verifique por otros medios';
 }

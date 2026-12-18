@@ -875,14 +875,14 @@ void main() {
       await esperarQue(t, () => av.gets.isNotEmpty);
       expect(cabeceraAutomatica(av.gets.single), '1');
       await p.avanzar(const Duration(seconds: 11));
-      expect(find.text(A.preparar), findsNothing);
+      expect(find.text(A.prepararVer02), findsNothing);
       expect(find.text(A.avisar), findsNothing);
       await p.avanzar(const Duration(seconds: 5));
-      await esperarTexto(t, A.preparar);
+      await esperarTexto(t, A.prepararVer02);
       expect(p.sondeos, hasLength(2), reason: 'el sondeo que coincide con la vista previa se salta');
       pendiente.complete(Resp(200, av.vista));
       await asentar(t);
-      expect(find.text(A.preparar), findsOneWidget);
+      expect(find.text(A.prepararVer02), findsOneWidget);
       expect(find.text(A.avisar), findsNothing);
       await p.avanzar();
       expect(find.bySemanticsLabel(A.reintentarEtiqueta), findsOneWidget);
@@ -914,7 +914,7 @@ void main() {
           expect(p.entorno.almacen.datos, isEmpty);
           expect(p.sondeos, hasLength(2));
         } else {
-          await esperarTexto(t, A.preparar);
+          await esperarTexto(t, A.prepararVer02);
           await p.avanzar();
           expect(find.textContaining(H.resultadoInicial), findsOneWidget);
           expect(find.text(T.sinPermiso), findsNothing);
