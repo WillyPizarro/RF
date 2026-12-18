@@ -1,8 +1,8 @@
 # CONTRATO — HU-13 Foto de referencia para el agente, y guion automático de la placa (HU-03)
 
 **Tipo:** Feature
-**Versión:** v1
-**Estado:** **APROBADO por el humano (vía PM), 2026-12-17**, con las decisiones 1 a 5 y las respuestas de abajo
+**Versión:** v1.1
+**Estado:** **APROBADO por el humano (vía PM), 2026-12-17**, con las decisiones 1 a 5 y las respuestas de abajo · **v1.1:** textos y estados fijados por el UX (`7dfd761`), dentro de lo que permitía la v1
 **Origen:** encargo del PM del 2026-12-17 (el humano aprobó la funcionalidad, como excepción al alcance congelado) · `docs/hus/HU-13-foto-referencia-agente.md` · `docs/hus/HU-03-consultar-placa.md`, escenario 6
 **Rama:** `hu-13`, desde `revisor-web` `da6aff6`. Worktree `Movil_Buscador-hu13`. **PR separado, después del despliegue de HU-12**
 **Corte:** si el martes 2026-12-22 no está en verde, queda fuera de la entrega del 30
@@ -59,6 +59,8 @@ Ver solo el código y el nombre al abrir el detalle **no** genera `REFERENCIA_VI
 `GET /v1/bitacora?tipo=REFERENCIA_VISTA` lo filtra. En BIT-01, en su filtro y en BIT-02 la etiqueta es **"Foto de referencia vista por el agente"**.
 
 ### 3. App: VER-02
+
+**v1.1:** los textos, estados, orden, foco y anuncios del lector son los de `docs/ux/wireframes/HU-13-foto-referencia-agente.md` (`7dfd761`), salvo su "Observación para el LEAD y el PM", que no rige. Agrega "Cargando foto de referencia…" y el rótulo "Foto de referencia", y precisa que abrir AVI-01 también suelta la foto.
 
 | Caso | Salida esperada | Origen |
 |---|---|---|
@@ -202,3 +204,4 @@ Las fechas son límites. Suponen que la aprobación llega **el viernes 18 antes 
 | Versión | Fecha | Cambio | Motivo | Aprobado por |
 |---|---|---|---|---|
 | v1 | 2026-12-17 | Versión inicial | Encargo del PM | Humano (vía PM), 2026-12-17 |
+| v1.1 | 2026-12-17 | §3: textos, estados y accesibilidad de VER-02 fijados por el UX | La v1 lo dejaba al UX antes de las pruebas | LEAD, informado al PM |

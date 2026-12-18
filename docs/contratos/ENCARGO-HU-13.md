@@ -54,3 +54,12 @@
 ## Cierre
 
 UX conforme → suite completa, una sola vez y con mi orden → teléfonos el martes 22 → veredicto.
+
+## Adenda 1 (2026-12-17): textos fijados
+
+**Empiezan la M-3 (DEV, después de la M-1 y la M-2) y la M-5 (TESTER, después de la M-4).** Reemplaza la espera de la regla 8.
+
+- Spec: CONTRATO-HU-13 **v1.1** §3 y `docs/ux/wireframes/HU-13-foto-referencia-agente.md` (`7dfd761`): textos, estados, foco y lector de pantalla. PLA-01: `docs/ux/wireframes/HU-03-consultar-placa.md`, "PLA-01 · guion".
+- **"Sin datos":** rige el texto A13 de HU-09 tal cual. Hay una propuesta del UX para cambiarlo, sin decidir: si se acepta, lo aviso en otra adenda. Nadie se adelanta.
+- A las capturas de la M-3 se suman "cargando foto" y una foto horizontal.
+- Al recuperar "sin datos", revisa que "Ver foto de referencia" no quede justo donde estaba "Reintentar". Si pasa, anótalo en el informe con una captura; no lo cambies.
