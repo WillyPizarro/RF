@@ -29,11 +29,67 @@ enum _TipoVista { cargando, sinCatalogo, ocr, formulario, consultando, resultado
 
 String _normalizar(String placa) => placa.trim().toUpperCase();
 
-/// Pasa a mayúsculas lo que se escribe, sin mover el cursor.
-class _AMayusculas extends TextInputFormatter {
+/// Aplica el formato del catálogo cuando el teclado termina de componer.
+class _FormatoPlaca extends TextInputFormatter {
+  _FormatoPlaca(String regex) : _patron = _compilar(regex);
+
+  final RegExp? _patron;
+  bool _borradoEnComposicion = false;
+
+  static RegExp? _compilar(String regex) {
+    try {
+      return RegExp('^(?:$regex)\$');
+    } on FormatException {
+      return null;
+    }
+  }
+
+  int? posicionGuion(String texto) {
+    final patron = _patron;
+    if (patron == null || texto.isEmpty || texto.contains('-')) return null;
+    int? posicion;
+    for (var i = 0; i <= texto.length; i++) {
+      final candidato = texto.replaceRange(i, i, '-');
+      if (patron.matchAsPrefix(candidato)?.end != candidato.length) continue;
+      if (posicion != null) return null;
+      posicion = i;
+    }
+    return posicion;
+  }
+
   @override
-  TextEditingValue formatEditUpdate(TextEditingValue anterior, TextEditingValue nuevo) =>
-      nuevo.copyWith(text: nuevo.text.toUpperCase());
+  TextEditingValue formatEditUpdate(TextEditingValue anterior, TextEditingValue nuevo) {
+    final borrado = nuevo.text.length < anterior.text.length;
+    if (!nuevo.composing.isCollapsed) {
+      if (nuevo.text != anterior.text) _borradoEnComposicion = borrado;
+      return nuevo;
+    }
+
+    final omitirGuion = borrado ||
+        (!anterior.composing.isCollapsed && anterior.text == nuevo.text && _borradoEnComposicion);
+    _borradoEnComposicion = false;
+
+    final mayusculas = nuevo.text.toUpperCase();
+    final guion = omitirGuion ? null : posicionGuion(mayusculas);
+    if (guion == null && mayusculas == nuevo.text) return nuevo;
+
+    int mover(int offset) {
+      if (offset < 0 || offset > nuevo.text.length) return offset;
+      final posicion = mayusculas.length == nuevo.text.length
+          ? offset
+          : nuevo.text.substring(0, offset).toUpperCase().length;
+      return guion != null && posicion >= guion ? posicion + 1 : posicion;
+    }
+
+    return nuevo.copyWith(
+      text: guion == null ? mayusculas : mayusculas.replaceRange(guion, guion, '-'),
+      selection: nuevo.selection.copyWith(
+        baseOffset: mover(nuevo.selection.baseOffset),
+        extentOffset: mover(nuevo.selection.extentOffset),
+      ),
+      composing: TextRange.empty,
+    );
+  }
 }
 
 class PantallaPlaca extends StatefulWidget {
@@ -45,6 +101,7 @@ class PantallaPlaca extends StatefulWidget {
 
 class _EstadoPantallaPlaca extends State<PantallaPlaca> {
   late final ControladorSesion _sesion;
+  late _FormatoPlaca _formato;
   Catalogo? _catalogo;
   _TipoVista _vista = _TipoVista.cargando;
   PasoOcr _inicioOcr = PasoOcr.visor;
@@ -113,6 +170,7 @@ class _EstadoPantallaPlaca extends State<PantallaPlaca> {
       if (catalogo != null) {
         setState(() {
           _catalogo = catalogo;
+          _formato = _FormatoPlaca(catalogo.formato.regex);
           _vista = _TipoVista.formulario;
         });
         return;
@@ -234,7 +292,15 @@ class _EstadoPantallaPlaca extends State<PantallaPlaca> {
   void _alConsultar() {
     final catalogo = _catalogo;
     if (catalogo == null || _vista == _TipoVista.consultando) return;
-    final placa = _normalizar(_placa.text);
+    var placa = _normalizar(_placa.text);
+    final guion = _formato.posicionGuion(placa);
+    if (guion != null) {
+      placa = placa.replaceRange(guion, guion, '-');
+      _placa.value = TextEditingValue(
+        text: placa,
+        selection: TextSelection.collapsed(offset: placa.length),
+      );
+    }
     String? faltaMotivo;
     if (_motivo == null) {
       faltaMotivo = _textoSinMotivo;
@@ -393,6 +459,7 @@ class _EstadoPantallaPlaca extends State<PantallaPlaca> {
               Expanded(
                 child: _CampoPlaca(
                   controlador: _placa,
+                  formato: _formato,
                   foco: _focoPlaca,
                   conError: _errorPlaca != null,
                   soloLectura: consultando,
@@ -576,12 +643,14 @@ class _EstadoPantallaPlaca extends State<PantallaPlaca> {
 class _CampoPlaca extends StatelessWidget {
   const _CampoPlaca({
     required this.controlador,
+    required this.formato,
     required this.foco,
     required this.conError,
     required this.soloLectura,
   });
 
   final TextEditingController controlador;
+  final _FormatoPlaca formato;
   final FocusNode foco;
   final bool conError;
   final bool soloLectura;
@@ -605,7 +674,7 @@ class _CampoPlaca extends StatelessWidget {
         autocorrect: false,
         enableSuggestions: false,
         textCapitalization: TextCapitalization.characters,
-        inputFormatters: [_AMayusculas()],
+        inputFormatters: [formato],
         style: const TextStyle(
           fontFamily: 'monospace',
           fontSize: 22,
