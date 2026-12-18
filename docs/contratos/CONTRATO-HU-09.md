@@ -270,6 +270,7 @@ Cómo se garantiza "un solo aviso" en la base (índice, bloqueo), cómo se lee l
 |---|---|---|---|---|
 | v1.7 | 2026-12-15 | §4.1 punto 5: `firebaselogging.googleapis.com` (telemetría de ML Kit) es la única excepción de red durante el aviso; que no lleve ubicación, NO VERIFICADO | P9 ROJO en la sesión: el contrato no nombraba esa telemetría. El humano eligió la opción A (adenda 4 M-12) | Humano vía PM (2026-12-15) |
 | v1.9 | 2026-12-15 | §8.2: corte y PR conjuntos con la API en Java; las pruebas de la API corren sin `--api-java` | Evita reintegrar HU-09 y repetir la suite | Humano vía PM (2026-12-15) |
+| v1.10 | 2026-12-17 | A13: en VER-02 el texto del error cambia. PLA-05 y el resto de A13, igual | CONTRATO-HU-13 v1.2 | Humano (vía PM), 2026-12-17 |
 | v1.8 | 2026-12-15 | §4.1 punto 6: el permiso "Aproximada" cuenta como concedido; NO VERIFICADO en el teléfono | Observación 2 de la aprobación del UX (`61eb49b`): el contrato no lo decía. El humano eligió la opción A, dejarlo como está (adenda 1 M-13) | Humano vía PM (2026-12-15) |
 | v1.6 | 2026-12-15 | §4.1 punto 4: la sesión va entera en el puesto de la PC; interior profundo y tiempo agotado con GPS encendido, NO VERIFICADO en el teléfono | El humano no puede alejarse de la PC | Humano vía PM (2026-12-15) |
 | v1.5 | 2026-12-15 | §4.1 nueva: sesión del S23 sin TalkBack; red con PCAPdroid en un solo aviso, sin nivel 2; lo no cubierto va como NO VERIFICADO. El comportamiento no cambia | Decisión del humano (PM, 15-dic) | Humano vía PM (2026-12-15) |
