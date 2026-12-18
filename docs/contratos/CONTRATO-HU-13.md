@@ -54,6 +54,8 @@ El código y el nombre **no** vienen en esta ruta: la app ya los recibe en `mens
 
 `REFERENCIA_VISTA` lleva usuario (el agente), rol, hora, `consulta_id` y `parametros = {"orden": N}`. `motivo`, `resultado`, `score` y `captura_id` van en `null`. Nunca lleva la foto, el código, el nombre ni el identificador de la persona.
 
+Ver solo el código y el nombre al abrir el detalle **no** genera `REFERENCIA_VISTA` ni otro registro, como hoy en la vista previa de HU-09.
+
 `GET /v1/bitacora?tipo=REFERENCIA_VISTA` lo filtra. En BIT-01, en su filtro y en BIT-02 la etiqueta es **"Foto de referencia vista por el agente"**.
 
 ### 3. App: VER-02
@@ -138,7 +140,7 @@ Las de `AGENTS.md`. En la app, las pruebas van en `apps/movil/test/` (CONTRATO-M
 | Parte | Quién | Dónde |
 |---|---|---|
 | A, API y bitácora | TESTER | Compose local, con proyecto y volúmenes propios |
-| A y B, app | TESTER | `flutter test`, con `MockClient` |
+| A y B, app | TESTER | `flutter test`, con `MockClient`. También actualiza las pruebas que esperan el texto anterior de VER-02 |
 | VER-02 y PLA-01 | UX | Capturas, antes de la suite final |
 | A en un teléfono | Humano y DEV | **S23, APK de depuración, API local por cable** y caras sintéticas en el monitor |
 | B en un teléfono | Humano | S23 y S26, con el APK de *release* |
@@ -177,10 +179,10 @@ Las fechas son límites. Suponen que la aprobación llega **el viernes 18 antes 
 | **Mar 22, corte** | Teléfonos: A en el S23 (API local) y B en el S23 y el S26. Veredicto. **Lo que no esté verde queda fuera** | Humano, DEV, LEAD |
 | **Mié 23** | Con un OK aparte del humano: PR, merge sin squash, despliegue de la API, foto en el S26 con el APK de *release* y, si está bien, se publica ese mismo APK | Humano, PM |
 
-- **Orden de recorte:** primero sale A en la app y en la API, completa; B puede ir sola.
+- **Orden de recorte:** primero se quita A completa, app y API. B puede ir sola.
 - **Vuelta atrás:** el commit de `main` con HU-12. Sin migraciones que deshacer.
 - **Dependencia:** si HU-12 no está desplegada el lunes 21, HU-13 no se publica el 23. HU-12 tiene prioridad en todo choque de turnos.
-- El miércoles 23 no queda margen: si la foto falla en el S26, no se publica el APK y la API nueva puede quedarse, porque el APK anterior funciona igual con ella.
+- El miércoles 23 no queda margen: si la foto falla en el S26, no se publica el APK y la API nueva puede quedarse, porque el APK de HU-12 funciona igual con ella.
 
 ## Fuera del contrato
 
