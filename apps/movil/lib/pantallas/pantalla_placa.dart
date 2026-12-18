@@ -29,7 +29,7 @@ enum _TipoVista { cargando, sinCatalogo, ocr, formulario, consultando, resultado
 
 String _normalizar(String placa) => placa.trim().toUpperCase();
 
-/// Aplica el formato del catálogo cuando el teclado termina de componer.
+/// Aplica el formato del catálogo conservando la selección y el rango de composición.
 class _FormatoPlaca extends TextInputFormatter {
   _FormatoPlaca(String regex) : _patron = _compilar(regex);
 
@@ -57,19 +57,35 @@ class _FormatoPlaca extends TextInputFormatter {
     return posicion;
   }
 
+  bool _esBorrado(TextEditingValue anterior, TextEditingValue nuevo) {
+    final eliminados = anterior.text.length - nuevo.text.length;
+    if (eliminados <= 0) return false;
+    final seleccion = anterior.selection;
+    // Pegar sobre una selección también puede acortar el texto.
+    if (!seleccion.isCollapsed) {
+      return eliminados == seleccion.end - seleccion.start &&
+          anterior.text.replaceRange(seleccion.start, seleccion.end, '').toUpperCase() ==
+              nuevo.text.toUpperCase();
+    }
+    final antes = anterior.text.toUpperCase();
+    final despues = nuevo.text.toUpperCase();
+    final diferencia = antes.length - despues.length;
+    if (diferencia <= 0) return false;
+    // Durante la composición, el IME puede dejar el cursor fuera del tramo borrado.
+    var inicio = 0;
+    while (inicio < despues.length && antes.codeUnitAt(inicio) == despues.codeUnitAt(inicio)) {
+      inicio++;
+    }
+    return antes.substring(inicio + diferencia) == despues.substring(inicio);
+  }
+
   @override
   TextEditingValue formatEditUpdate(TextEditingValue anterior, TextEditingValue nuevo) {
-    final borrado = nuevo.text.length < anterior.text.length;
-    if (!nuevo.composing.isCollapsed) {
-      if (nuevo.text != anterior.text) _borradoEnComposicion = borrado;
-      return nuevo;
-    }
-
-    final omitirGuion = borrado ||
-        (!anterior.composing.isCollapsed && anterior.text == nuevo.text && _borradoEnComposicion);
-    _borradoEnComposicion = false;
-
     final mayusculas = nuevo.text.toUpperCase();
+    final borrado = _esBorrado(anterior, nuevo);
+    final omitirGuion = borrado ||
+        (!anterior.composing.isCollapsed && anterior.text == mayusculas && _borradoEnComposicion);
+    _borradoEnComposicion = !nuevo.composing.isCollapsed && omitirGuion;
     final guion = omitirGuion ? null : posicionGuion(mayusculas);
     if (guion == null && mayusculas == nuevo.text) return nuevo;
 
@@ -87,7 +103,9 @@ class _FormatoPlaca extends TextInputFormatter {
         baseOffset: mover(nuevo.selection.baseOffset),
         extentOffset: mover(nuevo.selection.extentOffset),
       ),
-      composing: TextRange.empty,
+      composing: nuevo.isComposingRangeValid
+          ? TextRange(start: mover(nuevo.composing.start), end: mover(nuevo.composing.end))
+          : TextRange.empty,
     );
   }
 }
