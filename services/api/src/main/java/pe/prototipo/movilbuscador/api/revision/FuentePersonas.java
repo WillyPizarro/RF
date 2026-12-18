@@ -1,6 +1,5 @@
 package pe.prototipo.movilbuscador.api.revision;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -9,16 +8,13 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-
-import javax.imageio.ImageIO;
-import javax.imageio.ImageReader;
-import javax.imageio.stream.MemoryCacheImageInputStream;
 
 import org.springframework.stereotype.Component;
 
@@ -38,6 +34,9 @@ import pe.prototipo.movilbuscador.api.util.PyTexto;
  */
 @Component
 public class FuentePersonas {
+
+    private static final byte[] FIRMA_JPEG = {(byte) 0xff, (byte) 0xd8, (byte) 0xff};
+    private static final byte[] FIRMA_PNG = {(byte) 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a};
 
     /** Una excepcion de Python: su nombre y si la ruta la atrapa (503) o no (500). */
     public static final class Falla extends Exception {
@@ -138,23 +137,10 @@ public class FuentePersonas {
 
     public Imagen fotoParaAgente(String personaId) throws Falla {
         Imagen imagen = foto(personaId, true);
-        // El simulador puede etiquetar un cuerpo inválido como imagen. Validar en memoria.
-        try (var flujo = new MemoryCacheImageInputStream(new ByteArrayInputStream(imagen.contenido()))) {
-            var lectores = ImageIO.getImageReaders(flujo);
-            if (!lectores.hasNext()) {
-                throw new Falla(503, "ImagenInvalida");
-            }
-            ImageReader lector = lectores.next();
-            try {
-                if (!imagen.tipo().equalsIgnoreCase("image/" + lector.getFormatName())) {
-                    throw new Falla(503, "ImagenInvalida");
-                }
-                lector.setInput(flujo, true, true);
-                lector.read(0);
-            } finally {
-                lector.dispose();
-            }
-        } catch (IOException | RuntimeException e) {
+        byte[] firma = imagen.tipo().equals("image/jpeg") ? FIRMA_JPEG : FIRMA_PNG;
+        byte[] contenido = imagen.contenido();
+        if (contenido.length < firma.length
+                || !Arrays.equals(contenido, 0, firma.length, firma, 0, firma.length)) {
             throw new Falla(503, "ImagenInvalida");
         }
         return imagen;
