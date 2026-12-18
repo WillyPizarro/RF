@@ -91,3 +91,23 @@ Precisión de CONTRATO-HU-13 §4, para los dos. El contrato no cambia: "al compl
 - **M-7 · DEV.** Revisión de `6b7f718`: mientras hay composición el campo devuelve el texto sin tocarlo, y un reemplazo más corto se toma como borrado. Corrígelo en un commit aparte, solo de la parte B, **antes de seguir con la M-3**. Aviso: `ESTADO DEV: HU-13 M-7, <commit>`.
 - **TESTER.** Suma estos casos a tus pruebas del guion, con `TextEditingValue` y su `composing`.
 - En un teclado real sigue **NO VERIFICADO** hasta el martes 22, en el S23 y el S26.
+
+## Adenda 4 (2026-12-17): las tres mejoras del UX
+
+CONTRATO-HU-13 v1.3. Revisión del UX: `docs/ux/revisiones/HU-13.md` (`1f976e8`). Todo antes de la suite completa.
+
+**M-8 · DEV**
+
+1. Pausa de 500 ms de §3 v1.3, tras un "Reintentar" de "sin datos" que sale bien. Solo en VER-02. Mídela con un `Timer`, no con la hora del reloj, para que las pruebas la puedan adelantar. Los botones no se ven ni se anuncian desactivados, y el foco de A13 no cambia.
+2. El borde gris de la foto se pinta por delante (`DecorationPosition.foreground`).
+3. Dos capturas sintéticas en la misma carpeta: tres candidatos con una foto abierta, y "sin datos" recuperado con tres candidatos. Rehaz `03` y `08`, donde se ve el borde. No borres las demás.
+
+Si el punto 1 se complica, detente y avísame antes de seguir. Aviso: `ESTADO DEV: HU-13 M-8, <commit>`.
+
+**M-9 · TESTER**, en `hu13_test.dart`:
+
+- Con uno, dos y tres candidatos, dos toques seguidos en el centro de "Reintentar" (el segundo, apenas aparecen los datos): ninguna petición de foto y AVI-01 no se abre, ni entonces ni pasados los 500 ms.
+- Un toque dentro de los 500 ms en cada "Ver foto de referencia" y en "Avisar al 105 (simulado)": no hace nada. Pasados los 500 ms, funciona con un toque.
+- En la primera carga no hay pausa: el toque funciona enseguida.
+
+Aviso: `ESTADO TESTER: HU-13 M-9, <commit>`, con el rojo contra `0f12276`.
