@@ -2,10 +2,28 @@
 
 ## Estado
 
-**Propuesto (2026-12-16)** por el ARCH, a pedido del PM. Falta la aprobación del humano (vía PM).
+**Aceptado solo en lo que usa HU-12 (2026-12-16)**, aprobado por el humano (vía PM) junto con [CONTRATO-HU-12](../../contratos/CONTRATO-HU-12.md). **La web del revisor (HU-11) sigue en Propuesto y postergada**, sin desarrollo hasta nueva orden del humano.
+
+| Punto | Aceptado (HU-12, en la app) | Postergado (HU-11) o sin hacer |
+|---|---|---|
+| 1 | La cabecera `X-Consulta-Automatica`, la consulta automática de la app y que escribir en un campo cuente como actividad | La actividad en la web y "¿Sigue ahí?" |
+| 2 | — | Todo: la página estática y NGINX |
+| 3 | Solo "Consulta propia": la lista la excluye; el detalle y las dos fotos responden 403 | El resto: token en el navegador, CSP, fotos en la página y otros roles |
+| 4 | Novedades cada 15 s con los endpoints actuales, para el agente **y para el revisor, los dos en la app**; el manejo de las fallas; la vibración, con el permiso `VIBRATE` (ver la nota) | El sonido y la pestaña en segundo plano |
+| 5 | Nada de la capa. Rige la versión base de CONTRATO-HU-12 §4: desde el inicio, VER-01 y VER-02 el aviso abre VER-02; en las demás pantallas solo informa | VER-02 encima de la pantalla actual queda como mejora futura |
+| 6 | — | Todo: `apps/revisor-web/` |
+
+Si este ADR y CONTRATO-HU-12 difieren en algo de HU-12, rige el contrato. El resto del documento se conserva como se propuso el 2026-12-16.
+
+### Nota: permiso `VIBRATE` (aprobado por el humano vía PM, 2026-12-16)
+
+- **Por qué:** `HapticFeedback`, la primera opción del punto 4, depende del ajuste "Interacciones táctiles". En el S23 estaba apagado y no vibró ninguna vez (`informes/TESTER-HU-12.md`, M-4).
+- **Qué se agrega:** `android.permission.VIBRATE`, el único permiso nuevo. Android lo concede al instalar, sin preguntar. No suma paquetes. El aviso vibra como **notificación**; la app no lee, cambia ni salta los ajustes del teléfono (CONTRATO-HU-12 §4 bis).
+- **Límite:** con el teléfono **en modo silencio no vibra**; el aviso se ve igual. Visto en el S23 (2026-12-16, 0 de 5, `informes/TESTER-HU-12.md`, M-7) y en el S26 (sesión del 2026-12-17, informado por el PM).
+- **NO VERIFICADO:** "No molestar", vibración de notificaciones apagada, un teléfono sin vibrador, y Android 12 o anterior, donde el silencio podría no bloquearla.
 
 - Origen: [HU-11](../../hus/HU-11-revisor-web-alarmas.md), aprobada (`874fbf6`, ocho escenarios), y los [wireframes de UX](../../ux/wireframes/HU-11-revisor-web-alarmas.md) (`46830c6`). Corte: 2026-12-23.
-- Al aceptarse, **precisa** el [ADR-0013](0013-estado-app.md) (el sondeo de 10 s por consulta se reemplaza por el del punto 4) y el [ADR-0018](0018-proxy-nginx.md) (segunda excepción a "solo `/v1/*`"). No cambia los [ADR-0003](0003-autenticacion-roles.md) y [ADR-0008](0008-retencion-datos-personales.md).
+- **Precisa** el [ADR-0013](0013-estado-app.md) (el sondeo de 10 s por consulta se reemplaza por el del punto 4). Si algún día se acepta la web, también precisará el [ADR-0018](0018-proxy-nginx.md) (segunda excepción a "solo `/v1/*`"). No cambia los [ADR-0003](0003-autenticacion-roles.md) y [ADR-0008](0008-retencion-datos-personales.md).
 - El número 0021 es el de la API en Java, que está en la rama `arch-api-java`.
 
 ## Contexto
@@ -81,7 +99,7 @@ No se agrega ningún endpoint. Cada 15 s (configurable), con la cabecera del pun
 - **Aviso del agente:** no abre nada solo. No lleva la decisión, aunque la respuesta de la API la traiga. Al tocarlo abre VER-02 (punto 5).
 - **Sonido:** generado con Web Audio, sin archivo. Se habilita con el clic de "Ingresar"; si el navegador lo bloquea, la página lo dice y ofrece un botón.
 - **Pestaña en segundo plano:** los navegadores frenan los temporizadores de una pestaña oculta, hasta uno por minuto, y se perdería el aviso de 60 s. El reloj va en un *Web Worker* propio y los plazos se calculan con la hora, no contando ticks. **NO VERIFICADO:** se prueba con la pestaña oculta más de 10 minutos en el navegador de la demo.
-- **Vibración:** primero `HapticFeedback` de Flutter, sin dependencia ni permiso nuevos. **NO VERIFICADO** que vibre en el S23 y el S26 con su configuración; si no, hace falta el permiso `VIBRATE`.
+- **Vibración:** primero `HapticFeedback` de Flutter, sin dependencia ni permiso nuevos. **NO VERIFICADO** que vibre en el S23 y el S26 con su configuración; si no, hace falta el permiso `VIBRATE`. **Resuelto: se usa `VIBRATE`** (nota en Estado).
 
 ### 5. VER-02 encima de la pantalla actual (ALA-01)
 
@@ -143,6 +161,8 @@ El volumen es `../apps/revisor-web/publico:/srv/revisor:ro` en `infra/docker-com
 **No se recorta** si la web sale: la cabecera del punto 1, el rechazo de la consulta propia, el aviso de "no se está actualizando", la CSP y el manejo de las fotos.
 
 ## Decisiones que se piden al humano (vía PM)
+
+**2026-12-16:** el humano aprobó solo las partes que usa HU-12 (ver Estado). Lo demás queda pendiente, junto con la web.
 
 1. Aceptar los puntos 1 a 5.
 2. Aceptar que recargar la página obliga a iniciar sesión de nuevo.
