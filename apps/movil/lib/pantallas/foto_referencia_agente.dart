@@ -19,11 +19,13 @@ class FotoReferenciaAgente extends StatefulWidget {
     super.key,
     required this.consultaId,
     required this.candidato,
+    required this.ignorarToque,
     required this.rotuloSemantico,
   });
 
   final String consultaId;
   final CandidatoAviso105 candidato;
+  final bool Function() ignorarToque;
   final String? rotuloSemantico;
 
   @override
@@ -73,7 +75,7 @@ class _EstadoFotoReferenciaAgente extends State<FotoReferenciaAgente> {
   }
 
   Future<void> _abrir() async {
-    if (_cargando || _foto != null) return;
+    if (_cargando || _foto != null || widget.ignorarToque()) return;
     setState(() => _cargando = true);
     ui.Image? foto;
     var vencio = false;
@@ -129,6 +131,7 @@ class _EstadoFotoReferenciaAgente extends State<FotoReferenciaAgente> {
               const Text(_rotuloFoto, style: TextStyle(fontSize: 16, color: Colores.texto)),
               const SizedBox(height: 4),
               DecoratedBox(
+                position: DecorationPosition.foreground,
                 decoration: BoxDecoration(border: Border.all(color: Colores.borde)),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxHeight: 360),

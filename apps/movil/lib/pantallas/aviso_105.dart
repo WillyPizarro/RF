@@ -81,6 +81,10 @@ class _EstadoSeccionAviso105 extends State<SeccionAviso105> {
   _EstadoSeccion _estado = _EstadoSeccion.cargando;
   VistaAviso105? _vista;
   bool _pidiendoPermiso = false;
+  Timer? _pausaRecuperacion;
+  bool _ignorarToques = false;
+
+  bool _toquesEnPausa() => _ignorarToques;
 
   /// A13 (v1.2): "Reintentar" en curso ("Comprobando…", botón desactivado).
   bool _reintentando = false;
@@ -100,6 +104,7 @@ class _EstadoSeccionAviso105 extends State<SeccionAviso105> {
 
   @override
   void dispose() {
+    _pausaRecuperacion?.cancel();
     _focoBoton.dispose();
     super.dispose();
   }
@@ -116,6 +121,7 @@ class _EstadoSeccionAviso105 extends State<SeccionAviso105> {
   Future<void> _cargar({bool reintento = false}) async {
     final id = widget.consultaId;
     if (reintento) {
+      if (_reintentando) return;
       setState(() => _reintentando = true); // el bloque se queda, con "Comprobando…"
     } else {
       _poner(_EstadoSeccion.cargando);
@@ -156,9 +162,15 @@ class _EstadoSeccionAviso105 extends State<SeccionAviso105> {
       _estado = estado;
       _vista = vista;
     });
-    if (reintento && estado == _EstadoSeccion.boton) {
+    if (reintento) {
+      // La pausa empieza cuando se presentan los botones recuperados en VER-02.
+      _ignorarToques = widget.mostrarReferencias;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _focoBoton.requestFocus();
+        if (!mounted) return;
+        if (_ignorarToques) {
+          _pausaRecuperacion = Timer(const Duration(milliseconds: 500), () => _ignorarToques = false);
+        }
+        if (estado == _EstadoSeccion.boton) _focoBoton.requestFocus();
       });
     }
   }
@@ -173,7 +185,7 @@ class _EstadoSeccionAviso105 extends State<SeccionAviso105> {
   /// A4 y A6: el permiso se pide solo al pulsar y a lo sumo una vez por consulta.
   Future<void> _alPulsar() async {
     final vista = _vista;
-    if (vista == null || _pidiendoPermiso) return;
+    if (vista == null || _pidiendoPermiso || _toquesEnPausa()) return;
     final ubicacion = AmbitoSesion.ubicacionAviso(context);
     PermisoUbicacion? permiso;
     if (ubicacion != null) {
@@ -218,6 +230,7 @@ class _EstadoSeccionAviso105 extends State<SeccionAviso105> {
               key: ValueKey((_vista!.consultaId, candidato.orden, candidato.codigoRequisitoria, candidato.nombre)),
               consultaId: _vista!.consultaId,
               candidato: candidato,
+              ignorarToque: _toquesEnPausa,
               rotuloSemantico: varios ? 'candidato ${i + 1} de ${candidatos.length}' : null,
             ),
           ),

@@ -1,6 +1,6 @@
 # DEV · HU-13 Foto de referencia y guion de placa
 
-Rama `hu-13`. Contrato HU-13 v1.2 y adendas 1 a 3 del encargo.
+Rama `hu-13`. Contrato HU-13 v1.3 y adendas 1 a 4 del encargo.
 
 | Entrega | Commit | Alcance |
 |---|---|---|
@@ -8,7 +8,8 @@ Rama `hu-13`. Contrato HU-13 v1.2 y adendas 1 a 3 del encargo.
 | M-6 | `44ded39` | Validación del estado HTTP, tipo, tamaño mínimo y firma JPEG/PNG. La app decodifica la imagen. |
 | M-2 | `6b7f718` | Guion por posición única según el formato del catálogo, al editar y al pulsar «Consultar». |
 | M-7 | `05ee9a7` | Mayúsculas y guion durante la composición del teclado. El pegado sobre una selección se distingue del borrado. |
-| M-3 | Commit que incorpora este informe | Foto por candidato en VER-02, textos aprobados, estados de carga y error, foco y anuncios del lector. |
+| M-3 | `0f12276` | Foto por candidato en VER-02, textos aprobados, estados de carga y error, foco y anuncios del lector. |
+| M-8 | Commit que actualiza este informe | VER-02 ignora durante 500 ms los toques de foto y del aviso al 105 tras recuperar «sin datos». El borde gris se pinta por delante de la foto. |
 
 La API registra cada apertura de la foto por separado. VER-02 comparte el GET de datos del aviso al 105 y guarda solo la imagen decodificada en memoria del widget. La libera al salir del detalle, abrir AVI-01 o cerrar la sesión. La lectura de los códigos y nombres puede actualizarse sin pedir fotos.
 
@@ -17,12 +18,13 @@ La API registra cada apertura de la foto por separado. VER-02 comparte el GET de
 - Maven ejecutó 18 pruebas unitarias de `services/api/src/test/`, sin fallas. Verifiqué también que el OpenAPI se puede leer como JSON y contiene la ruta nueva.
 - El analizador de Dart terminó sin incidencias en los cinco archivos Flutter tocados por el guion y VER-02.
 - Compilé la app Flutter Web con respuestas sintéticas inyectadas en el cliente HTTP. En Chrome comprobé que AVI-01 libera la foto, que el botón del 105 se alcanza al desplazar con letra al 200 % y que escribir `abc123` muestra `ABC-123`.
+- En M-8, Dart analizó los dos archivos modificados sin incidencias. En Chrome, con uno, dos y tres candidatos, comprobé que un segundo toque en el centro de «Reintentar» y los toques sobre las acciones recuperadas no abren AVI-01 ni piden fotos durante la pausa. Un toque nuevo después de la pausa abre la foto. También comprobé que la foto se puede abrir desde la primera carga.
 
 ## Capturas
 
-Los 11 PNG están en `C:\Willy\Trabajo\MININTER\Movil_Buscador_capturas\HU-13\`. Incluyen un candidato antes, durante y después de abrir la foto, tres candidatos con letra normal y al 200 %, el error de foto, el error y la recuperación de los datos de la persona, la foto horizontal y el guion en PLA-01.
+Los 13 PNG están en `C:\Willy\Trabajo\MININTER\Movil_Buscador_capturas\HU-13\`. Incluyen un candidato antes, durante y después de abrir la foto, tres candidatos con letra normal y al 200 %, el error de foto, el error y la recuperación de los datos de la persona, la foto horizontal y el guion en PLA-01. M-8 rehace `03` y `08` para mostrar el borde y agrega `10` (tres candidatos, una foto abierta) y `11` (tres candidatos después de recuperar los datos).
 
-En `07a-ver02-sin-datos.png` y `07b-ver02-datos-recuperados.png`, «Ver foto de referencia» queda por encima de la zona de «Reintentar». En ese tamaño de pantalla, la zona del reintento coincide con el botón del aviso al 105 después de recuperar los datos.
+En `07a-ver02-sin-datos.png` y `07b-ver02-datos-recuperados.png`, «Ver foto de referencia» queda por encima de la zona de «Reintentar». En ese tamaño de pantalla, la zona del reintento coincide con el botón del aviso al 105 después de recuperar los datos. Con tres candidatos coincide con el botón de foto del primer candidato. La pausa empieza al presentar los botones recuperados y descarta los toques durante ese intervalo. La apariencia, los anuncios y el foco de A13 se conservan.
 
 ## Cómo verificar en el prototipo
 
