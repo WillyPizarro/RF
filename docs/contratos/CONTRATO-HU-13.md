@@ -2,7 +2,7 @@
 
 **Tipo:** Feature
 **Versión:** v1
-**Estado:** **PROPUESTA (2026-12-17), pendiente de aprobación del humano.** Sin código hasta entonces
+**Estado:** **APROBADO por el humano (vía PM), 2026-12-17**, con las decisiones 1 a 5 y las respuestas de abajo
 **Origen:** encargo del PM del 2026-12-17 (el humano aprobó la funcionalidad, como excepción al alcance congelado) · `docs/hus/HU-13-foto-referencia-agente.md` · `docs/hus/HU-03-consultar-placa.md`, escenario 6
 **Rama:** `hu-13`, desde `revisor-web` `da6aff6`. Worktree `Movil_Buscador-hu13`. **PR separado, después del despliegue de HU-12**
 **Corte:** si el martes 2026-12-22 no está en verde, queda fuera de la entrega del 30
@@ -66,7 +66,7 @@ Ver solo el código y el nombre al abrir el detalle **no** genera `REFERENCIA_VI
 | Un candidato | Código de requisitoria, nombre y botón **"Ver foto de referencia"** | E1 |
 | Tocar el botón | Pide la foto y la muestra en ese lugar. Mientras carga, el botón no se puede volver a tocar | E1 · DECISIÓN PROPUESTA 3 |
 | Nadie toca | No se pide ninguna foto. Vale también si VER-02 se actualiza solo (HU-12) | DECISIÓN PROPUESTA 3 |
-| Dos o tres candidatos | Todos, en su orden, con "Candidato n de N", código, nombre y su propio botón. Antes de ellos: **"Hay varias posibles coincidencias. El revisor no señaló cuál."** Ninguno destacado | E7 · PREGUNTA 1 |
+| Dos o tres candidatos | Todos, en su orden, con "Candidato n de N", código, nombre y su propio botón. Antes de ellos: **"Hay varias posibles coincidencias. El revisor no señaló cuál."** Ninguno destacado | E7 · respuesta 1 |
 | Falla la foto: red, más de 15 s, estado distinto de `200` o imagen que no abre | "No se pudo cargar la foto de referencia; intente nuevamente" y "Reintentar", solo en ese candidato. Nunca la foto de otro ni un resultado negativo | E4 · regla 7 |
 | `401` y `403` | Como en el resto de la app | CONTRATO-HU-01, HU-02 |
 | Falla la carga del código y el nombre | Sin botón de foto: una foto nunca sale sin saber de quién es. Queda el error de HU-09 (A13) con su "Reintentar", que recupera las dos cosas | DECISIÓN PROPUESTA 4 |
@@ -111,7 +111,7 @@ La app usa `formato_placa.regex` de `GET /v1/motivos`, como hoy. No fija la posi
 
 ## 6. Ajustes a contratos anteriores
 
-Se aplican al aprobar este contrato.
+**Aplicados el 2026-12-17.**
 
 | Contrato | Ajuste |
 |---|---|
@@ -148,7 +148,7 @@ Las de `AGENTS.md`. En la app, las pruebas van en `apps/movil/test/` (CONTRATO-M
 
 El APK de *release* solo habla con el VPS, y el VPS no tendrá la ruta nueva hasta el despliegue. Por eso el martes la foto se prueba en el S23 con la API local. En el S26 no entra nada de depuración.
 
-## Decisiones propuestas (no venían en la tarea)
+## Decisiones propuestas (no venían en la tarea; **aprobadas las cinco**)
 
 | # | Decisión | Por qué |
 |---|---|---|
@@ -158,7 +158,15 @@ El APK de *release* solo habla con el VPS, y el VPS no tendrá la ruta nueva has
 | 4 | Sin código y nombre no se ofrece la foto | Se evita atribuirla a otra persona |
 | 5 | "Consultar" también completa el guion | Si no, `ABC123` daría error según cómo se haya escrito |
 
-## Preguntas para el humano
+## Respuestas del humano (2026-12-17, vía PM)
+
+1. Sí: el agente ve a todos los candidatos, con "El revisor no señaló cuál".
+2. Sí: la foto se abre con un toque.
+3. Sí: el humano **confirma** que el consentimiento firmado de P2 cubre que su foto salga en el teléfono del agente, con código y nombre ficticios. `SIM-P-0020` se queda en la galería del VPS.
+4. Sí: sin plazo en el prototipo.
+5. Aprobado todo. El texto del DNI reemplaza al anterior.
+
+## Preguntas que se hicieron al humano (v1)
 
 1. **Dos o tres candidatos.** El revisor confirma la consulta, no a una persona. ¿El agente ve a todos? **Recomiendo que sí:** ya ve el código y el nombre de todos en el aviso al 105, y no cambia la pantalla del revisor. La desventaja es que verá fotos de personas que el revisor quizá no reconoció. Que el revisor señale a una cambia HU-06, la base y su pantalla, y no entra antes del 23.
 2. **Un toque para ver la foto** (decisión 3). ¿Se acepta, en vez de que salga sola al abrir el detalle?
@@ -193,4 +201,4 @@ Las fechas son límites. Suponen que la aprobación llega **el viernes 18 antes 
 
 | Versión | Fecha | Cambio | Motivo | Aprobado por |
 |---|---|---|---|---|
-| v1 (propuesta) | 2026-12-17 | Versión inicial | Encargo del PM | Pendiente |
+| v1 | 2026-12-17 | Versión inicial | Encargo del PM | Humano (vía PM), 2026-12-17 |

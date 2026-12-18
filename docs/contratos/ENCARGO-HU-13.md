@@ -1,0 +1,56 @@
+# ENCARGO LEAD → DEV y TESTER — HU-13 Foto de referencia y guion automático de la placa
+
+**Spec:** `docs/contratos/CONTRATO-HU-13.md` v1 (aprobado el 2026-12-17)
+**También cambian:** CONTRATO-HU-03 v6, CONTRATO-HU-06 v1.4 y CONTRATO-HU-07 v11
+**Historias:** `docs/hus/HU-13-foto-referencia-agente.md` y `docs/hus/HU-03-consultar-placa.md`, escenario 6
+**Rama:** `hu-13`, worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-hu13`
+**Control:** lunes 2026-12-21 · **Corte:** martes 2026-12-22
+
+## Reglas para los dos
+
+1. Solo tus rutas (`AGENTS.md`). En la app, las pruebas son `apps/movil/test/` e `integration_test/`, y son del TESTER. Commits con archivos explícitos: `git add -- <archivos>` y `git commit -m "..." -- <archivos>`. Prefijo `[DEV]` o `[TESTER]`, sin `Co-Authored-By`, sin push y sin merge.
+2. El repositorio es público: nunca IP, dominio, claves ni fotos. Solo caras sintéticas.
+3. Todo es local. Nadie entra al VPS ni usa los teléfonos sin mi aviso.
+4. **Docker, solo con un turno del LEAD**, y siempre con un proyecto y volúmenes propios. Nunca los de `movil-buscador`.
+5. Un comando por llamada: sin `;`, `&&`, `||`, tuberías ni variables delante.
+6. Comparten worktree. No leas el trabajo del otro rol ni toques sus archivos. Lo que el contrato no diga se pregunta: `PREGUNTA <ROL>` al LEAD.
+7. Avisos: `herdr agent prompt lead-mb "<aviso>"`.
+8. **Los textos de VER-02 los revisa el UX el viernes 18.** La M-3 y la M-5 esperan mi aviso "textos fijados". Lo demás empieza ya.
+
+## M-1 · DEV, parte A en la API — empieza ya
+
+- Contrato §1 y §2, en `services/api/`. Reusa lo que ya trae la foto para el revisor; sus rutas no cambian.
+- `REFERENCIA_VISTA` se registra después de tener la foto y antes de responder. Agrega el tipo al filtro de `GET /v1/bitacora`.
+- Actualiza `contratos/api/openapi.json`. La app no se toca aquí, salvo la etiqueta de la bitácora.
+- Sin migraciones ni paquetes nuevos.
+- Aviso: `ESTADO DEV: HU-13 parte A API, <commit>`. Sigue con la M-2 sin esperar respuesta.
+
+## M-2 · DEV, parte B, el guion
+
+- Contrato §4 y §5. Va en **su propio commit**, sin nada de la parte A, para poder publicarla sola.
+- La posición sale de `formato_placa.regex`. No la escribas fija.
+- Ojo con el teclado de Samsung: mantiene el texto en composición y puede duplicar letras si se cambia mientras se escribe. Se prueba en el teléfono el martes 22.
+- Aviso: `ESTADO DEV: HU-13 parte B, <commit>`.
+
+## M-3 · DEV, parte A en la app — con mi aviso "textos fijados"
+
+- Contrato §3. Ten presentes dos cosas: VER-02 se puede actualizar sola y eso **no** pide fotos; y una respuesta que llega tarde no puede mostrar la foto en otro caso ni después de salir.
+- Al terminar, capturas con datos sintéticos **fuera** del repositorio, en `C:\Willy\Trabajo\MININTER\Movil_Buscador_capturas\HU-13\`: un candidato antes y después de tocar, tres candidatos, error de la foto, error del código y el nombre, y PLA-01 con el guion puesto. Una de ellas con la letra del sistema al máximo.
+- Informe en `informes/DEV-HU-13.md` y `ENTREGA DEV: HU-13, <commit>`.
+
+## M-4 · TESTER, API y guion — empieza ya
+
+- **API:** `services/api/tests/test_hu13_referencia.py`, con todos los casos de §1 y §2. Para dos o tres candidatos, agrega las filas en la base de prueba. Incluye la bitácora caída, la fuente caída, el orden de los rechazos y que las rutas del revisor sigan igual.
+- **Guion:** en `apps/movil/test/`, con todos los casos de §4 y §5. Incluye escribir letra por letra, pegar, borrar el guion, corregir en medio, y un formato de prueba que admita dos posiciones.
+- **El rojo se demuestra contra `2026ca1`**, en un worktree temporal tuyo: `git worktree add --detach C:\Willy\Trabajo\MININTER\Movil_Buscador-hu13-rojo 2026ca1`. Bórralo solo con mi aviso, porque también lo uso para el rojo de la API.
+- Avisos: `ESTADO TESTER: HU-13 API escrita, <commit>` (el turno de Docker lo doy yo) y `ESTADO TESTER: guion en rojo, <commit, rojos y verdes>`.
+
+## M-5 · TESTER, VER-02 — con mi aviso "textos fijados"
+
+- `apps/movil/test/hu13_test.dart`, con los casos de §3. Incluye: sin tocar no se pide ninguna foto, tampoco con la actualización automática; una respuesta que llega tarde; y que la foto no queda en disco, caché ni almacén.
+- Actualiza las pruebas que esperan el texto anterior de VER-02 confirmada y nómbralas en el informe. No cambies ninguna otra prueba existente.
+- Informe en `informes/TESTER-HU-13.md` y `ENTREGA TESTER: HU-13, <commit>`.
+
+## Cierre
+
+UX conforme → suite completa, una sola vez y con mi orden → teléfonos el martes 22 → veredicto.
