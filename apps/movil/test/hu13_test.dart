@@ -1,4 +1,4 @@
-// CONTRATO-HU-13 v1.2 §3 y wireframes fijados por UX.
+// CONTRATO-HU-13 v1.3 §3 y wireframes fijados por UX.
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -133,6 +133,47 @@ bool tieneFoco(WidgetTester t, Finder control) {
       .isNotEmpty;
 }
 
+Finder botonFoto(int orden, int cantidad) => find.bySemanticsLabel(
+  cantidad == 1 ? abrirFoto : '$abrirFoto, candidato $orden de $cantidad',
+);
+
+Future<Offset> recuperarSinDatos(
+  Prueba p,
+  AvisoFalso av, {
+  Duration demora = Duration.zero,
+}) async {
+  final t = p.t;
+  final respuesta = Completer<Resp>();
+  av.respuestaGet = (_) => av.gets.length == 1 ? red : respuesta.future;
+  await abrir(p);
+  await esperar(t, texto(sinDatos));
+  final reintentar = find.bySemanticsLabel(A.reintentarEtiqueta);
+  await t.ensureVisible(reintentar);
+  await t.pump();
+  final centro = t.getCenter(reintentar);
+  await t.tapAt(centro);
+  await t.pump();
+  expect(av.gets, hasLength(2));
+  await t.pump(demora);
+  expect(texto(A.avisar), findsNothing);
+  respuesta.complete(Resp(200, av.vista));
+  // Pintar la recuperación manteniendo el reloj en el instante de la respuesta.
+  final aviso = texto(A.avisar);
+  for (var frame = 0; frame < 8 && aviso.evaluate().isEmpty; frame++) {
+    await t.pump();
+  }
+  expect(aviso, findsOneWidget);
+  return centro;
+}
+
+void sinAccionEnVer02(Prueba p, AvisoFalso av) {
+  expect(pedidosFoto(p), isEmpty);
+  expect(texto(A.simulacion), findsNothing);
+  expect(texto(A.avisar), findsOneWidget);
+  expect(av.posts, isEmpty);
+  p.sinUbicacion();
+}
+
 final class ArchivosObservados extends IOOverrides {
   final rutas = <String>[];
 
@@ -144,6 +185,106 @@ final class ArchivosObservados extends IOOverrides {
 }
 
 void main() {
+  for (final cantidad in [1, 2, 3]) {
+    conReloj(
+      'M-9: dos toques en el centro de Reintentar con $cantidad candidatos',
+      (t) async {
+        t.view.physicalSize = const Size(393, 850);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        final p = Prueba(t, 'agente');
+        final av = instalar(p, cantidad: cantidad);
+        instalarFotos(p);
+        final centro = await recuperarSinDatos(p, av);
+        expect(texto(sinDatos), findsNothing);
+        expect(botonFoto(1, cantidad), findsOneWidget);
+        await t.tapAt(centro);
+        await t.pump();
+        if (pedidosFoto(p).isNotEmpty) await esperarFotos(t);
+        sinAccionEnVer02(p, av);
+        await t.pump(const Duration(milliseconds: 501));
+        sinAccionEnVer02(p, av);
+        expect(av.gets, hasLength(2));
+      },
+    );
+  }
+
+  // Orden cero representa el aviso. Cada acción tiene su propia recuperación,
+  // de modo que una apertura temprana no impida probar las demás.
+  for (final orden in [1, 2, 3, 0]) {
+    final accion = orden == 0 ? A.avisar : '$abrirFoto del candidato $orden';
+    conReloj('M-9: $accion ignora un toque a 499 ms y responde a 500 ms', (
+      t,
+    ) async {
+      t.view.physicalSize = const Size(600, 1500);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final p = Prueba(t, 'agente');
+      p.ubicacion.leera(null);
+      final av = instalar(p, cantidad: 3);
+      instalarFotos(p);
+      await recuperarSinDatos(p, av, demora: const Duration(milliseconds: 700));
+      final aviso = texto(A.avisar);
+      final objetivo = orden == 0 ? aviso : botonFoto(orden, 3);
+      final posicion = t.getRect(objetivo);
+      esperaHabilitado(t, objetivo, true);
+      expect(tieneFoco(t, aviso), isTrue);
+
+      await t.pump(const Duration(milliseconds: 499));
+      expect(objetivo.hitTestable(), findsOneWidget);
+      await t.tap(objetivo);
+      await t.pump();
+      if (pedidosFoto(p).isNotEmpty) await esperarFotos(t);
+      sinAccionEnVer02(p, av);
+
+      await t.pump(const Duration(milliseconds: 1));
+      sinAccionEnVer02(p, av);
+      expect(t.getRect(objetivo), posicion);
+      esperaHabilitado(t, objetivo, true);
+      expect(tieneFoco(t, aviso), isTrue);
+      await t.tap(objetivo);
+      await t.pump();
+      if (orden == 0) {
+        await esperar(t, texto(A.simulacion));
+        expect(pedidosFoto(p), isEmpty);
+      } else {
+        expect(pedidosFoto(p).map((r) => r.toString()), [rutaFoto(orden)]);
+        await esperarFotos(t);
+        expect(texto(A.simulacion), findsNothing);
+      }
+      expect(av.posts, isEmpty);
+    });
+  }
+
+  for (final aviso in [false, true]) {
+    final accion = aviso ? A.avisar : abrirFoto;
+    conReloj('M-9: primera carga, $accion responde sin avanzar el reloj', (
+      t,
+    ) async {
+      final p = Prueba(t, 'agente');
+      p.ubicacion.leera(null);
+      final av = instalar(p);
+      final respuesta = Completer<Resp>();
+      av.respuestaGet = (_) => respuesta.future;
+      instalarFotos(p);
+      await abrir(p);
+      expect(av.gets, hasLength(1));
+      final instante = t.binding.clock.now();
+      respuesta.complete(Resp(200, av.vista));
+      await t.pump();
+      await toque(t, aviso ? texto(A.avisar) : botonFoto(1, 1));
+      expect(t.binding.clock.now(), instante);
+      if (aviso) {
+        await esperar(t, texto(A.simulacion));
+        expect(pedidosFoto(p), isEmpty);
+      } else {
+        expect(pedidosFoto(p).map((r) => r.toString()), [rutaFoto(1)]);
+        await esperarFotos(t);
+      }
+      expect(av.posts, isEmpty);
+    });
+  }
+
   conReloj(
     'confirmación y DNI se ven mientras carga el aviso; la foto carga solo al tocar',
     (t) async {

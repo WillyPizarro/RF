@@ -1,6 +1,6 @@
 # HU-13 · Pruebas de M-4 y M-5
 
-Contrato HU-13 v1.2 y adendas 1 a 3 del encargo. Los casos móviles montan la app con `MockClient` y datos sintéticos. Las imágenes de prueba se generan durante la ejecución.
+Contrato HU-13 v1.3 y adendas 1 a 4 del encargo. Los casos móviles montan la app con `MockClient` y datos sintéticos. Las imágenes de prueba se generan durante la ejecución.
 
 | Contrato | Evidencia automatizada |
 |---|---|
@@ -11,6 +11,7 @@ Contrato HU-13 v1.2 y adendas 1 a 3 del encargo. Los casos móviles montan la ap
 | §3 · Confirmación, orden de lectura, aviso pendiente o registrado, carga a demanda, uno a tres candidatos, semántica y actualización de HU-12 | `hu13_test.dart` · confirmación y DNI, candidatos, sondeo y aviso registrado |
 | §3 · Errores por candidato, reintento, API anterior, 15 s, 401/403, sin datos v1.2 y estados sin confirmar | `hu13_test.dart` · casos de error, expiración, recuperación de datos y estados de revisión |
 | §3 · Respuesta tardía, salida por Atrás o AVI-01, vencimiento, retención | `hu13_test.dart` · cambio de consulta y pruebas de archivos Dart, caché de Flutter y almacén seguro simulado |
+| §3 v1.3 · Pausa tras recuperar «sin datos» | `hu13_test.dart` · nueve casos `M-9`. Segundo toque en el centro de «Reintentar» para uno, dos y tres candidatos, las tres fotos y el aviso a 499 y 500 ms, y ambas acciones sin pausa en la primera carga |
 | §4–5 · Lectura manual, pegado, borrado, cursor, regex del catálogo, ambigüedad, validación remota, actividad y cámara | `hu13_guion_test.dart` · 19 casos, incluidos los cuatro de la adenda 3. `test_hu13_referencia.py` · `test_api_no_completa_el_guion` verifica el 422 en la API real |
 
 ## Pruebas existentes actualizadas
@@ -28,6 +29,8 @@ Contrato HU-13 v1.2 y adendas 1 a 3 del encargo. Los casos móviles montan la ap
 | Etiqueta de bitácora en Flutter | 1 aprobado |
 | VER-02 móvil | 23 aprobados, incluidos el foco al cargar o fallar la foto y la posición de los botones al recuperar «sin datos». En el tamaño del arnés, el centro de «Reintentar» quedó fuera del área posterior de «Ver foto de referencia» |
 | Regresión dirigida VER-02 y vista previa automática | 28 aprobados |
+| M-9 sobre `0f12276` | 5 fallas funcionales y 4 aprobados. Un segundo toque con un candidato abrió AVI-01. A 499 ms, los tres botones de foto hicieron su GET y el botón del aviso abrió AVI-01 |
+| M-9 con M-8 en `hu-13` | 9 aprobados. Los botones conservaron su posición, el estado habilitado anunciado y el foco de A13 durante la pausa |
 | API | 24 casos recolectados. La preparación de la segunda imagen sintética se corrigió en `3112e15`. El LEAD ejecuta el rojo y el verde en Compose |
 
 Desde `apps/movil`:
@@ -35,6 +38,7 @@ Desde `apps/movil`:
 ```powershell
 flutter test --no-pub --reporter expanded test/hu13_guion_test.dart test/hu13_bitacora_test.dart test/hu13_test.dart
 flutter test --no-pub --reporter expanded --name 'VER-02|vista previa automática' test/hu06_test.dart test/hu09_test.dart test/hu12_test.dart
+flutter test --no-pub --reporter expanded --name M-9 test/hu13_test.dart
 ```
 
 Desde la raíz, con el proyecto y los volúmenes aislados del turno de Docker y una carpeta de galería de prueba sin fotos previas de los tres candidatos:
