@@ -51,7 +51,7 @@
 │  referencia: ver HU-13>      │
 │ [ AVISAR AL 105 (SIMULADO) ] │  ← solo si la decisión es "Confirmar"
 ```
-- Desde HU-13 (2026-12-17), el texto de la confirmación cambia y las personas de la lista van antes del botón: ver [HU-13-foto-referencia-agente.md](HU-13-foto-referencia-agente.md). El aviso al 105 no cambia: sigue con "Posible coincidencia — requiere revisión" y sin fotos.
+- Desde HU-13 (2026-12-17), el texto de la confirmación cambia y las personas de la lista van antes del botón: ver [HU-13-foto-referencia-agente.md](HU-13-foto-referencia-agente.md). Si falla la vista previa del aviso (A13), en VER-02 el bloque dice "No se pudieron cargar los datos de la persona ni el aviso simulado al 105; intente nuevamente" (aprobado por el humano el 2026-12-17); en PLA-05 sigue "No se pudo preparar el aviso simulado al 105; intente nuevamente". El mensaje del aviso no cambia: sigue con "Posible coincidencia — requiere revisión" y sin fotos.
 - Solo lo ve el agente que hizo la consulta (E7, PA 34 a). El revisor no tiene el botón.
 - No aparece en ROS-05 (pendiente de revisión) ni en VER-02 pendiente, descartada, no concluyente o vencida (E4, regla 4).
 

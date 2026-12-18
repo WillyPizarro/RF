@@ -126,14 +126,16 @@ E3, E5 y E6 no tienen pantalla nueva: son rechazos del servidor, o pantallas que
 │ confirmada por el revisor. … │
 │ 18/12 09:45                  │
 │ ┌──────────────────────────┐ │
-│ │ No se pudo preparar el   │ │  ← bloque A13 de HU-09
+│ │ No se pudieron cargar los│ │  ← bloque A13 de HU-09,
+│ │ datos de la persona ni el│ │     con el texto de VER-02
 │ │ aviso simulado al 105;   │ │
 │ │ intente nuevamente       │ │
 │ └──────────────────────────┘ │
 │ [        Reintentar        ] │
 ```
 - Un solo bloque y un solo "Reintentar", que recupera el código, el nombre y el aviso. Sin "Ver foto de referencia" (decisión 4).
-- Ver "Observación para el LEAD y el PM": el texto no dice que también faltan los datos de la persona.
+- **Texto propio de VER-02, aprobado por el humano el 2026-12-17.** El de A13 habla solo del aviso al 105, y el agente podía creer que los datos de la persona no existen. PLA-05 sigue con el texto de A13.
+- Solo cambia el texto visible. El estilo del bloque, "Comprobando…", la etiqueta del lector en "Reintentar" y el foco al recuperarse siguen como en HU-09 (A13).
 
 ## Textos fijados
 
@@ -147,7 +149,8 @@ E3, E5 y E6 no tienen pantalla nueva: son rechazos del servidor, o pantallas que
 | "Cargando foto de referencia…" | El mismo botón, desactivado; también al reintentar | **UX** (el contrato no fijaba el texto) |
 | "Foto de referencia" | Rótulo sobre la foto | **UX** (el contrato solo lo pedía para el lector) |
 | "No se pudo cargar la foto de referencia; intente nuevamente" | Error de la foto, sin punto final | HU-13 E4 |
-| "Reintentar" | Error de la foto | HU-13 E4 |
+| "Reintentar" | Error de la foto y "sin datos" | HU-13 E4 · HU-09 A13 |
+| "No se pudieron cargar los datos de la persona ni el aviso simulado al 105; intente nuevamente" | "Sin datos", solo en VER-02, sin punto final | **Aprobado por el humano** (2026-12-17, propuesta de UX). No se cambia |
 
 ## Accesibilidad
 
@@ -173,9 +176,6 @@ E3, E5 y E6 no tienen pantalla nueva: son rechazos del servidor, o pantallas que
 ## Elementos no solicitados por la HU (decididos por UX, a la vista del LEAD)
 1. Rótulo visible "Foto de referencia" sobre la foto.
 2. Texto "Cargando foto de referencia…" en el botón.
-
-## Observación para el LEAD y el PM (no aplicada)
-- **El error de "sin datos" no dice todo lo que falta.** El bloque A13 habla solo del aviso al 105. El agente no se entera de que también faltan el código, el nombre y la foto, y puede creer que no existen. Propuesta, solo en VER-02: "No se pudieron cargar los datos de la persona ni el aviso simulado al 105; intente nuevamente". PLA-05 seguiría con el texto actual. Cambia una decisión aprobada (la 4) y un texto de HU-09: mientras no se acepte, vale A13 tal cual.
 
 ## Para mirar en las capturas y en el teléfono
 - Que, al recuperar "sin datos", "Ver foto de referencia" no aparezca justo donde estaba "Reintentar": un segundo toque abriría la foto y dejaría un registro que nadie quiso. No es un riesgo medido. Es el mismo efecto anotado en PLA-05 (`../revisiones/HU-09-aprobacion-final-S23.md`, obs. 1).
