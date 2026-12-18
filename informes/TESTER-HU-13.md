@@ -53,3 +53,17 @@ python -m pytest services/api/tests/test_hu13_referencia.py --integracion -q
 
 - Composición del teclado Samsung en S23 y S26, TalkBack, capturas y revisión visual en Android. Flutter simula las ediciones del IME y verifica las etiquetas semánticas. El observador de archivos cubre la E/S desde Dart en el arnés.
 - Suite completa sobre el commit definitivo, tras conformidad de UX y orden del LEAD.
+
+## Traspaso TESTER
+
+- **Estado.** Pruebas de HU-13 entregadas y UX conforme. Del cierre automatizado queda la suite completa de la API, a cargo del LEAD. Último commit TESTER de pruebas `13e4924`, con la regresión del reintento fallido aprobada.
+- **Martes 22 de diciembre.** Validar la foto de referencia en el S23 con el APK de depuración y la API local por cable, usando datos sintéticos. Validar el guion y la composición del teclado Samsung en S23 y S26 con el APK de release. LEAD emite el veredicto de corte con el resultado de la API y de los teléfonos.
+- **Worktrees temporales del TESTER.** Conservar los tres bajo `C:\Willy\Trabajo\MININTER\`.
+
+  | Worktree | Base y archivos de prueba copiados |
+  |---|---|
+  | `Movil_Buscador-hu13-rojo` | `2026ca1` · `apps/movil/test/hu13_guion_test.dart` |
+  | `Movil_Buscador-hu13-m9-rojo` | `0f12276` · `apps/movil/test/hu13_test.dart` para el rojo de la pausa |
+  | `Movil_Buscador-hu13-m10-rojo` | `820c163` · `apps/movil/test/hu13_test.dart` para la regresión aprobada del reintento fallido |
+
+  Las ejecuciones dejaron archivos generados de Flutter dentro de esos worktrees, como `apps/movil/.dart_tool/` y `apps/movil/build/`.
