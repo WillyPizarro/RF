@@ -111,3 +111,12 @@ Si el punto 1 se complica, detente y avísame antes de seguir. Aviso: `ESTADO DE
 - En la primera carga no hay pausa: el toque funciona enseguida.
 
 Aviso: `ESTADO TESTER: HU-13 M-9, <commit>`, con el rojo contra `0f12276`.
+
+## Adenda 5 (2026-12-17): un reintento fallido no acorta la pausa
+
+Revisión de `820c163`. El resto de la M-8 está bien.
+
+`_cargar` arma el `Timer` también cuando el reintento falla, y no cancela el anterior. Si el siguiente reintento sale bien antes de 500 ms, el temporizador viejo corta la pausa nueva.
+
+- **M-10 · DEV:** la pausa empieza solo cuando el reintento sale bien, y un temporizador anterior se cancela. Commit aparte. Aviso: `ESTADO DEV: HU-13 M-10, <commit>`.
+- **TESTER:** un caso más en `hu13_test.dart`. Un reintento falla, el siguiente sale bien 200 ms después, y un toque 400 ms más tarde en "Ver foto de referencia" no pide la foto; pasados los 500 ms, sí. Aviso con el commit y el rojo contra `820c163`.
