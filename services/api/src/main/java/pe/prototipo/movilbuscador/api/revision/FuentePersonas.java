@@ -8,6 +8,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -33,6 +34,9 @@ import pe.prototipo.movilbuscador.api.util.PyTexto;
  */
 @Component
 public class FuentePersonas {
+
+    private static final byte[] FIRMA_JPEG = {(byte) 0xff, (byte) 0xd8, (byte) 0xff};
+    private static final byte[] FIRMA_PNG = {(byte) 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a};
 
     /** Una excepcion de Python: su nombre y si la ruta la atrapa (503) o no (500). */
     public static final class Falla extends Exception {
@@ -128,10 +132,31 @@ public class FuentePersonas {
     }
 
     public Imagen foto(String personaId) throws Falla {
+        return foto(personaId, false);
+    }
+
+    public Imagen fotoParaAgente(String personaId) throws Falla {
+        Imagen imagen = foto(personaId, true);
+        byte[] firma = imagen.tipo().equals("image/jpeg") ? FIRMA_JPEG : FIRMA_PNG;
+        byte[] contenido = imagen.contenido();
+        if (contenido.length < firma.length
+                || !Arrays.equals(contenido, 0, firma.length, firma, 0, firma.length)) {
+            throw new Falla(503, "ImagenInvalida");
+        }
+        return imagen;
+    }
+
+    private Imagen foto(String personaId, boolean validaEstado) throws Falla {
         String base = config.fuenteRequisitoriasUrl();
         Respuesta r = get(base + "/personas/" + personaId, true);
+        if (validaEstado && r.estado() != 200) {
+            throw new Falla(503, "HTTPStatusError");
+        }
         Object foto = primeraFoto(r.contenido());
         r = get(base + "/personas/" + personaId + "/fotos/" + PyTexto.str(foto), false);
+        if (validaEstado && r.estado() != 200) {
+            throw new Falla(503, "HTTPStatusError");
+        }
         String tipo = Py.strip(String.join(", ", r.tipos()).split(";", -1)[0]);
         if (!tipo.equals("image/jpeg") && !tipo.equals("image/png")) {
             throw new Falla(503, "ValueError"); // tipo de imagen no previsto

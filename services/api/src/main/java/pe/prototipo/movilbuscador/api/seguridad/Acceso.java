@@ -103,7 +103,10 @@ public class Acceso {
             jdbc.sql("UPDATE sesion SET estado = 'cerrada' WHERE id = CAST(:id AS uuid)").param("id", sesionId).update();
             return new Control(null, ErrorApi.noAutenticado());
         }
-        jdbc.sql("UPDATE sesion SET ultima_actividad = now() WHERE id = CAST(:id AS uuid)").param("id", sesionId).update();
+        if (!"1".equals(request.getHeader("X-Consulta-Automatica"))) {
+            jdbc.sql("UPDATE sesion SET ultima_actividad = now() WHERE id = CAST(:id AS uuid)")
+                    .param("id", sesionId).update();
+        }
         return new Control(new UsuarioSesion((String) f.get("usuario_id"), (String) f.get("usuario"),
                 (String) f.get("nombre"), (String) f.get("rol"), sesionId), null);
     }

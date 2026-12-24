@@ -1,14 +1,363 @@
 # CONTRATO — DESPLIEGUE-01 Despliegue temprano en el VPS y APK para probadores
 
 **Tipo:** Feature (despliegue)
-**Versión:** v2.2
-**Estado:** v1 aprobada (2026-11-19, humano vía PM) · v2 aprobada (humano vía PM, 2026-11-24) · v2.1 aprobada tal cual (humano vía PM, 2026-11-25) · **v2.2 aprobada (humano vía PM, 2026-11-25)**
+**Versión:** v3.16 (salta de v3.9 a v3.15 para no confundirse con las secciones v3.10 a v3.14)
+**Estado:** v1 aprobada (2026-11-19, humano vía PM) · v2 aprobada (humano vía PM, 2026-11-24) · v2.1 aprobada tal cual (humano vía PM, 2026-11-25) · **v2.2 aprobada (humano vía PM, 2026-11-25)** · **v3 SIN aprobación expresa del humano (vía PM, 2026-12-15):** el humano autorizó instalar en el VPS, hizo los pasos de Supabase y aceptó que rostro quedara fuera ese día al seguir el plan. El PM le pedirá el OK expreso del documento · v3.1 a v3.8: resultados (v3.10), encargos (v3.11), M-19 (v3.12) y rostro en el VPS (v3.13) · v3.9 (2026-12-16): D1 a D8 y T1 a T3 bis en marcha, en local, por decisión del humano vía PM (ENCARGO, M-20); foto de P2 (v3.14) · **v3.15 (2026-12-16): v3.14 aprobada por el humano vía PM**, con el ensayo T6 · **v3.16 (2026-12-16): foto de P2 cargada en el VPS** (registro en v3.14)
 **Origen:** encargo PM → LEAD (2026-11-19, decisión del humano): el MININTER y el equipo prueban desde **sus** celulares en el demo del **jueves 10-dic**. **v2:** encargo PM → LEAD (2026-11-24, tarea 2): NGINX en lugar de Caddy (ADR-0018) y el APK de Flutter descargable desde una ruta protegida del VPS (ADR-0018 punto 5, decisión 4 del humano), en lugar del enlace de EAS
 **Alcance:** lo que esté en `main` después del merge de la migración a Flutter (CONTRATO-MIGRACION-FLUTTER: HU-08, HU-01, HU-02, HU-03, HU-07 y HU-04 en la app Flutter). Las HU siguientes se suben después con los mismos comandos (§6)
 **Rama de trabajo:** `despliegue-01` (worktree `C:\Willy\Trabajo\MININTER\Movil_Buscador-despliegue`), con la fase A de la v1 ya hecha. **v2.1:** rebasada el 2026-11-25 sobre `main` `7c81105` (merge de MIGRACION-FLUTTER, PR #1) y después sobre `889a91b` (solo `docs/arch`: propuesta de verificación de red de ML Kit). La fase A quedó en `fb2eef2` (DEV), `5b2d45e` (TESTER), `3186a95` y `c98d3ec` (LEAD). La rama anterior se conserva en `backup/despliegue-01-pre-rebase-4fb531c`. `origin/despliegue-01` tiene la historia previa al rebase, así que subirla exige un push forzado de **esta** rama, con autorización del humano
 **Plazo (plan decidido, evaluación del stack §5):** del 6 al 8-dic, después del veredicto de la migración. **v2.1:** la migración se mergeó el 25-nov, así que la fase B puede empezar en cuanto se apruebe esta versión. El humano contrata el VPS, el dominio y Supabase a más tardar el **miércoles 2-dic**. Desplegado, y probado por el humano desde su S23 Ultra **por descarga (no por cable)**, antes del **10-dic**
 
 > **Qué cambia de la v1 a la v2:** el proxy (§1 y §2), el APK y su entrega (§5), los comandos de la app (§6), la guía (§7), el borrado al cierre (§8) y las pruebas del proxy. Lo de Supabase, los secretos y `api_app` (§3 y §4) no cambia, salvo los secretos nuevos. Cada cambio lleva la marca **v2**.
+
+---
+
+## v3 (2026-12-15): instalación mínima con la API en Java
+
+> Esta sección manda sobre el resto del contrato donde se contradigan. De v3.1 a v3.9 está el plan, escrito en seco antes de instalar. **Lo que pasó al instalar está en v3.10.**
+
+### v3.1 Alcance de esta instalación
+
+> **Rostro se habilitó después, el mismo 15-dic, con OK del humano y solo con caras sintéticas: v3.13.** Lo que sigue describe la primera instalación.
+
+| Entra | Queda fuera |
+|---|---|
+| Login y roles, consulta de placa, bitácora y aviso simulado al 105 por placa | **Rostro y revisión**, hasta que el humano decida sobre la galería en el servidor |
+| Vultr (plan: Santiago; **quedó en Miami**, v3.10; Ubuntu 24.04, 2 vCPU, 4 GB), Supabase Free São Paulo, nombre por `sslip.io` | Dominio propio, deploy key de GitHub (el repositorio es público y se clona por `https`) |
+| Solo datos sintéticos | `docker-compose.fotos.yml` y cualquier foto |
+
+**Rostro sin galería:**
+- El `motor` arranca y su `/salud` da `200` con `"estado":"sin_galeria"`.
+- `/v1/salud` da `200`: solo mira la base y los simuladores.
+- Una consulta de rostro válida responde `503 MOTOR_NO_DISPONIBLE`, nunca "sin coincidencia" (regla 7).
+- La app **sí muestra** la opción de rostro, y la captura viaja al servidor y se procesa en memoria. A los probadores se les pide no usarla.
+- `CAPTURA_LLAVE` queda vacía: la API no puede guardar capturas.
+
+### v3.2 Qué cambia frente a la v2.2
+
+| Tema | v3 |
+|---|---|
+| API | Java 21. Donde el contrato dice `python -m app.migrar` o `app.cargar_usuarios`, son `herramientas migrar` y `herramientas cargar-usuarios` |
+| Migraciones | Flyway V1 a V4, en lugar de Alembic. `migrar` va **antes** de levantar `api` |
+| URL de la base | Mismo formato `postgresql+asyncpg://`; la API la convierte a JDBC. Termina en `?sslmode=require` |
+| Servicios en el VPS | `api`, `simuladores`, `motor`, `proxy` y `certbot` |
+| Clave de los usuarios de prueba | **Nueva y obligatoria.** Nunca la local |
+| Data API de Supabase | **Desactivada.** La API no la usa |
+
+### v3.3 Bloqueos y arreglos
+
+Ningún arreglo exige cambiar código para esta instalación.
+
+| # | Bloqueo | Efecto | Arreglo |
+|---|---|---|---|
+| B1 | `Migrar.java` corre Flyway sin *baseline*. Si `public` ya tiene objetos y no hay historial de Flyway, no migra | `migracion_fallida: FlywayException` | Consulta A. Si sale algo, parar y consultar antes de borrar |
+| B2 | RLS automático: un disparador de Supabase activa RLS en cada tabla nueva. `api_app` no es dueño y no hay políticas | No lee perfiles ni escribe la bitácora: falla el login | Consulta A. Si existe, SQL B antes de migrar |
+| B3 | Data API activa con permisos por defecto para `anon` | Tablas accesibles con la clave pública | Desactivarla en el panel y correr SQL C, **antes** de migrar |
+| B4 | `desplegar.ps1` busca `CERTBOT_EMAIL` con `grep` bajo `set -e` y `pipefail`. Reproducido en la PC: sin la línea, sale con 1 y sin mensaje | Se corta antes del certificado | Línea `CERTBOT_EMAIL=` siempre presente, aunque sea vacía |
+| B5 | Sin `-CargarUsuarios`, el script entra por la entrada estándar y `docker compose run` la puede consumir. El mecanismo se reprodujo en la PC con otro comando: el resto no corre y la salida es 0 | "Despliegue terminado" sin haber levantado nada | Usar **siempre** `-CargarUsuarios`. Después, el DEV agrega `</dev/null` |
+| B6 | `sslip.io` no está en la Public Suffix List: todos sus usuarios comparten el límite de Let's Encrypt | Puede no haber certificado | Intentar una vez. Si responde `rateLimited`, plan B (v3.6) |
+| B7 | Una clave con `@`, `/`, `%`, `#` o `$` rompe la URL o el `.env` | No conecta | Claves hexadecimales (`openssl rand -hex 24`). La clave de la base, solo con letras y números |
+| B8 | Ubuntu en la nube puede traer un archivo en `/etc/ssh/sshd_config.d/` que permite entrar con clave y gana sobre `sshd_config` | SSH acepta claves | Crear `/etc/ssh/sshd_config.d/00-movil.conf` y comprobar con `sshd -T` |
+| B9 | El manual usa `sudo` con `deploy`, que no lo tiene | Fallan los pasos 2.6 y 2.7 | Crear las carpetas como `root` |
+
+**SQL Editor de Supabase**
+
+Consulta A (solo lee):
+
+```sql
+select 'relacion' as tipo, relname::text as nombre from pg_class where relnamespace = 'public'::regnamespace
+union all select 'funcion', proname::text from pg_proc where pronamespace = 'public'::regnamespace
+union all select 'tipo', typname::text from pg_type where typnamespace = 'public'::regnamespace
+union all select 'disparador de evento', evtname || ' -> ' || evtfoid::regproc::text from pg_event_trigger;
+```
+
+Es normal que aparezcan disparadores de evento propios de Supabase; importan los que llaman a una función de `public`.
+
+SQL B, **solo** si la consulta A muestra exactamente estos nombres y con OK del humano:
+
+```sql
+drop event trigger if exists ensure_rls;
+drop function if exists public.rls_auto_enable();
+```
+
+SQL C, antes de migrar:
+
+```sql
+alter default privileges for role postgres in schema public revoke all on tables from anon, authenticated;
+alter default privileges for role postgres in schema public revoke all on sequences from anon, authenticated;
+```
+
+Consulta D, después de migrar. Debe devolver **cero filas**:
+
+```sql
+select c.relname, c.relrowsecurity from pg_class c
+where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+  and (c.relrowsecurity or has_table_privilege('anon', c.oid, 'select,insert,update,delete')
+       or has_table_privilege('authenticated', c.oid, 'select,insert,update,delete'));
+```
+
+### v3.4 Variables del `.env` del VPS
+
+Java **no agrega variables**: la memoria de la JVM está fija en el compose. Al manual §5 le faltan las de motor y captura.
+
+| Variable | Para esta instalación |
+|---|---|
+| `DOMINIO` | La IP con guiones, más `.sslip.io` |
+| `CERTBOT_EMAIL` | La línea tiene que existir; puede ir vacía |
+| `DATABASE_URL` | Rol `api_app.<ref>`, Session pooler, puerto 5432, `?sslmode=require` |
+| `MIGRACION_DATABASE_URL` | Rol `postgres.<ref>`, mismo host, puerto y final |
+| `API_APP_CLAVE` | Hexadecimal. La misma que va dentro de `DATABASE_URL`. Fijarla una vez: el pooler puede tardar en aceptar un cambio |
+| `AUTH_URL`, `AUTH_APIKEY` | La URL de Auth del proyecto, terminada en `/auth/v1`, y la clave publicable |
+| `JWT_SECRETO`, `CLAVE_USUARIOS_PRUEBA` | Nuevas, hexadecimales |
+| `DESCARGA_APK_USUARIO`, `DESCARGA_APK_CLAVE`, `DESCARGA_APK_DIR` | La carpeta es `/opt/movil-buscador-descargas` |
+| `CAPTURA_LLAVE` (falta en el manual) | **Vacía** mientras rostro esté fuera |
+| `MOTOR_TIMEOUT_S`, `MOTOR_UMBRAL_ALTO`, `MOTOR_UMBRAL_BAJO`, `MOTOR_UMBRAL_VERSION`, `CAPTURA_MAX_BYTES`, `CAPTURA_RETENCION_S`, `CAPTURA_PURGA_CADA_S` (faltan en el manual) | No hacen falta hoy. Antes de habilitar rostro, como en `.env.example` |
+| `SIM_FOTOS_LLAVE`, sesión, bloqueo, fuentes y formato de placa | Pueden faltar: rigen los valores por defecto |
+
+`AUTH_ADMIN_CLAVE` **no** va en el archivo: el script la pide sin mostrarla. Tampoco van `PROXY_PUERTO_*`, `POSTGRES_*`, `AUTH_DB_CLAVE` ni `AUTH_JWT_SECRETO`.
+
+### v3.5 Orden de pasos
+
+Los secretos los escribe el humano directamente en el VPS o en Supabase.
+
+1. **PC:** crear la llave SSH (`LLAVE-SSH.md`, paso 1). En la PC no hay ninguna `movil_vps`.
+2. **Vultr:** crear el VPS con la llave pública. Firewall: solo 22, 80 y 443.
+3. **Supabase:** desactivar Data API y el registro abierto; dejar activo el acceso por correo y clave; correr la consulta A y, según el resultado, SQL B; después SQL C.
+4. **VPS, como `root`:** actualizar, instalar Docker, git y ufw; crear `deploy`; B8; las carpetas `/opt/movil-buscador` y `/opt/movil-buscador-descargas` a nombre de `deploy`; 2 GB de *swap* y límite de tamaño para los logs de Docker. Comprobar que `deploy` entra **antes** de cerrar la sesión de `root`.
+5. **VPS, como `deploy`:** clonar por `https` y crear `infra/.env` con permisos `600`.
+6. **PC, terminal del humano:** `.\scripts\desplegar.ps1 464ee8a -CargarUsuarios`. Migra, carga usuarios, levanta, pide el certificado y espera el `200`.
+7. **Supabase:** consulta D.
+8. **Comprobación mínima** (v3.7).
+9. **APK:** `publicar-apk.ps1`. La llave de firma solo está configurada en `Movil_Buscador-flutter`: copiar `key.properties` a la carpeta desde la que se compile (git lo ignora). El teléfono debe desinstalar antes la versión de depuración.
+
+**Si algo falla:** parar y guardar el mensaje. No borrar volúmenes ni tablas, y no repetir el certificado en bucle.
+
+### v3.6 Plan B del certificado: la IP
+
+Certbot emite certificados para una IP con *webroot* desde la versión 5.4; el compose fija la 5.10. Se pone `DOMINIO=<IP>` en el `.env`, se vuelve a levantar `proxy` y se pide en el VPS, con `$C` como en el manual §6:
+
+```
+$C run --rm --entrypoint certbot certbot certonly --webroot -w /var/www/certbot \
+  --ip-address <IP> --preferred-profile shortlived \
+  --register-unsafely-without-email --agree-tos --non-interactive
+$C exec -T proxy /usr/local/bin/movil-certificado-activo.sh --recargar
+```
+
+Dura unos 6 días, así que depende de la renovación automática (cada 12 h; NGINX recarga cada 6 h). El APK se compila con `API_URL=https://<IP>`. **NO VERIFICADO** en este proyecto.
+
+### v3.7 Comprobación mínima
+
+| Caso | Salida esperada |
+|---|---|
+| `GET https://<DOMINIO>/v1/salud`, con certificado válido | `200`, `"bd":"ok"`, `"simuladores":"ok"` |
+| `GET /openapi.json` | `404` |
+| Login de `agente1` con la clave nueva; con una clave equivocada; `inactivo1` | Entra; rechazado; rechazado |
+| `ZZA-101`, `ZZB-201`, `ZZZ-999`, con motivo | Tiene requisitoria; sin requisitoria; placa no registrada |
+| Aviso simulado desde la consulta de `ZZA-101` | Queda registrado como simulado. La API solo guarda si la ubicación estaba disponible, no las coordenadas |
+| Bitácora de `supervisor1`; la misma ruta con `agente1` | Muestra lo anterior; `403` |
+| `pg_stat_activity` | La API entra como `api_app` |
+| `printenv` de `api`, solo nombres | Sin credenciales de administración |
+
+La bitácora es de solo inserción: lo que se registre en estas pruebas queda hasta borrar el proyecto de Supabase.
+
+### v3.8 NO VERIFICADO hasta instalar (lo que se cerró está en v3.10)
+
+- `api_app.<ref>` y Flyway por el Session pooler.
+- La carga de usuarios con una `sb_secret_…`. El código la manda en `apikey` y en `Authorization` con el mismo valor, que es la excepción que admite la documentación de Supabase.
+- Que Supabase acepte los correos `@usuarios.movil-buscador.test`.
+- Los límites de intentos de Auth: todos los logins salen de la IP del VPS.
+- La memoria durante la construcción de las imágenes en 4 GB.
+- Con Supabase Free, el proyecto se pausa por falta de uso. Si `api` arranca con la base pausada, `migrar` falla y el contenedor se reinicia hasta que vuelva.
+
+### v3.9 Después de instalar (detalle en v3.11)
+
+- **DEV:** B4 y B5 en `desplegar.ps1`; manual §2, §4 y §5 (B3, B7, B8, B9 y las variables que faltan); clonado por `https`.
+- **TESTER:** las pruebas contra el VPS, con `URL_VPS`.
+- **Humano:** rostro y galería en el servidor; dominio propio; Supabase Pro antes de una demo.
+
+### v3.10 Instalación del 2026-12-15 (hechos informados por el PM)
+
+El PM instaló `464ee8a` siguiendo la v3. **El LEAD no entró al VPS ni repitió estas comprobaciones.** La IP y el dominio no se escriben aquí, porque el repositorio es público.
+
+| Punto | Resultado |
+|---|---|
+| Servidor | Vultr **Miami**: Santiago solo ofrecía Windows. La base sigue en São Paulo |
+| Consulta A (B1 y B2) | Sin objetos en `public`. El SQL B no hizo falta |
+| Data API (B3) | Responde `503`. SQL C corrido |
+| Migraciones | V1 a V4 aplicadas por el Session pooler |
+| Consulta D | Cero filas |
+| Certificado (B6) | `sslip.io`, al primer intento; vence el 2027-03-15. El plan B no hizo falta |
+| Usuarios | Cargados con una `sb_secret_…`; Supabase aceptó los correos `.test` |
+| Salud | `200` |
+| Humo, **desde dentro del VPS** contra la URL pública (`humo.py`) | Login; `inactivo1` `401`; las 3 placas; aviso `201` y, repetido, `409`; bitácora `200` y `403` |
+| Visto desde fuera (desde la PC) | Salud `200` con certificado válido; `404` y `401` de las rutas; redirección a HTTPS; puertos |
+| Memoria en marcha | Cerca de 1 GB |
+| APK de *release* | Publicado. La descarga completa, con el SHA-256 comprobado, también se hizo desde dentro del VPS |
+
+**Diferencia con el paso 6:** no se usó `desplegar.ps1`. El PM corrió sus pasos uno a uno, con scripts propios en la carpeta de `deploy` (`c.sh` y `sql.sh`, sin versionar). Por eso **`desplegar.ps1` sigue sin haberse ejecutado nunca**, y B4 y B5 siguen abiertos.
+
+`c.sh` y `sql.sh` no contienen secretos: leen `infra/.env` (PM, 2026-12-15).
+
+**Verificado después en el VPS (informado por el PM, 2026-12-15):**
+
+| Punto | Resultado |
+|---|---|
+| Rol de la base | La API entra como `api_app` |
+| Bitácora de solo inserción | `bitacora_sin_modificar` y `bitacora_sin_truncar` activos; `api_app` solo tiene `INSERT` y `SELECT`. Como dueño y con `ROLLBACK`, `UPDATE`, `DELETE` y `TRUNCATE`: los tres rechazados por `bitacora_solo_insercion()` |
+| Entorno de `api` | Sin credenciales de administración; `JWT_SECRETO` está porque la API firma con él |
+| Logs | 0 claves y 0 tokens en 662 líneas |
+| Puertos en el servidor | Docker publica solo 80 y 443; además, 22 para SSH |
+| Puertos desde internet (desde la PC) | 80 y 443 abiertos; 8000, 8001, 8002 y 5432 cerrados |
+| SSH | Sin clave y sin `root` (cierra B8) |
+| Renovación del certificado | `certbot renew --dry-run` con éxito |
+
+**Sigue NO VERIFICADO:**
+
+- El mismo intento como `api_app`: consta que no tiene esos permisos, no el intento (`COMANDOS-VPS.md` §4).
+- La renovación real del certificado, hasta que toque.
+- **Parte del flujo desde fuera del servidor.** El 15-dic, de 19:57 a 20:01, el humano hizo desde el S26 login, placa escrita y aviso simulado (informado por el PM). Faltan la bitácora del supervisor y la descarga completa del APK: T4.
+- La captura de **rostro** en el APK de *release* (v3.12).
+- El efecto de la distancia entre Miami y São Paulo: cada consulta a la base cruza esa red.
+
+### v3.11 Encargos preparados (no empiezan hasta el aviso del PM)
+
+**Nadie entra al VPS ni corre pruebas contra él sin aviso del PM.**
+
+**DEV** (`scripts/`, `docs/despliegue/`, `infra/.env.example`, `informes/DEV-*.md`):
+
+| # | Cambio | Se acepta cuando |
+|---|---|---|
+| D1 (B4) | `CERTBOT_EMAIL` y `DOMINIO` se leen sin cortar el script si falta la línea | Sin `CERTBOT_EMAIL`, sigue y registra sin correo. Sin `DOMINIO`, termina con error y muestra "Falta DOMINIO en infra/.env" |
+| D2 (B5) | El script remoto no comparte la entrada estándar con `docker compose`: siempre va como archivo temporal, como ya hace `-CargarUsuarios`, o cada `run` y `exec` lleva `</dev/null`. La petición de la credencial sigue funcionando | Con un `docker` falso que consume la entrada estándar, el script llega al paso 6 con y sin `-CargarUsuarios` |
+| D3 | "Despliegue terminado" solo sale si el remoto llegó al final | Si el remoto se corta antes del paso 6, el comando termina con error |
+| D4 | Manual §1 y §2: región, B8, B9, clonado por `https`, *swap* y límite de logs. `LLAVE-SSH.md` §3: la deploy key pasa a opcional, solo si el repositorio es privado | Los pasos se pueden seguir como `root` y como `deploy`, sin `sudo` |
+| D5 | Manual §4 y §5: consulta A, SQL B y C, consulta D, Data API, claves hexadecimales, `?sslmode=require`, `CERTBOT_EMAIL` siempre presente y las variables de motor y captura | Coincide con v3.3 y v3.4 |
+| D6 | Manual §6: plan B con la IP y el despliegue paso a paso que usó el PM. Base: `c.sh`, `sql.sh`, `configurar.sh`, `usuarios.sh` y `humo.py`, que entregó el PM fuera del repositorio y el LEAD revisó (sin secretos, IP ni dominio). Si se versionan en `scripts/`: el dominio se **pide** en vez de quedar como `<DOMINIO>` literal en `configurar.sh`, `usuarios.sh` no muestra las claves salvo que se pida, y se quitan los "avisa en el chat". **`SIM_FOTOS_LLAVE` y `CAPTURA_LLAVE` (v3.13):** se generan las dos, de 32 bytes en base64, si faltan o están vacías, y **nunca se reemplazan si ya tienen valor**; no se muestran. `humo.py` es solo referencia para el TESTER (T3) | Sin IP, dominio ni claves; `bash -n` sin errores. Con un `.env` de prueba: si faltan, las crea; en una segunda corrida quedan idénticas |
+| D7 (v3.13) | `infra/docker-compose.vps.yml`: `SIM_FOTOS_DIR: ""` en `simuladores`. Así cada despliegue conserva la galería sin depender de un tercer archivo, y `desplegar.ps1` no cambia por esto | Con los dos compose del repositorio, `docker compose config` muestra `SIM_FOTOS_DIR` vacío. En local no cambia nada |
+| D8 (v3.13) | Manual §5 y §6: con rostro, `SIM_FOTOS_LLAVE` y `CAPTURA_LLAVE` son **obligatorias y fijas**; cómo cargar la galería sintética y cómo comprobar que sigue después de desplegar | Sin valores; aclara que ninguna foto real va al servidor |
+
+D1 a D3 se prueban en la PC, sin el VPS.
+
+**TESTER** (`services/api/tests/`, `pruebas/`, `informes/TESTER-*.md`):
+
+| # | Trabajo | Nota |
+|---|---|---|
+| T1 | Pruebas de D1 a D3, en rojo antes del cambio del DEV | Con un `docker` falso; sin VPS |
+| T2 | Corregir `pruebas/despliegue/COMANDOS-VPS.md` | §2: faltan `motor` y `certbot`. §6: `cargar-usuarios` necesita la credencial por teclado. §7: `deploy` no tiene `sudo`. §9: el servicio `certbot` tiene otro *entrypoint*; el comando es `$C run --rm --entrypoint certbot certbot renew --dry-run` |
+| T3 | **Solo escribirla, sin correrla contra el VPS.** Agregar a `test_despliegue_vps.py` el aviso simulado: `201` y, repetido, `409` | Hoy tiene 21 casos y no cubre el aviso. Es el único hueco del alcance v3.1 |
+| T3 bis (v3.13) | Pruebas locales de D7 y de las llaves de D6: (a) `SIM_FOTOS_DIR` vacío con los dos compose; (b) **persistencia:** cargar fotos sintéticas en un volumen propio, **recrear** el contenedor `simuladores` con `SIM_FOTOS_DIR` vacío y la misma llave, y comprobar que siguen las mismas fotos y la misma versión de galería; (c) las llaves no cambian en una segunda corrida | (a) en rojo antes de D7. Proyecto y volumen temporales: no tocar los volúmenes ni el `.env` existentes, y borrar solo lo creado por la prueba. Requiere turno de Docker. Sin VPS |
+| T4 | Una corrida de `test_despliegue_vps.py`, sin `--integracion` | Variables en la sesión, puestas por el humano: `URL_VPS`, `CLAVE_USUARIOS_PRUEBA`, `DESCARGA_APK_USUARIO`, `DESCARGA_APK_CLAVE` y `APK_SHA256` |
+| T5 | `COMANDOS-VPS.md`, quien el PM autorice | Cierra lo NO VERIFICADO de v3.10 |
+
+**Cuidados de T4 y T5:**
+- Cada corrida agrega registros a la bitácora, que no se pueden borrar. Una sola corrida; si sale un rojo, se avisa antes de repetir.
+- **Espera el aviso del PM:** el humano y sus invitados están usando los mismos usuarios.
+- Usar `--tb=short`. El arnés oculta las claves, pero **no** la dirección: la salida queda fuera del repositorio y el informe escribe `<DOMINIO>`.
+
+**Orden (PM, 2026-12-15):** el 16-dic se envían D1 a D6 a DEV-A y T1 a T3 a TESTER, todo local. Primero T1, en rojo; después D1 a D3. Luego, revisión del LEAD. T4 y T5 esperan el aviso del PM; después, veredicto.
+
+### v3.12 M-19: la cámara no capturaba en el APK de *release* (2026-12-15)
+
+| Punto | Detalle |
+|---|---|
+| Síntoma | En el S26, con el APK publicado (`c75301a6`), el login funcionaba, pero la cámara no capturaba y la consulta no llegaba a la API |
+| Causa | R8 quitó el constructor vacío de 4 clases que ML Kit crea por reflexión: `CommonComponentRegistrar`, `VisionCommonRegistrar`, `TextRegistrar` y `FaceRegistrar` |
+| Por qué no se vio antes | En teléfono, ML Kit solo se había probado con APK de depuración, que no pasa por R8 |
+| Arbitraje | **Se apartó el código** (configuración de R8). Faltaba además una prueba sobre el APK de *release* |
+| Arreglo | DEV-A `3602967`: regla `-keep` para las clases que implementan `ComponentRegistrar`, con su constructor vacío |
+| Prueba | TESTER `ebb8ee7`, `pruebas/datos/revisar_registradores_mlkit_apk.py`: rojo con `c75301a6`, verde con `ca8237dd`. El LEAD repitió los dos resultados |
+| APK nuevo | `ca8237dd`: misma llave de firma, no depurable. El PM lo publica en el VPS |
+
+**Placa: VERDE en el S23 con `ca8237dd`** (informado por el PM): lectura correcta a las 20:08:56 y consulta `con_requisitoria` en la base a las 20:09:10. **También en el S26:** el humano confirma que la cámara lee la placa con `ca8237dd` (vía PM, 2026-12-15).
+
+**Rostro: NO VERIFICADO en *release*.** El humano omitió ese paso. El constructor de `FaceRegistrar` está en el APK, pero nadie capturó un rostro con él. Se prueba antes de habilitar rostro en el servidor, que el humano dejaba para más adelante (vía PM, 2026-12-15); lo habilitó esa misma noche (v3.13).
+
+**Regla desde ahora:** antes de publicar un APK se corre `revisar_registradores_mlkit_apk.py` sobre ese archivo y se prueba la cámara en un teléfono con el APK de *release*.
+
+### v3.13 Rostro en el VPS con galería sintética (2026-12-15)
+
+**Humano vía PM:** rostro habilitado **solo** con los 18 sintéticos de SFHQ (`SIM-P-0001` a `SIM-P-0018`). Las 2 fotos reales **no** se subieron.
+
+**Verificado por el PM con la API, desde el propio VPS:**
+
+| Caso | Resultado |
+|---|---|
+| Motor | Listo, con 18 personas |
+| `r2_candidato` | Candidato; el revisor ve captura y referencia y decide (`200`) |
+| Captura después de decidir | `410` y 0 pendientes en la base |
+| `r1_dos_rostros` | `captura_rechazada` |
+| Agente en revisiones | `403` |
+
+**Riesgo: un despliegue puede borrar la galería.**
+- El compose base pone `SIM_FOTOS_DIR=/fotos-origen`. En el VPS esa carpeta no existe, y `fotos.py` borra del volumen todo lo que no esté en el origen.
+- Hoy lo evita `galeria.yml`, un tercer compose que vive fuera del repositorio y que usa `c.sh`.
+- **`desplegar.ps1` y los comandos del manual no lo incluyen: hasta que entre D7, no se usan contra el VPS.**
+- **Llaves, confirmado por el PM (2026-12-15):** `SIM_FOTOS_LLAVE` y `CAPTURA_LLAVE` están en el `.env` del VPS, de 32 bytes, y `simuladores` usa la misma. Las puso un script aparte, no `configurar.sh`.
+- **NO VERIFICADO:** que la galería siga al recrear `simuladores`. No se recreó después de cifrar; se prueba en local con D7 (T3 bis).
+- Si la galería se borra, rostro responde `503`, no un negativo.
+- Si `SIM_FOTOS_LLAVE` falta o cambia, las fotos guardadas no se pueden descifrar y la galería también queda vacía.
+
+**Calidad de la captura: es lo acordado, no un defecto.** `r1_inclinado` y `r1_ojos_cerrados`, enviados directo a la API, dieron `sin_coincidencia`.
+
+| Control | Dónde | Fuente |
+|---|---|---|
+| Ángulo, ojos abiertos y tamaño mínimo | **Solo en el teléfono** (ML Kit). No se envía nada | ADR-0004 §3 · CONTRATO-HU-05 §5 · TECH-DESIGN, criterio de HU-05 |
+| Exactamente 1 rostro | Teléfono y servidor | ADR-0004 §3 |
+| Nitidez y exposición | Servidor | ADR-0004 §3 · CONTRATO-HU-05 §1 (solo 4 códigos de rechazo) |
+
+- **La regla 3 se cumple por la app, no por la API sola.** Quien llame a la API sin la app puede comparar una captura inclinada o con los ojos cerrados.
+- Por eso la cámara de rostro en *release*, que sigue **NO VERIFICADA**, es el paso que falta: esos controles dependen de `FaceRegistrar` (M-19). Hay que ver en el teléfono "Mire de frente" y "Abra los ojos".
+- **Brecha para producción:** repetir esos controles en el servidor. No entra en el MVP, porque el alcance está congelado; pasa al ARCH para el TECH-DESIGN.
+
+### v3.14 Foto de P2 en la galería del VPS (aprobada y **cargada** el 2026-12-16)
+
+> **Aprobada por el humano vía PM (2026-12-16)**, con el ensayo T6 (PRD `104ded0`). **Nada se carga hasta cumplir C1 a C5.** La carga la hace solo el PM.
+
+**Ajuste de contrato.** Reemplaza lo que D8 y v3.13 dicen sobre fotos reales en el servidor:
+
+> Ninguna foto real va al servidor, **con una sola excepción: una foto de P2**, integrante del equipo con consentimiento firmado, como `SIM-P-0020__1.jpg`. P1 (`SIM-P-0019`) y cualquier otra persona siguen fuera.
+
+`SIM-P-0020` ya existe en la semilla, con nombre y requisitoria ficticios, y ya era el lugar de P2 (ENCARGO-HU-05, M-30). No hay que cambiar código.
+
+**Condiciones, todas antes de cargar:**
+
+| # | Condición | Quién |
+|---|---|---|
+| C1 | D7 y T3 bis en verde, con la revisión del LEAD | DEV, TESTER, LEAD |
+| C2 | El consentimiento firmado de P2 cubre la nube **fuera del Perú**: la galería y la comparación en **Miami (Estados Unidos)**, y las capturas de P2 que den candidato, cifradas hasta 24 h en la base de **São Paulo (Brasil)**. También, que el revisor y quien asista a la demo vean su foto. **CUMPLIDA según el humano (vía PM, 2026-12-16):** tiene el consentimiento de P2 y, con esos tres puntos a la vista, confirma que no hace falta ampliarlo. El LEAD no vio el documento | Humano, vía PM |
+| C3 | Foto nueva de P2, en la carpeta local de consentidas; nunca por chat, correo ni repositorio. **CUMPLIDA (2026-12-16)** | Humano |
+| C4 | Foto procesada con el recorte de la app: un solo rostro y sin EXIF | TESTER, en local |
+| C5 | Sin copias automáticas ni *snapshots* del VPS mientras la foto esté cargada; si existen, entran en el borrado | PM |
+
+**Carga (la hace el PM):**
+
+1. Anotar la versión de galería y las 18 personas de antes.
+2. La carpeta de origen temporal lleva **las 19 fotos**. **El origen es un espejo: si solo tiene la de P2, el simulador borra las 18 sintéticas.**
+3. Cargar con la misma `SIM_FOTOS_LLAVE` y comprobar 19 personas y una versión de galería nueva.
+4. Volver a `SIM_FOTOS_DIR` vacío, borrar la carpeta de origen del VPS, recrear `simuladores` y comprobar las mismas 19 personas y la misma versión.
+5. Probar el flujo: P2 da candidato, el revisor decide y la captura queda borrada (`410`). Los umbrales siguen **NO CALIBRADOS**: el resultado no mide precisión.
+
+**Registro de la carga (2026-12-16, informada por el PM; el LEAD no entró al VPS):**
+
+| Punto | Resultado |
+|---|---|
+| Condiciones | C1 a C5 cumplidas. C4: toma 2 de 3 (TESTER `75ded4d`, comprobada por el LEAD). Ojos abiertos: confirmado por el humano. C5: el proveedor no tiene respaldos ni *snapshots* activos, confirmado por el humano |
+| Galería | De 18 a 19 personas, sin `SIM-P-0019`. Motor `listo` |
+| Persistencia | La misma versión de galería después de recrear `simuladores` y `motor` |
+| Copia temporal en el VPS | Borrada |
+| Paso 5, el flujo con P2 en vivo | **NO VERIFICADO.** Falta la prueba del humano |
+
+**Borrado al cierre (lo hace el PM; va al acta FR-10):**
+
+1. Resolver o dejar vencer las revisiones de P2: cero capturas pendientes en la base.
+2. Borrar `SIM-P-0020__1.jpg.enc` del volumen `fotos-galeria` y reiniciar `motor`, que guarda en memoria los datos del rostro.
+3. Comprobar 18 personas y **la misma versión de galería del paso 1 de la carga**.
+4. Borrar los *snapshots* y respaldos que la incluyan y las copias de la PC y del teléfono, también de la papelera.
+5. Anotar fecha y hora, quién, qué, método y verificación.
+
+**Plazo:** al terminar la validación y, a más tardar, al borrar el VPS (§8). Si P2 retira su consentimiento, se borra ese mismo día. La bitácora conserva solo el identificador `SIM-P-0020`, sin imagen, hasta borrar el ambiente.
+
+**Ensayo T6 (TESTER, local, después de T3 bis):** repetir la carga y el borrado con una cara **sintética** en el lugar de `SIM-P-0020`. Debe pasar de 18 a 19 y volver a 18 con la versión inicial.
 
 ---
 
@@ -216,3 +565,15 @@ Respuestas del humano a la v2 (vía PM, 2026-11-24):
 | v2.1 | 2026-11-25 | Rama rebasada sobre `main` `7c81105`, con los commits nuevos de la fase A y el aviso de que subirla exige un push forzado autorizado. Paquete: MIGRACION-FLUTTER **v1.5** (`ok_http`: el release confía solo en las CA del sistema y el de depuración, además, en la CA de usuario). §1: HU-04 **v7**. §6: `apps/movil/eas.json` sobrevivió al rebase y lo borra el DEV; sin menciones de EAS en `docs/despliegue/`. Qué prueba quién: regresión con `test_hu04_sin_cache.py` por NGINX, y el teléfono de pruebas pasa de la CA de Caddy a la de NGINX (guion del TESTER y un login del humano). Rutas: el borrado de `eas.json` para el DEV, y las referencias a Caddy de `test_despliegue_vps.py` y el guion para el TESTER. §8: la CA de Caddy se quita en este ciclo | Rebase del 2026-11-25 sobre el merge de la migración (encargo PM → LEAD, aprobado por el humano): la v2 suponía que la migración borraba `eas.json` y citaba MIGRACION v1 y HU-04 v6 | Humano (vía PM), 2026-11-25 |
 | v2.1 (anotación) | 2026-11-25 | Nombres: `DESCARGA_APK_DIR` es la carpeta del anfitrión montada de solo lectura en el `proxy`, con el archivo `movil-buscador.apk` adentro. Implementa la decisión 7 (ya aprobada) y no cambia el comportamiento | PREGUNTA TESTER de la M-3: el DEV y el TESTER necesitan el mismo nombre | — (decisión 7 aprobada, 2026-11-24) |
 | v2.2 | 2026-11-25 | §6, "Sin EAS": la verificación pasa a `git grep -niw eas -- apps/movil docs/despliegue`, sin coincidencias salvo `repositorio_test.dart`, que comprueba que `eas.json` no existe. El DEV borra la carpeta local `apps/movil/node_modules`, que no está versionada. La intención no cambia | ENTREGA DEV B1 (`71b5ef0`): `grep -r` encontraba `node_modules` sin versionar y la prueba que verifica la ausencia de `eas.json` | Humano (vía PM), 2026-11-25 |
+| v3 (propuesta) | 2026-12-15 | Sección nueva "v3": instalación mínima con la API en Java (Vultr, Supabase Free, `sslip.io`), alcance sin rostro, bloqueos con su arreglo, variables, orden de pasos y plan B del certificado | Encargo PM → LEAD (2026-12-15): el humano eligió VPS y quiere instalar | **Pendiente** |
+| v3.1 | 2026-12-15 | Resultados de la instalación (v3.10) y encargos de DEV y TESTER (v3.11) | Aviso del PM: instalado en el VPS | **Por anotar** |
+| v3.2 | 2026-12-15 | Estado exacto de la aprobación, comprobaciones del PM en el VPS y orden de los encargos | Respuesta del PM | **Sin OK expreso del humano** |
+| v3.3 | 2026-12-15 | Puertos desde internet y base de D6 | Aviso del PM | **Sin OK expreso del humano** |
+| v3.4 | 2026-12-15 | Corrección: el humo y la descarga del APK se hicieron desde dentro del VPS; el flujo completo desde fuera queda NO VERIFICADO. Rechazo real de las tres operaciones sobre la bitácora | Aviso del PM | **Sin OK expreso del humano** |
+| v3.5 | 2026-12-15 | M-19: constructores de ML Kit quitados por R8, arreglo, prueba y regla antes de publicar (v3.12) | Rojo del humano en el S26 | **Sin OK expreso del humano** |
+| v3.6 | 2026-12-15 | M-19: la cámara lee la placa también en el S26; rostro en el servidor, más adelante | Humano vía PM | **Sin OK expreso del humano** |
+| v3.7 | 2026-12-15 | Rostro en el VPS con galería sintética, riesgo de borrado, D7, D8 y T3 bis; la calidad por ángulo y ojos es solo del teléfono, según lo acordado (v3.13) | Aviso del PM | **Sin OK expreso del humano** |
+| v3.8 | 2026-12-15 | Llaves confirmadas en el VPS; D6 las genera sin reemplazarlas; persistencia al recrear, en T3 bis | Respuesta del PM | PM, como trabajo local; **sin OK expreso del humano** |
+| v3.9 | 2026-12-16 | Inicio de D1 a D8 y T1 a T3 bis en local; nombres comunes de los scripts (ENCARGO, M-20); propuesta de la foto de P2, con condiciones, carga y borrado (v3.14) | Encargo del PM, decisiones del humano del 16-dic | Inicio de los encargos: humano vía PM. **v3.14: pendiente** |
+| v3.15 | 2026-12-16 | v3.14 aprobada: P2 es la única excepción; C2 cumplida según el humano; C3 pendiente; ensayo T6 encargado (ENCARGO, M-20, adenda 2) | Decisión del humano | Humano vía PM, 2026-12-16 |
+| v3.16 | 2026-12-16 | Registro de la carga de la foto de P2: C1 a C5 cumplidas y 19 personas. Falta la prueba con P2 en vivo | Carga hecha por el PM | Registro, sin cambio de reglas |

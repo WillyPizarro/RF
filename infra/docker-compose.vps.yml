@@ -1,10 +1,10 @@
 # Movil Buscador en el VPS (DESPLIEGUE-01, ADR-0009). Se usa SIEMPRE junto con el compose base:
 #   docker compose -f infra/docker-compose.yml -f infra/docker-compose.vps.yml --env-file infra/.env ...
 # Orden de despliegue: construir herramientas, ejecutar herramientas migrar, luego levantar api.
-# NUNCA con docker-compose.fotos.yml: en el VPS no hay fotos (ADR-0008).
+# NUNCA con docker-compose.fotos.yml: el VPS conserva su galeria cifrada en fotos-galeria.
 #
 # - db, auth-preparar y auth quedan fuera (perfil "solo-local"): la base y Auth los da Supabase.
-# - api, simuladores y proxy (NGINX) corren igual que en local. El proxy publica 80 y 443 (sin
+# - api, simuladores, motor y proxy (NGINX) corren en el VPS. El proxy publica 80 y 443 (sin
 #   PROXY_PUERTO_* en el .env del VPS) y usa el certificado de Let's Encrypt que emite y renueva
 #   certbot (modo webroot por el puerto 80; DESPLIEGUE-01 v2 §2, ADR-0018 §2).
 # - La API en marcha no recibe ninguna credencial de administracion: ni la de Auth, ni la del rol
@@ -33,6 +33,9 @@ services:
         condition: service_healthy
 
   simuladores:
+    environment:
+      # Sin sincronizacion con un directorio de origen al recrear el servicio.
+      SIM_FOTOS_DIR: ""
     # Sin los tests montados. Los contratos de las fuentes y el volumen cifrado quedan igual.
     volumes: !override
       - ../contratos/fuentes:/app/contratos/fuentes:ro
@@ -59,8 +62,7 @@ services:
       API_APP_CLAVE: ${API_APP_CLAVE:-}
       AUTH_URL: ${AUTH_URL:-}
       AUTH_APIKEY: ${AUTH_APIKEY:-}
-      # "Secret key" (sb_secret_...) o clave service_role del proyecto de Supabase. Mejor no
-      # guardarla en el .env: se exporta en la sesion SSH solo para la carga (MANUAL-DESPLIEGUE).
+      # "Secret key" (sb_secret_...) o service_role. Se exporta solo durante la carga.
       AUTH_ADMIN_CLAVE: ${AUTH_ADMIN_CLAVE:-}
       CLAVE_USUARIOS_PRUEBA: ${CLAVE_USUARIOS_PRUEBA:-}
       JWT_SECRETO: ${JWT_SECRETO:?falta JWT_SECRETO}

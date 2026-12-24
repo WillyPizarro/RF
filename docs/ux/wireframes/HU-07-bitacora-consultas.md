@@ -51,6 +51,7 @@ E1 y E2 se cumplen sobre todo en el backend: la bitácora solo admite insercione
 └──────────────────────────────┘
 ```
 - Tipos que se ven en el prototipo: inicio de sesión, intento fallido, cuenta bloqueada, consulta de placa, verificación de rostro, decisión de revisión, revisión vencida, captura eliminada (`CAPTURA_ELIMINADA`, ADR-0008, con su causa: decisión del revisor o vencimiento de 24 h), acceso denegado, error.
+- Desde CONTRATO-HU-07 v11 (HU-13, 2026-12-17) se suma "Foto de referencia vista por el agente" (`REFERENCIA_VISTA`), también en el filtro de tipo y en BIT-02. Nunca muestra la foto, el código ni el nombre.
 - Las revisiones vencidas solo se ven aquí (HU-06 E4: salen de la cola del revisor). Llevan la marca PA 23.
 - Sin botones de editar, borrar ni exportar.
 - **Sin marcas internas en pantalla** (CONTRATO-HU-07 v8, decisión del humano del 2026-12-15): la app no muestra "PA 24". El PA 24 sigue abierto, solo en los documentos. La marca `[PA 23]` del dibujo es una nota de este documento; tampoco se ve en la app.
@@ -96,7 +97,7 @@ E1 y E2 se cumplen sobre todo en el backend: la bitácora solo admite insercione
 
 - `no_concluyente` se lee igual en "Verificación de rostro" y en "Decisión de revisión": el tipo de evento, arriba, dice cuál es.
 - Nunca se muestra el valor de la API ni se convierte un valor desconocido en un resultado negativo (regla 7). Si el registro no trae resultado, no hay línea.
-- Las decisiones usan los textos de VER-02, no los de los botones del revisor. "Coincidencia confirmada por el revisor" sigue sujeta al PA 28.
+- Las decisiones usan los textos que VER-02 tenía al aprobarse la v9, no los de los botones del revisor. Desde HU-13, VER-02 confirmada muestra otro texto, dirigido al agente ("… Verifique la identidad con el DNI antes de actuar."); la bitácora no cambia. "Coincidencia confirmada por el revisor" sigue sujeta al PA 28.
 - El filtro "Resultado" ofrece solo los cuatro primeros. Filtrar por resultado de rostro o por decisión queda para cuando se resuelva el PA 24.
 - "Código de error" muestra el código de la API.
 

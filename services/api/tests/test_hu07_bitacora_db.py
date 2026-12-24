@@ -48,8 +48,10 @@ def _dueno(s) -> str:
 def test_la_api_usa_api_app(s):
     """§1 'La API usa api_app': las conexiones del contenedor api a Postgres son de api_app."""
     s.token("agente1")  # una solicitud que escribe en la bitácora
+    id_api = s.id_contenedor("api")
+    assert id_api, "la api no está en marcha"
     ip = subprocess.run(
-        ["docker", "inspect", "movil-buscador-api-1", "--format",
+        ["docker", "inspect", id_api, "--format",
          "{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}"],
         capture_output=True, text=True).stdout.split()
     assert ip, "sin IP del contenedor api"

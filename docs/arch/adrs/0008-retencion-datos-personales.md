@@ -2,7 +2,19 @@
 
 ## Estado
 
-Aceptado (2026-11-18)
+Aceptado (2026-11-18). Precisado el 2026-12-17 por HU-13 (nota siguiente).
+
+### Nota: el agente ve la foto de referencia tras la confirmación (HU-13, 2026-12-17)
+
+Aprobado por el humano (vía PM) **solo para el prototipo**, con [CONTRATO-HU-13](../../contratos/CONTRATO-HU-13.md) v1.3. La Decisión de abajo no cambia.
+
+- **Qué ve:** cuando el revisor elige "Confirmar coincidencia", el agente que hizo la consulta puede abrir la **foto de referencia** de la persona de la lista, la misma que vio el revisor. Con 2 o 3 candidatos puede abrir la de cada uno, con el aviso de que el revisor no señaló cuál.
+- **Qué no ve:** su **captura**, que se sigue borrando al decidir (punto 1) y que ninguna ruta entrega después. Tampoco el score. Sin confirmación, o si es otro usuario, la API no entrega la foto.
+- **Dónde vive la foto:** en el teléfono, solo en memoria. Se suelta al salir del detalle o al cerrarse la sesión; no queda en disco, en caché ni en el almacén seguro. La API no la guarda: la pide a la fuente en cada apertura.
+- **Registro:** cada apertura deja `REFERENCIA_VISTA` **antes** de entregar la foto, con usuario, rol, hora, consulta y número de candidato, sin la foto, el código ni el nombre. Si la bitácora no se puede escribir, la foto no se entrega.
+- **Consentimiento (punto 2):** el humano confirmó que el de P2 cubre que su foto se muestre al agente, con un código y un nombre ficticios. No alcanza a otras personas: quien entre a la galería necesita que el suyo también lo cubra.
+- **Costo:** un dato sensible llega a un rol más y a un teléfono en campo. Con varios candidatos, el agente puede ver a personas que el revisor quizá no reconoció. Nada impide fotografiar la pantalla o capturarla.
+- **Brechas para un piloto:** el plazo para ver la foto (hoy no hay), la opinión del área legal (PA #2, opción F) y que el revisor señale al candidato. Ver TECH-DESIGN, brecha 11.
 
 ## Contexto
 

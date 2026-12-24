@@ -201,3 +201,60 @@ Sin el sistema también se comprobó: los archivos compilan (`py_compile` con `-
 | Sesión 2 del teléfono, la (d): la descarga del release sin cable | Necesita el VPS (fase B2) |
 | Que el pcap se borró del correo (M-6 p.7) | Pendiente: lo confirma el humano por el PM |
 | La copia del pcap en `Downloads\` (§5.5) | Pendiente: falta confirmar que tampoco quedó en la papelera |
+
+## M-19. Registradores de ML Kit en el APK release
+
+`python -I pruebas/datos/revisar_registradores_mlkit_apk.py <app-release.apk>` revisa todos los `classes*.dex` y distingue una clase ausente de un constructor `<init>()V` ausente. La lectura de DEX se hace en memoria. Si `dexdump` de Windows no puede mapear una entrada comprimida, el script verifica la integridad y lee las tablas de cada DEX en memoria.
+
+El APK rojo (SHA-256 `c75301a6…`) devolvió **1**. Encontró las cuatro clases y reportó el constructor ausente en CommonComponentRegistrar, VisionCommonRegistrar, TextRegistrar y FaceRegistrar. Un APK multidex sintético comprobó la salida verde, ambos diagnósticos de ausencia y los fallos de entrada. La verificación del APK corregido queda pendiente del aviso de DEV-A.
+
+## M-20. Despliegue local y galería sintética
+
+Contrato v3.15, con los casos de despliegue de v3.11 y v3.13 y el ensayo de galería de v3.14. La línea base de pruebas quedó en `def74ac`. Dio **5 rojos y 5 verdes** antes de D1 a D3 y D7.
+
+| Caso | Prueba | Línea base |
+|---|---|---|
+| T1 · D1 | `test_desplegar_local.py`, casos de correo y dominio ausentes | 2 rojos. Con certificado por emitir, faltó la emisión sin correo. Sin dominio, faltó el diagnóstico exigido. |
+| T1 · D2 | `test_docker_puede_consumir_stdin_sin_cortar_el_despliegue` | 1 rojo sin `-CargarUsuarios`. Con la opción llegó a salud y salió con 0. |
+| T1 · D3 | `test_ssh_exitoso_sin_ejecutar_el_remoto_no_es_un_despliegue` | 1 rojo. SSH simulado salió con 0 sin ejecutar y PowerShell anunció «Despliegue terminado». |
+| T2 | `pruebas/despliegue/COMANDOS-VPS.md` | Guion actualizado en las secciones 2, 6, 7 y 9. Ejecución reservada para T5. |
+| T3 | `test_despliegue_vps.py::test_aviso_simulado_201_y_repetido_409` | Escrito y comprobado con `py_compile`. Ejecución reservada para T4. |
+| T3 bis (a) · D7 | `test_compose_vps.py::test_vps_conserva_galeria_sin_directorio_de_origen` | 1 rojo. Con los dos compose, `SIM_FOTOS_DIR` era `/fotos-origen`. |
+| T3 bis (b) · D7 | `test_galeria_despliegue.py::test_t3_bis_b_galeria_persiste_al_recrear` | **Verde.** El contenedor nuevo sirvió los mismos dos JPEG y la misma versión sin el origen. |
+| T3 bis (c) · D6 | `test_llaves_rostro_despliegue.py` | 4 verdes. Llaves ausentes, vacías, mixtas y existentes. El archivo quedó idéntico tras la segunda corrida. |
+| T6 | `test_galeria_despliegue.py::test_t6_borrado_p2_sintetico` | **Verde.** Galería de 18 a 19 y de vuelta a 18. Se recuperó la versión inicial con los mismos JPEG. La foto eliminada dio 404. Tras reiniciarlo, el motor quedó listo con 18 personas y la versión inicial. |
+
+Desde la raíz, con el Python del entorno de pruebas:
+
+```powershell
+python -m pytest services/api/tests/test_desplegar_local.py services/api/tests/test_compose_vps.py::test_vps_conserva_galeria_sin_directorio_de_origen services/api/tests/test_llaves_rostro_despliegue.py --integracion -q --tb=short
+python -m pytest services/simuladores/tests/test_galeria_despliegue.py --galeria-sintetica-despliegue "<CARPETA-SFHQ-DE-M-20>" -q -s --tb=short
+```
+
+El segundo comando corresponde al turno de Docker del LEAD. Usa únicamente las caras sintéticas de SFHQ de la adenda 3, en una carpeta de origen temporal. Cada caso crea su proyecto, red y volumen, y comprueba la limpieza al salir. T6 registra la evolución de la galería con 18, 19 y 18 personas, el regreso a la versión inicial y el estado del motor tras reiniciarlo.
+
+Sobre `11ec589`, T1 y T3 bis (a) y (c) dieron **10 verdes** con el primer comando.
+
+En el turno de Docker, la corrida final dio **2 verdes en 67,75 s**. Dos intentos de T6 sirvieron para corregir el arnés. El primero pasó un valor sin protocolo al motor y se corrigió la configuración temporal para usar la URL interna del simulador. El segundo pasó las aserciones de galería y motor, pero falló al imprimir una flecha que la consola Windows no podía codificar. La corrida final incorporó ambos ajustes.
+
+Se retiraron los directorios temporales. El arnés verificó que no quedaban contenedores, redes ni volúmenes de los proyectos de prueba. Una comprobación posterior tampoco encontró imágenes con el prefijo `tester-m20-`. La carpeta SFHQ se usó en lectura y Docker quedó encendido. T3 se conserva para la futura corrida autorizada contra el VPS.
+
+## M-21. C4, preparación local de la foto de P2
+
+Las tres tomas se procesaron con `procesar_fotos_consentidas.py --piloto`. Se verificó en los JPEG ya escritos un rostro en cada recorte y cero segmentos de EXIF, XMP, IPTC o comentario. Los tres pasaron la calidad del motor. La corrida usó OpenCV 5.1.0 y la cadena `services/motor/app/vision.py`, con los modelos YuNet y SFace verificados contra el catálogo del motor.
+
+| Toma | Rostro (px y % del ancho) | Nitidez | Giro aprox. / inclinación | Luz media / contraste | Mín. P2 | Mediana P2 | Máx. SFHQ |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 160 px / 22 % | 1016,66 | −0,76° / 0,90° | 133,74 / 58,30 | 0,61941 | 0,80106 | 0,16186 |
+| **2** | **224 px / 31 %** | **1221,63** | 4,32° / −1,97° | 141,51 / 56,66 | 0,60226 | 0,79713 | 0,20233 |
+| 3 | 164 px / 23 % | 1196,48 | −0,95° / 2,29° | 139,09 / 59,04 | 0,62199 | 0,81566 | 0,18734 |
+
+El ancho se midió en la foto orientada y redimensionada a 721 × 1280 px. La nitidez es la varianza del Laplaciano y el contraste es la desviación estándar de la luz en el rostro alineado. El giro se aproxima por el desplazamiento de la nariz respecto a los ojos y la inclinación por el ángulo de la línea entre los ojos, según YuNet. Los scores son cosenos SFace frente a 31 referencias de P2 (10 del día 1, 20 del día 2 y `P2_GAL`) y 18 sintéticas de SFHQ. Los umbrales siguen **NO CALIBRADOS**. Los scores se usaron para seleccionar entre estas tomas.
+
+**Elegida la toma 2.** Fue la única dentro del rango de encuadre de 25 % a 33 % y tuvo la mayor nitidez, con un máximo frente a SFHQ de 0,20233, inferior a 0,28. La toma 3 tuvo la mejor mediana frente a P2, pero quedó en 23 % de ancho y el recortador marcó el encuadre.
+
+**Ojos — NO MEDIDO.** Pendiente de confirmación por el humano en su PC.
+
+La carpeta `Consentidas/carga-vps/` quedó con los 19 nombres previstos, desde `SIM-P-0001__1.jpg` hasta `SIM-P-0018__1.jpg` y `SIM-P-0020__1.jpg`. Se comprobaron 19 hashes distintos y que las 18 copias de SFHQ coincidían byte por byte con el origen. La toma elegida difiere por bytes de la foto sintética adicional y de los 89 archivos revisados de P1. Una verificación independiente cotejó los 19 archivos con `Consentidas/carga-vps.sha256` y comprobó dos espacios entre cada hash y nombre y fin de línea LF.
+
+**Para el acta FR-10.** La única copia nueva de la foto de P2 que queda es `Consentidas/carga-vps/SIM-P-0020__1.jpg`. Queda también el manifiesto `Consentidas/carga-vps.sha256`, fuera de esa carpeta. Se retiraron `vps-entrada` y `vps-procesadas`, y se conservaron los originales. La carpeta quedó preparada en local para el PM.

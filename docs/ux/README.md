@@ -25,6 +25,9 @@ Estado: **aprobado por el usuario (vía BA) el 2026-11-18**: elementos no solici
 | [wireframes/HU-05-variante-varias-personas.md](wireframes/HU-05-variante-varias-personas.md) | HU-05 E8 a E10: foto con varias personas, se elige un rostro (aprobado 2026-11-20). **Fuera de la construcción del MVP desde el 24-nov**: no está en la app ni en el prototipo; queda como referencia |
 | [wireframes/HU-09-aviso-simulado-105.md](wireframes/HU-09-aviso-simulado-105.md) | HU-09: aviso simulado al 105, solo en el celular (aprobado 2026-11-20; alineado con CONTRATO-HU-09 v1, 2026-12-02) |
 | [wireframes/HU-10-consultas-complementarias-placa.md](wireframes/HU-10-consultas-complementarias-placa.md) | HU-10: datos del vehículo (SUNARP) y papeletas (SAT Lima), simulados, a pedido (aprobado 2026-11-20; sin desarrollo) |
+| [wireframes/HU-11-revisor-web-alarmas.md](wireframes/HU-11-revisor-web-alarmas.md) | HU-11: página web del revisor con alarmas. **Postergado por el humano (2026-12-16)**: sin desarrollo hasta nueva orden |
+| [wireframes/HU-12-avisos-en-la-app.md](wireframes/HU-12-avisos-en-la-app.md) | HU-12: avisos en la app para el revisor y el agente (2026-12-16, propuesta; corte 23-dic; no está en el prototipo) |
+| [wireframes/HU-13-foto-referencia-agente.md](wireframes/HU-13-foto-referencia-agente.md) | HU-13: foto de referencia para el agente en VER-02 confirmada (2026-12-17, textos fijados; corte 23-dic; no está en el prototipo) |
 | [prototipo/index.html](prototipo/index.html) | Prototipo navegable local, HU-01 a HU-10, tres roles ([notas de entrega](prototipo/README.md)) |
 | [prototipo/GUION-VALIDACION.md](prototipo/GUION-VALIDACION.md) | Guion de recorrido de 15 min para la validación del 1-dic-2026 |
 | [bolt-prompt.md](bolt-prompt.md) | Solo referencia: no se usa bolt.new (decisión del humano, 2026-11-19) |
@@ -95,7 +98,7 @@ flowchart TD
 | AUTH-04 | Cuenta bloqueada temporalmente | HU-01 · E4 Demasiados intentos fallidos (provisional ADR-0011, PA 19) |
 | HOME-01 | Inicio agente | HU-02 · E1 El usuario en campo ve solo sus funciones |
 | ERR-01 | Acceso no autorizado | HU-02 · E2 Intento de usar una función de otro rol |
-| PLA-01 | Formulario placa + motivo | HU-03 · E1 (When) |
+| PLA-01 | Formulario placa + motivo | HU-03 · E1 (When); E6 Guion automático al escribir |
 | PLA-02 | Falta motivo | HU-03 · E2 El usuario no indica el motivo |
 | PLA-03 | Formato no válido | HU-03 · E4 La placa no tiene un formato válido |
 | PLA-04 | Consultando | Transición (sin escenario propio) |
@@ -117,7 +120,7 @@ flowchart TD
 | ROS-08 | No se pudo completar la verificación | HU-05 · E5 El servicio de comparación no responde; HU-08 · E3 |
 | ROS-09 | Sin permiso de cámara | HU-05 · E6 Permiso negado; E7 Permiso retirado antes de capturar (agregada el 2026-11-19; PA 29 y PA 30) |
 | VER-01 | Mis verificaciones | HU-06 · E1 ("el usuario en campo ve el resultado") y E3 ("ve el estado Pendiente"); HU-06 · E4 Nadie revisa la coincidencia en 24 horas (provisional ADR-0008, PA 23) |
-| VER-02 | Detalle de mi verificación | HU-06 · E1 / E3 / E4 (vencida, PA 23) |
+| VER-02 | Detalle de mi verificación | HU-06 · E1 / E3 / E4 (vencida, PA 23); HU-13 · E1, E2, E4 y E7 (foto de referencia tras confirmar) |
 | REV-01 | Pendientes de revisión | HU-06 · E1 (Dado) y E3 (sin alertas); HU-06 · E4 (la vencida sale de la cola y no aparece en REV-01, PA 23) |
 | REV-02 | Comparación lado a lado + decisión | HU-06 · E1 |
 | REV-03 | Falta motivo de la decisión | HU-06 · E2 |
@@ -134,16 +137,21 @@ flowchart TD
 | COM-03 | Confirmar "No coincide con lo registrado" | HU-10 · E5 (aprobado 2026-11-20) |
 | COM-04 | Papeletas (SAT Lima, simulado); sin papeletas en SAT Lima | HU-10 · E2 y E3 |
 | COM-05 | No se pudo completar la consulta complementaria | HU-10 · E4 (regla 7) |
+| WEB-01 a WEB-04 | **Postergada.** Web del revisor: ingreso, pendientes con número y avisos, comparación con decisión, decisión registrada | HU-11 · E1, E2, E4, E5 y E6 |
+| WEB-05 | **Postergada.** ¿Sigue ahí? | HU-11 · E8 |
+| WEB-06 | **Postergada.** Rol sin acceso a la web; caso de su propia consulta abierto por otra vía | HU-11 · E7 y E6 |
+| ALA-01 / ALA-02 | App del agente: su verificación se cerró / no se está actualizando | HU-12 · E2 y E3 |
+| ALA-03 / ALA-04 | App del revisor: entró un caso / no se está actualizando; número de pendientes en el inicio y en REV-01 | HU-12 · E1, E3, E5 y E6 |
 | DEMO | Panel de demo (solo prototipo) | HU-08 · E1–E3 (simular respuestas); alterna variantes de PA |
 
 ## Cómo se aplican las reglas de negocio clave
 
 | Regla | Dónde se ve en el diseño |
 |---|---|
-| 1. Nunca "identificado" | Solo existen tres textos de resultado facial: ROS-05, ROS-06, ROS-07. La palabra "identificado" no aparece en ninguna pantalla, ni siquiera tras la revisión (VER-02 dice "Revisor: coincidencia confirmada"). ROS-05 agrega "Esto no es una identificación". |
+| 1. Nunca "identificado" | Solo existen tres textos de resultado facial: ROS-05, ROS-06, ROS-07. La palabra "identificado" no aparece en ninguna pantalla, ni siquiera tras la revisión (VER-02 dice "Posible coincidencia confirmada por el revisor. Verifique la identidad con el DNI antes de actuar."). ROS-05 agrega "Esto no es una identificación". |
 | 2. Motivo obligatorio antes de consultar | Placa: el motivo está en el mismo formulario y "Consultar" no envía sin él (PLA-02). Rostro: el motivo es el paso 1; la cámara no se abre sin él (ROS-01). |
 | 3. Mala calidad se rechaza con motivo visible | ROS-03 muestra el motivo concreto y dice "La captura no se envió a comparar". El único botón es "Repetir captura". |
-| 4. Nada automático antes de la revisión | ROS-05 y REV-01 no tienen alertas, sonidos, notificaciones push ni botones de acción operativa. El estado visible es "Pendiente de revisión". |
+| 4. Nada automático antes de la revisión | HU-12 (propuesta) agrega avisos que solo informan que hay trabajo pendiente o que un caso se cerró. Fuera de eso: ROS-05 y REV-01 no tienen alertas, sonidos, notificaciones push ni botones de acción operativa. El estado visible es "Pendiente de revisión". |
 | 5. Sin identificación masiva ni lectura continua | OCR-01 y ROS-02 capturan **una** imagen solo al tocar "Capturar". No hay video continuo, ni lectura automática, ni carga desde galería, ni lote. Con más de una persona en la foto la captura se rechaza en ROS-03 y no se compara (la variante de elegir un rostro, HU-05 E8 a E10, quedó fuera de la construcción del MVP el 24-nov). |
 
 ## Decisiones de diseño aplicadas
@@ -180,7 +188,7 @@ flowchart TD
 | PA 25 | ¿Se avisa a la persona fotografiada antes de capturar su rostro? ¿Cómo? | ROS-02 | Ni la app ni el prototipo muestran un aviso (desde el 2-dic se quitó del prototipo el bloque reservado, para que refleje la app). Sigue como pregunta al MININTER. **No se diseñó el contenido del aviso ni un paso de consentimiento.** |
 | PA 26 | ¿El revisor ve el score? | REV-02 | Bloque punteado "Score — por definir" con marca PA 26. No se muestra el valor. |
 | PA 27 | ¿El agente ve el motivo del revisor? | VER-02 | Bloque punteado "Motivo del revisor — por definir" con marca PA 27. Solo se ve la decisión y la fecha. |
-| PA 28 | Redacción de una coincidencia confirmada | VER-02 | Se muestra provisionalmente "Revisión: coincidencia confirmada por el revisor" con marca PA 28 (validar con el área legal). |
+| PA 28 | Redacción de una coincidencia confirmada | VER-02 | Se muestra provisionalmente "Posible coincidencia confirmada por el revisor. Verifique la identidad con el DNI antes de actuar." (HU-13, 2026-12-17; validar con el área legal). El prototipo todavía muestra el texto anterior, "Revisión: coincidencia confirmada por el revisor". |
 
 ## Elementos no solicitados por las HUs (aprobados por el usuario el 2026-11-18)
 

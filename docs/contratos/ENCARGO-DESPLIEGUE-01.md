@@ -185,3 +185,91 @@ Reemplaza en la M-5: la coordinación "directo con el PM" y la (c) obligatoria. 
 8. **Cierre de la sesión 1 (25-nov), al acta de eliminación.** El humano confirma que borró el correo con el pcap (Enviados, Entrada y papelera, en el teléfono y en la PC) y la copia de `C:\Users\Willy\Downloads` con su papelera. Con eso la (e) queda completa:
    - **Borrado:** la CA de Caddy (teléfono, `ca-local` y los volúmenes `caddy-datos` y `caddy-config`), la CA de mitmproxy (teléfono y `flutter-capturas\red`), PCAPdroid, todos los pcap y `flutter-capturas\red`.
    - **Queda en el teléfono:** la CA de NGINX y el APK de depuración. Se quitan al cierre del MVP (§8).
+
+### M-20 (2026-12-16) — D1 a D8 (DEV-A) y T1 a T3 bis (TESTER), todo local
+
+**Spec:** CONTRATO-DESPLIEGUE-01 **v3.9**: v3.11 (tablas D y T), v3.3, v3.4 y v3.13. La v3.14 es una propuesta: **no se ejecuta**. Inicio autorizado por el humano vía PM (2026-12-16).
+**Reemplaza** la rama y el worktree del encabezado: ahora es `despliegue-01-v3`, en `C:\Willy\Trabajo\MININTER\Movil_Buscador-despliegue3`. Los M-7 a M-18 no existen en este archivo; el M-19 está en v3.12 del contrato.
+
+**Reglas para los dos**
+
+1. **Nadie entra al VPS ni le envía nada:** ni `ssh`, ni `desplegar.ps1` contra un servidor, ni pruebas con `URL_VPS`.
+2. El repositorio es público: nunca IP, dominio, claves ni fotos. Los ejemplos usan `<DOMINIO>` e IP de documentación (`203.0.113.10`).
+3. Solo tus rutas. El worktree es compartido: `git add -- <archivos>` y `git commit -m "..." -- <archivos>`, siempre con archivos explícitos. Prefijo `[DEV]` o `[TESTER]`, sin `Co-Authored-By`, sin push y sin merge.
+4. Un comando por llamada: sin `;`, `&&`, `||`, tuberías ni variables delante. Las variables van en un archivo o en un script de tus rutas.
+5. **Docker está apagado y nadie lo enciende sin un turno mío.** `docker compose config` no necesita el servicio y se puede usar.
+6. No leas el trabajo del otro rol. Las dudas van a `lead` con `PREGUNTA <ROL>: ...`.
+
+**Interfaces comunes (para que las pruebas y el código coincidan)**
+
+| Tema | Acuerdo |
+|---|---|
+| `desplegar.ps1` | Conserva sus parámetros. Llega al servidor **solo con `ssh`**: ni `scp` ni `sftp`. Sale con código distinto de 0 si falla |
+| D3 | También falla si `ssh` termina con 0 pero el remoto no llegó al final. En ese caso no muestra "Despliegue terminado" |
+| Llaves de D6 | `scripts/vps/llaves-rostro.sh <ruta del .env>`. Crea `SIM_FOTOS_LLAVE` y `CAPTURA_LLAVE` si faltan o están vacías, no cambia las que tienen valor ni las demás líneas, no muestra valores y sale con 0. `configurar.sh` lo usa |
+| Otros scripts de D6 | También en `scripts/vps/` |
+
+**TESTER**
+
+1. **T1 primero, y en rojo contra el código actual.** Pruebas de D1 a D3 con `ssh`, `docker`, `git` y `curl` falsos, en una carpeta temporal. **Nunca contra el worktree:** el script hace `git checkout --force`. Incluye un `ssh` falso que sale con 0 sin ejecutar nada (D3).
+2. T3 bis (a), en rojo antes de D7, y (c), las llaves. Si (c) sale en rojo porque el script todavía no existe, es lo esperado.
+3. Commit y aviso: `ESTADO TESTER: T1 y T3 bis (a) en rojo, <commit>`, con la cantidad de rojos y verdes. El DEV espera ese aviso.
+4. Después: T2, T3 (**solo escrita, sin correr**) y el código de T3 bis (b). La (b) se corre en un turno de Docker que doy yo, con proyecto, red y volumen temporales y fotos sintéticas.
+5. Informe en `informes/TESTER-DESPLIEGUE-01.md` y `ENTREGA TESTER: <resumen y commit>`.
+
+T4 y T5 **no** entran: esperan el aviso del PM.
+
+**DEV-A**
+
+1. **Desde ya:** D4, D5, D6 y D8.
+2. **Solo después de mi aviso "T1 en rojo":** D1, D2, D3 y D7. Hasta entonces no toques `scripts/desplegar.ps1` ni `infra/docker-compose.vps.yml`.
+3. D6: la base está en `C:\Willy\Trabajo\MININTER\vps-scripts\`. Solo se lee. **No abras ni copies `DOMINIO.txt`.** `humo.py` no se versiona.
+4. D7: corrige también los comentarios del compose que dicen que en el VPS no hay fotos. `desplegar.ps1` no cambia por D7.
+5. D8: como está en v3.11, "ninguna foto real va al servidor". La excepción de la v3.14 no se escribe en el manual todavía.
+6. Informe en `informes/DEV-DESPLIEGUE-01.md` y `ENTREGA DEV: <resumen y commit>`.
+
+**Cierre:** turno de Docker para T3 bis (b), revisión del LEAD y avisos de vuelta con `herdr agent prompt lead "..."`. Este ciclo no cambia nada visible en la app, así que no pasa por el UX.
+
+**M-20, adenda 1 (2026-12-16), para los dos**
+
+1. **Parámetros públicos de `desplegar.ps1`** (pregunta del TESTER; D1 a D3 no los cambian): `-Referencia` (obligatorio, posición 0), `-Servidor` (`usuario@ip`; por defecto `MOVIL_VPS`), `-Llave` (archivo que debe existir; por defecto `MOVIL_VPS_LLAVE` o `~/.ssh/movil_vps`), `-Carpeta` (ruta absoluta en el servidor, solo con letras, números y `. _ / -`; por defecto `/opt/movil-buscador`) y `-CargarUsuarios`. En las pruebas, `-Servidor`, `-Llave` y `-Carpeta` se pasan **siempre**, con valores falsos: la llave es un archivo vacío temporal, nunca la real.
+2. **Credencial en `-CargarUsuarios`:** si `AUTH_ADMIN_CLAVE` tiene valor en el `.env` del servidor, el script no la pide por teclado. La prueba usa un valor ficticio en su `.env` temporal.
+3. **T2:** `pruebas/despliegue/COMANDOS-VPS.md` es del TESTER.
+4. **Docker:** el PM aprobó el turno para T3 bis (b). Lo enciende y lo apaga el LEAD. Empieza con mi aviso, después de D7. No se toca el compose de `-hu05` ni los volúmenes `datos-bd` y `datos-bd-java`; al terminar se borra solo lo temporal.
+
+**M-20, adenda 2 (2026-12-16): foto de P2 aprobada (contrato v3.15, sección v3.14)**
+
+Reemplaza en la M-20 la frase "La v3.14 es una propuesta: no se ejecuta" y el punto 5 del DEV-A.
+
+1. **DEV-A, D8:** el manual dice que ninguna foto real va al servidor, **con una sola excepción**: la foto de P2 (`SIM-P-0020`), con consentimiento firmado, cargada solo por el responsable del despliegue y borrada al cierre con acta. Incluye los pasos de carga y de borrado de la v3.14, con el aviso de que el origen es un espejo y lleva las 19 fotos. En el manual se escribe "una persona del equipo", sin nombre.
+2. **TESTER, T6, después de T3 bis (b) y en el mismo turno de Docker:** cargar 18 caras sintéticas, agregar una 19.ª **sintética** en el lugar de `SIM-P-0020` y borrarla como dice la v3.14. Se espera 18, 19 y 18 personas, y que la versión final de la galería sea igual a la inicial. Incluye que el `motor`, reiniciado, vuelva a 18. Si el entorno temporal no puede incluir el `motor`, esa parte queda **NO VERIFICADA** y se dice.
+3. **Nadie usa la foto real de P2 en estas pruebas.** La C4 (procesar la foto) se encarga aparte, cuando exista.
+
+**M-20, adenda 3 (2026-12-16), TESTER: caras para T3 bis (b) y T6**
+
+1. Carpeta: `C:\Willy\Trabajo\MININTER\pruebas-rostros\galeria-sintetica-t6\`, fuera del repositorio. Tiene 19 JPEG de SFHQ: `SIM-P-0001__1.jpg` a `SIM-P-0018__1.jpg` y una cara distinta, también sintética, como `SIM-P-0020__1.jpg` (`SFHQ_pt1_00000242`). No hay que repetir ninguna.
+2. La prueba la lee y copia a su carpeta temporal lo que necesita; no escribe en ella. La ruta se recibe por variable u opción, y sin ella la prueba se omite con un motivo claro.
+3. **No uses `hu08-fotos-origen`:** también contiene las fotos reales de P1 y P2.
+
+**M-21 (2026-12-16), TESTER: C4, preparar la foto de P2 (contrato v3.15, sección v3.14)**
+
+C1, C2 y C3 están cumplidas. Se prepara todo **en local**; la carga al VPS la hace el PM.
+
+**Nadie abre, muestra ni pega una foto**: ni en un visor, ni en un chat, ni como imagen para el modelo. Solo se leen con un script que imprime números y nombres de archivo. Docker no hace falta. `<C>` es `C:\Willy\Trabajo\MININTER\pruebas-rostros\Consentidas`.
+
+1. **Entrada:** `P2_VPS_1.jpg`, `P2_VPS_2.jpg` y `P2_VPS_3.jpg`, en `<C>`. Copia solo esas tres a `<C>\vps-entrada\`. Los originales no se modifican.
+2. **Recorte:** `pruebas/datos/procesar_fotos_consentidas.py`, con salida en `<C>\vps-procesadas\`. Confirma en cada salida un solo rostro y cero metadatos (EXIF, XMP, IPTC, comentario), leyendo el archivo ya escrito.
+3. **Descarte.** Una foto queda fuera si no tiene exactamente un rostro, si conserva metadatos, si el motor la rechazaría por calidad, o si su score contra **alguna** de las 18 sintéticas es 0,28 o más. Usa la misma cadena del motor (`services/motor/app/vision.py` y los modelos de `pruebas-rostros\modelos`).
+4. **Elección entre las que quedan**, con estos números por foto: ancho del rostro en píxeles y en % de la foto, nitidez, frontalidad (giro e inclinación según los puntos de YuNet), luz (media y contraste del rostro), score mínimo y mediano contra las otras tomas de P2 (días 1 y 2 ya procesadas, y `P2_GAL`) y score máximo contra las 18. Explica la elección en una o dos frases. Si hay empate, gana la mediana más alta contra las tomas de P2.
+5. **Ojos:** no hay un detector de ojos abiertos en esa cadena. Si no lo puedes medir, escribe **NO MEDIDO**; lo confirma el humano mirando la foto en su PC. No lo deduzcas.
+6. **Si ninguna pasa**, no armes la carpeta: avisa con los números.
+7. **Carpeta de carga:** `<C>\carga-vps\`, con **exactamente 19 archivos**: `SIM-P-0001__1.jpg` a `SIM-P-0018__1.jpg`, copiados de `pruebas-rostros\galeria-sintetica-t6\`, y la elegida como `SIM-P-0020__1.jpg`. **No copies de ahí el `SIM-P-0020__1.jpg`: es sintético.**
+8. **Lista de sha256:** `<C>\carga-vps.sha256`, **fuera** de la carpeta, con fin de línea LF y formato de `sha256sum` (`<hash>  <archivo>`).
+9. **Comprueba al final:** 19 archivos y ninguno más, los nombres exactos, sin `SIM-P-0019`, 19 hashes distintos, las 18 iguales a su origen y `SIM-P-0020` distinta de la sintética y de las fotos de P1.
+10. **Copias:** borra `vps-entrada` y deja `vps-procesadas` solo si la necesitas como evidencia. Anota en el informe cada copia que quede, porque entra en el borrado del acta FR-10.
+
+**En el repositorio** van solo el script, si hace falta uno nuevo (`pruebas/datos/`), y los números en `informes/TESTER-DESPLIEGUE-01.md`. Ninguna foto, recorte ni hash de una foto real. En el informe se escribe "P2", sin nombre.
+
+Los umbrales siguen **NO CALIBRADOS**: estos scores sirven para elegir la foto, no para medir precisión.
+
+Aviso: `ENTREGA TESTER: C4, elegida <n>, <números> y commit`.

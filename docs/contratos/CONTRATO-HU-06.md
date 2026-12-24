@@ -1,8 +1,8 @@
 # CONTRATO — HU-06 Revisar una posible coincidencia facial
 
 **Tipo:** Feature
-**Versión:** v1.2
-**Estado:** v1 aprobada (humano vía PM, 2026-11-25), decisiones 1 a 12 en bloque · **v1.1**: la respuesta P5 agrega `CAPTURA_VISTA` (aprobada) · las etiquetas de la bitácora (§6, CONTRATO-HU-07 v7) quedan aprobadas como PROVISIONALES (humano vía PM, 2026-11-25; las revisa el UX)
+**Versión:** v1.4
+**Estado:** v1 aprobada (humano vía PM, 2026-11-25), decisiones 1 a 12 en bloque · **v1.1**: la respuesta P5 agrega `CAPTURA_VISTA` (aprobada) · las etiquetas de la bitácora (§6, CONTRATO-HU-07 v7) quedan aprobadas como PROVISIONALES (humano vía PM, 2026-11-25; las revisa el UX) · **v1.3 aprobada (humano vía PM, 2026-12-16)** (CONTRATO-HU-12 v1) · **v1.4 aprobada (humano vía PM, 2026-12-17)** (CONTRATO-HU-13 v1)
 **Origen:** `docs/hus/HU-06-revisar-coincidencia.md` (escenarios 1 a 4). El humano autorizó escribirlo el 2026-11-25 (vía PM), solo el contrato y sin código.
 **Bloque:** HU-05 + HU-06. Se construye sobre CONTRATO-HU-05 **v1.4**, en la misma rama `hu-05` (decisión 1), y se prueba en el teléfono en la misma sesión (§9).
 **PA #2:** opción A, un revisor separado (ADR-0003, variante A de los wireframes). Un agente nunca revisa su propia consulta.
@@ -50,6 +50,7 @@ GET /v1/revisiones/{id}       (revisor)
 | La decidida no aparece | Una revisión `decidida` sale de la cola | REV-04 |
 | Detalle | `200` `{"revision_id","consulta_id","estado","creada_en","vence_en","agente":{"nombre"},"motivo":{…},"candidatos":[{"orden":1},…]}`. **Sin score** ni datos de la persona de referencia | Gherkin 1 · REV-02 · DECISIONES PROPUESTAS 3 y 4 |
 | No existe | `404 REVISION_NO_ENCONTRADA` | DECISIÓN PROPUESTA 5 |
+| Consulta propia (**v1.3**) | La revisión de una consulta que hizo el mismo usuario **no aparece** en la cola. Su detalle responde `403 SIN_PERMISO` y deja `ACCESO_DENEGADO` con la `consulta_id`, también si ya está decidida o vencida | ADR-0003 · CONTRATO-HU-12 §2 |
 | Otro rol | `agente` o `supervisor` → `403 SIN_PERMISO` y `ACCESO_DENEGADO` | CONTRATO-HU-02 (matriz) · ADR-0003 |
 
 ### 2. Imágenes lado a lado
@@ -66,6 +67,7 @@ GET /v1/revisiones/{id}/referencia/{orden}    (revisor) → image/jpeg
 | Referencia | `200 image/jpeg` (o `image/png`): la primera foto de la persona del candidato `orden`, traída del simulador. `Cache-Control: no-store` | Gherkin 1 · CONTRATO-HU-08 |
 | Orden fuera de rango | `404 CANDIDATO_NO_ENCONTRADO` | DECISIÓN PROPUESTA 5 |
 | Revisión no pendiente | Si la revisión ya está `decidida` o `vencida`, `410 CAPTURA_ELIMINADA` en las dos rutas: la captura ya no existe | ADR-0008 · DECISIÓN PROPUESTA 5 |
+| Consulta propia (**v1.3**) | `403 SIN_PERMISO` y `ACCESO_DENEGADO` en las dos rutas, antes de mirar el estado. Ningún byte de las fotos y sin `CAPTURA_VISTA` | ADR-0003 · CONTRATO-HU-12 §2 |
 | Simulador caído | `503 FUENTE_NO_DISPONIBLE` para la referencia, con `ERROR_FUENTE` (`fuente = "requisitorias-personas"`) | ADR-0014 · CONTRATO-HU-03 |
 | Otro rol | `403 SIN_PERMISO` y `ACCESO_DENEGADO` | ADR-0003 |
 | Nada en los logs | Ningún log de `api` ni de `proxy` contiene la imagen ni su base64 | ADR-0014 |
@@ -103,14 +105,14 @@ GET /v1/consultas/{id}          (agente) → el detalle de una propia
 | Revisada | `estado = revisada` y `revision.decision` con uno de los tres valores. **Sin** el motivo del revisor ni el nombre del revisor (PA #27) | Gherkin 1 · VER-02 · DECISIÓN PROPUESTA 10 |
 | Vencida | `estado = vencida` y `revision.estado = vencida` | Gherkin 4 · HU-05 §4 |
 | Ajena | `GET /v1/consultas/{id}` de otro agente → `404 CONSULTA_NO_ENCONTRADA` (no revela que existe) | ADR-0003 · DECISIÓN PROPUESTA 5 |
-| Sin score ni candidato | Ninguna respuesta al agente trae score, candidatos ni la imagen | CONTRATO-HU-05 P9 y decisión 2 |
+| Sin score ni candidato | Ninguna respuesta al agente trae score ni la captura, y `GET /v1/consultas` y `GET /v1/consultas/{id}` tampoco traen candidatos ni fotos. **Excepción (v1.4):** tras `confirmar`, el agente que consultó ve la **foto de referencia** de cada candidato por la ruta de CONTRATO-HU-13 §1. El código y el nombre ya los recibía por CONTRATO-HU-09 | CONTRATO-HU-05 P9 y decisión 2 |
 | Otro rol | `revisor` o `supervisor` → `403 SIN_PERMISO` y `ACCESO_DENEGADO` | CONTRATO-HU-02 |
 
 ### 5. App: pantallas
 
 | Pantalla | Acción o respuesta | Resultado visible | Origen |
 |---|---|---|---|
-| Inicio del revisor | — | "Pendientes de revisión" abre REV-01. Sin badges, sonidos ni notificaciones | CONTRATO-HU-02 · Gherkin 3 |
+| Inicio del revisor | — | "Pendientes de revisión" abre REV-01. **v1.3 (C8):** sin sonidos ni notificaciones push. El número de pendientes y los avisos de HU-12 solo informan que hay trabajo o que un caso se cerró; sigue prohibida toda alerta o acción sobre la persona | CONTRATO-HU-02 · Gherkin 3 |
 | REV-01 | Con pendientes | Título "Pendientes de revisión" y una tarjeta por revisión, las más antiguas primero, con ⏳, el número corto (`V-` + los últimos 4 caracteres de `consulta_id`), "dd/mm hh:mm", "Usuario: <nombre>" y "Motivo: <texto>" | REV-01 · DECISIÓN PROPUESTA 11 |
 | REV-01 vacía | — | "No hay coincidencias pendientes" | REV-01 |
 | REV-02 | Abrir una tarjeta | "Revisar V-xxxx", "Motivo de la consulta:" con el motivo, el usuario y la hora. **CAPTURA** y **REFERENCIA** lado a lado, del mismo tamaño. "Candidato ‹ n de N ›" solo si hay más de 1. **Sin score ni datos de la referencia.** "Decisión *" con tres opciones **sin preselección**: "Confirmar coincidencia", "Descartar" y "No concluyente". "Motivo de la decisión *" y "Guardar decisión" | REV-02 · Gherkin 1 · decisiones 3 y 4 |
@@ -123,7 +125,7 @@ GET /v1/consultas/{id}          (agente) → el detalle de una propia
 | ROS-05 | `candidato` | Se agrega "Ver en mis verificaciones", que abre VER-02 de esa consulta (variante A) | CONTRATO-HU-05 §6 ("llega con HU-06") · ROS-05 |
 | VER-01 | — | Título "Mis verificaciones" y una fila por consulta: "⏳ V-xxxx · Pendiente de revisión", "● V-xxxx · Revisada" o "⌛ V-xxxx · No concluyente — verifique por otros medios" (vencida). Vacía: "No tiene verificaciones con posible coincidencia" | VER-01 · Gherkin 3 y 4 · DECISIÓN PROPUESTA 11 |
 | VER-02 | Pendiente | "V-xxxx · dd/mm hh:mm", "Resultado inicial: Posible coincidencia — requiere revisión" y "Estado: Pendiente de revisión" | VER-02 · Gherkin 3 |
-| VER-02 | Revisada | "Resultado inicial: …" y, según la decisión: "Revisión: coincidencia confirmada por el revisor", "Revisión: coincidencia descartada por el revisor" o "Revisión: no concluyente — verifique por otros medios", con la hora de la decisión. **Sin el motivo del revisor** | VER-02 · Gherkin 1 · PA #27 y #28 · DECISIÓN PROPUESTA 10 |
+| VER-02 | Revisada | "Resultado inicial: …" y, según la decisión: "Posible coincidencia confirmada por el revisor. Verifique la identidad con el DNI antes de actuar." (**v1.4**, CONTRATO-HU-13 §3, con la foto de referencia), "Revisión: coincidencia descartada por el revisor" o "Revisión: no concluyente — verifique por otros medios", con la hora de la decisión. **Sin el motivo del revisor** | VER-02 · Gherkin 1 · PA #27 y #28 · DECISIÓN PROPUESTA 10 |
 | VER-02 | Vencida | En lugar de la revisión: "No concluyente — verifique por otros medios" | VER-02 · Gherkin 4 |
 | Errores | `403`, `503`, error de red o respuesta inesperada en cualquier pantalla de HU-06 | ERR-01 para el `403`. Para lo demás: "No se pudo completar la operación; intente nuevamente", con "Reintentar". **Nunca** muestra un estado de revisión que no vino de la API | CONTRATO-HU-02 · regla 7 |
 | Palabra prohibida | En toda la app | "identificado" no aparece. "Confirmar coincidencia" y "coincidencia confirmada" no la reemplazan | Regla 1 · VER-02 (PA #28) |
@@ -169,7 +171,7 @@ Es la **misma sesión** de CONTRATO-HU-05 §9, cuando los dos estén entregados.
 | Estados | revisión: `pendiente` · `decidida` · `vencida`; consulta: `pendiente_revision` · `revisada` · `vencida` |
 | Códigos | `422 MOTIVO_REQUERIDO` · `422 DECISION_REQUERIDA` · `409 REVISION_NO_PENDIENTE` · `404 REVISION_NO_ENCONTRADA` · `404 CANDIDATO_NO_ENCONTRADO` · `404 CONSULTA_NO_ENCONTRADA` · `410 CAPTURA_ELIMINADA` · `503 FUENTE_NO_DISPONIBLE` · `503 SERVICIO_NO_DISPONIBLE` · `403 SIN_PERMISO` |
 | Eventos | `DECISION_REVISION` · `CAPTURA_VISTA` (**v1.1**) · `CAPTURA_ELIMINADA` (`causa = "decision"`) · `ACCESO_DENEGADO` · `ERROR_FUENTE` |
-| Textos de la app | "Pendientes de revisión" · "No hay coincidencias pendientes" · "Usuario:" · "Motivo:" · "Revisar" · "Motivo de la consulta:" · "CAPTURA" · "REFERENCIA" · "Candidato" · "Decisión *" · "Confirmar coincidencia" · "Descartar" · "No concluyente" · "Motivo de la decisión *" · "Guardar decisión" · "Escriba el motivo de su decisión." · "Elija una decisión" · "Decisión registrada" · "Volver a pendientes" · "No se pudo cargar la imagen; intente nuevamente" · "Esta revisión ya no está pendiente." · "Mis verificaciones" · "Ver en mis verificaciones" · "Pendiente de revisión" · "Revisada" · "No concluyente — verifique por otros medios" · "No tiene verificaciones con posible coincidencia" · "Resultado inicial:" · "Estado: Pendiente de revisión" · "Revisión: coincidencia confirmada por el revisor" · "Revisión: coincidencia descartada por el revisor" · "Revisión: no concluyente — verifique por otros medios" |
+| Textos de la app | "Pendientes de revisión" · "No hay coincidencias pendientes" · "Usuario:" · "Motivo:" · "Revisar" · "Motivo de la consulta:" · "CAPTURA" · "REFERENCIA" · "Candidato" · "Decisión *" · "Confirmar coincidencia" · "Descartar" · "No concluyente" · "Motivo de la decisión *" · "Guardar decisión" · "Escriba el motivo de su decisión." · "Elija una decisión" · "Decisión registrada" · "Volver a pendientes" · "No se pudo cargar la imagen; intente nuevamente" · "Esta revisión ya no está pendiente." · "Mis verificaciones" · "Ver en mis verificaciones" · "Pendiente de revisión" · "Revisada" · "No concluyente — verifique por otros medios" · "No tiene verificaciones con posible coincidencia" · "Resultado inicial:" · "Estado: Pendiente de revisión" · "Posible coincidencia confirmada por el revisor. Verifique la identidad con el DNI antes de actuar." (**v1.4**) · "Revisión: coincidencia descartada por el revisor" · "Revisión: no concluyente — verifique por otros medios" |
 
 ## Rutas de cada rol
 
@@ -226,3 +228,5 @@ Las de `AGENTS.md`, con las del motor (CONTRATO-HU-05 decisión 18). HU-06 no ag
 | v1 | 2026-11-25 | Versión inicial: cola, imágenes, decisión, lo que ve el agente, pantallas REV y VER, y R7 en el bloque del teléfono | Autorización del humano (vía PM), 2026-11-25 | Humano (vía PM), 2026-11-25 |
 | v1.1 | 2026-11-25 | §2 y §6: `CAPTURA_VISTA` en cada apertura de la captura, *fail-closed*. Respuestas P1 a P5. §6 y decisión 13: etiquetas de los eventos del bloque en la bitácora (CONTRATO-HU-07 v7), en **propuesta** | Respuesta P5 del humano; hueco de las etiquetas que se vio al agregar el evento | Humano (vía PM), 2026-11-25; etiquetas provisionales |
 | v1.2 | 2026-11-26 | §4: `revision.decidida_en` en la lista y en el detalle del agente, para la hora de la decisión que muestra VER-02 | VER-02 pedía la hora y §4 no nombraba el campo (rojos de VER-02 de la M-3) | Humano (vía PM), 2026-11-26 |
+| v1.3 | 2026-12-16 | §1 y §2: la consulta propia no se lista ni se entrega. §5 (C8): se admiten el número de pendientes y los avisos de HU-12 | Brecha vista en el ADR-0022; avisos en la app (HU-12) | Humano (vía PM), 2026-12-16 (con CONTRATO-HU-12 v1) |
+| v1.4 | 2026-12-17 | §4: el agente que consultó ve la foto de referencia, solo tras "Confirmar coincidencia". §5: texto de VER-02 confirmada. §1 a §3 no cambian | HU-13 (conflicto C10) | Humano (vía PM), 2026-12-17 (con CONTRATO-HU-13 v1) |

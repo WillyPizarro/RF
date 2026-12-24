@@ -16,6 +16,7 @@
 | 6 | Sin requisitoria registrada | E5 La placa no tiene requisitoria en la fuente consultada | PLA-06 |
 | 7 | No se pudo completar | E3 Fuente no disponible | PLA-07 |
 | 8 | Placa no registrada | Sin escenario propio: CONTRATO-HU-03 decisión 3 (aprobada por el humano el 2026-11-19) y CONTRATO-HU-08 decisión 3 | PLA-08 |
+| 9 | Guion automático al escribir | E6 Guion automático al escribir (CONTRATO-HU-13, parte B) | PLA-01 · guion |
 
 ### PLA-01 — Consultar placa
 ```
@@ -40,6 +41,20 @@
 ```
 - La placa se muestra en mayúsculas y con fuente monoespaciada, para leerla bien.
 - El componente de motivo es el mismo que en ROS-01: catálogo configurable más "Otro" (ADR-0011, provisional). Las opciones siguen "por definir": el catálogo inicial de ARCH se valida con el área usuaria y no se muestra como decidido.
+
+### PLA-01 · guion — Guion automático al escribir (agregado el 2026-12-17, HU-03 E6, CONTRATO-HU-13 §4)
+```
+ escribe A B C 1 2             escribe el 3
+│ Placa                  │    │ Placa                  │
+│ [ ABC12|        ] [📷] │ →  │ [ ABC-123|      ] [📷] │
+```
+- El guion aparece **solo al completar la placa**, no después del tercer carácter. El cursor queda al final, o en el mismo punto del texto si se corrigió en medio.
+- **Sin textos nuevos.** Ni aviso, ni color, ni animación: la persona ve la placa con guion en el campo antes de consultar, y otra vez en el resultado.
+- El ejemplo gris del campo vacío sigue siendo `ABC-123`, y PLA-03 sigue pidiendo el formato con guion.
+- Mientras se borra, el guion no reaparece. Si falta al pulsar "Consultar", el campo muestra `ABC-123` antes de pasar a PLA-04, y PLA-04 y el resultado también lo muestran.
+- Si el texto no cumple el formato (`ABCDEF`, `ABC12`), no cambia nada en el campo y "Consultar" lleva a PLA-03, como hoy.
+- **Accesibilidad:** la etiqueta del campo sigue siendo "Placa". No se agrega un anuncio propio por el guion, y el foco no sale del campo. Al recorrerlo, el lector lee el valor con guion.
+- La placa que llega de la cámara no cambia (HU-04).
 
 ### PLA-01 · sin catálogo — No se pudo cargar el catálogo de motivos (agregado el 2026-11-19, CONTRATO-HU-03 v4)
 ```
@@ -172,7 +187,7 @@
 
 ## Puntos abiertos que afectan el diseño
 - PA 15: datos visibles en el resultado (bloque marcado).
-- PA 20: formatos de placa. Validación provisional `AAA-999` (ADR-0011, no verificada contra la normativa).
+- PA 20: formatos de placa. Validación provisional `AAA-999` (ADR-0011, no verificada contra la normativa). De la respuesta depende dónde va el guion automático. Riesgo aceptado en CONTRATO-HU-13 §5: quien escriba `AB1234` verá `AB1-234`.
 - PA 21: motivo, provisional según ADR-0011 (catálogo configurable + "Otro").
 - PA 4: tiempo máximo de respuesta. No hay timeout visual definido; el simulador responde en unos 1,5 s.
 

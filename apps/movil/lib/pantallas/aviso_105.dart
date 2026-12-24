@@ -9,6 +9,7 @@ import '../bordes/bordes.dart';
 import '../sesion/ambito.dart';
 import '../sesion/controlador_sesion.dart';
 import 'comunes.dart';
+import 'foto_referencia_agente.dart';
 
 /// Aviso simulado al 105 (HU-09, CONTRATO-HU-09 §3; ADR-0016; wireframes HU-09).
 ///
@@ -25,6 +26,8 @@ import 'comunes.dart';
 
 const textoBotonAviso = 'Avisar al 105 (simulado)';
 const _textoErrorVista = 'No se pudo preparar el aviso simulado al 105; intente nuevamente';
+const _textoErrorVerificacion =
+    'No se pudieron cargar los datos de la persona ni el aviso simulado al 105; intente nuevamente';
 const _textoNoRegistrado = 'No se pudo registrar el aviso simulado; intente nuevamente.';
 const _sinUbicacion = 'Ubicación no disponible.';
 const _sinPermiso = 'Ubicación no disponible: la app no tiene permiso de ubicación.';
@@ -53,9 +56,17 @@ enum _EstadoSeccion { cargando, error, oculto, boton, registrado }
 ///
 /// [consultaId] null = la respuesta no trajo el id: bloque de error (nunca se oculta en silencio).
 class SeccionAviso105 extends StatefulWidget {
-  const SeccionAviso105({super.key, required this.consultaId, required this.alAbrir});
+  const SeccionAviso105({
+    super.key,
+    required this.consultaId,
+    required this.alAbrir,
+    this.consultaAutomatica = false,
+    this.mostrarReferencias = false,
+  });
 
   final String? consultaId;
+  final bool consultaAutomatica;
+  final bool mostrarReferencias;
 
   /// Abre AVI-01 con la vista previa y el permiso ya resuelto (null = sin borde de ubicación o el
   /// sistema no respondió).
@@ -70,6 +81,10 @@ class _EstadoSeccionAviso105 extends State<SeccionAviso105> {
   _EstadoSeccion _estado = _EstadoSeccion.cargando;
   VistaAviso105? _vista;
   bool _pidiendoPermiso = false;
+  Timer? _pausaRecuperacion;
+  bool _ignorarToques = false;
+
+  bool _toquesEnPausa() => _ignorarToques;
 
   /// A13 (v1.2): "Reintentar" en curso ("Comprobando…", botón desactivado).
   bool _reintentando = false;
@@ -89,6 +104,7 @@ class _EstadoSeccionAviso105 extends State<SeccionAviso105> {
 
   @override
   void dispose() {
+    _pausaRecuperacion?.cancel();
     _focoBoton.dispose();
     super.dispose();
   }
@@ -105,6 +121,7 @@ class _EstadoSeccionAviso105 extends State<SeccionAviso105> {
   Future<void> _cargar({bool reintento = false}) async {
     final id = widget.consultaId;
     if (reintento) {
+      if (_reintentando) return;
       setState(() => _reintentando = true); // el bloque se queda, con "Comprobando…"
     } else {
       _poner(_EstadoSeccion.cargando);
@@ -112,10 +129,16 @@ class _EstadoSeccionAviso105 extends State<SeccionAviso105> {
     VistaAviso105? vista;
     if (id != null) {
       try {
-        final r = await _sesion.llamarAutenticado(_ruta(id)).timeout(_limite);
+        final ruta = _ruta(id);
+        final r = widget.consultaAutomatica && !reintento
+            ? await _sesion.cargarVistaPreviaAutomatica(ruta, _limite)
+            : await _sesion.llamarAutenticado(ruta).timeout(_limite);
         if (!mounted || r == null) return;
         final leida = r.estado == 200 ? VistaAviso105.desde(r.cuerpo) : null;
-        if (leida != null && leida.consultaId == id) vista = leida;
+        if (leida != null && leida.consultaId == id &&
+            (!widget.mostrarReferencias || _referenciasValidas(leida))) {
+          vista = leida;
+        }
       } catch (_) {
         // red caída o tiempo agotado: error (A13, A19)
       }
@@ -139,17 +162,30 @@ class _EstadoSeccionAviso105 extends State<SeccionAviso105> {
       _estado = estado;
       _vista = vista;
     });
-    if (reintento && estado == _EstadoSeccion.boton) {
+    if (reintento) {
+      // La pausa empieza cuando se presentan los botones recuperados en VER-02.
+      _ignorarToques = widget.mostrarReferencias;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _focoBoton.requestFocus();
+        if (!mounted) return;
+        if (_ignorarToques) {
+          _pausaRecuperacion = Timer(const Duration(milliseconds: 500), () => _ignorarToques = false);
+        }
+        if (estado == _EstadoSeccion.boton) _focoBoton.requestFocus();
       });
     }
+  }
+
+  bool _referenciasValidas(VistaAviso105 vista) {
+    final candidatos = vista.candidatos;
+    return vista.tipo == 'rostro' &&
+        candidatos != null &&
+        candidatos.map((c) => c.orden).toSet().length == candidatos.length;
   }
 
   /// A4 y A6: el permiso se pide solo al pulsar y a lo sumo una vez por consulta.
   Future<void> _alPulsar() async {
     final vista = _vista;
-    if (vista == null || _pidiendoPermiso) return;
+    if (vista == null || _pidiendoPermiso || _toquesEnPausa()) return;
     final ubicacion = AmbitoSesion.ubicacionAviso(context);
     PermisoUbicacion? permiso;
     if (ubicacion != null) {
@@ -174,6 +210,37 @@ class _EstadoSeccionAviso105 extends State<SeccionAviso105> {
 
   @override
   Widget build(BuildContext context) {
+    final aviso = _accionAviso();
+    final candidatos = widget.mostrarReferencias ? _vista?.candidatos : null;
+    if (candidatos == null) return aviso;
+    final varios = candidatos.length > 1;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (varios)
+          const Text(
+            'Hay varias posibles coincidencias. El revisor no señaló cuál.',
+            style: TextStyle(fontSize: 16, color: Colores.texto),
+          ),
+        for (final (i, candidato) in candidatos.indexed)
+          _BloqueCandidato(
+            candidato: candidato,
+            rotulo: varios ? 'Candidato ${i + 1} de ${candidatos.length}' : null,
+            pie: FotoReferenciaAgente(
+              key: ValueKey((_vista!.consultaId, candidato.orden, candidato.codigoRequisitoria, candidato.nombre)),
+              consultaId: _vista!.consultaId,
+              candidato: candidato,
+              ignorarToque: _toquesEnPausa,
+              rotuloSemantico: varios ? 'candidato ${i + 1} de ${candidatos.length}' : null,
+            ),
+          ),
+        const SizedBox(height: 16),
+        aviso,
+      ],
+    );
+  }
+
+  Widget _accionAviso() {
     switch (_estado) {
       case _EstadoSeccion.cargando:
         return const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Espera());
@@ -181,6 +248,7 @@ class _EstadoSeccionAviso105 extends State<SeccionAviso105> {
         return const SizedBox.shrink();
       case _EstadoSeccion.error:
         return _BloqueErrorVista(
+          mensaje: widget.mostrarReferencias ? _textoErrorVerificacion : _textoErrorVista,
           anunciar: _anunciarError,
           reintentando: _reintentando,
           alReintentar: () => unawaited(_cargar(reintento: true)),
@@ -208,6 +276,7 @@ class _EstadoSeccionAviso105 extends State<SeccionAviso105> {
 /// la consulta se sigue viendo igual.
 class _BloqueErrorVista extends StatelessWidget {
   const _BloqueErrorVista({
+    required this.mensaje,
     required this.anunciar,
     required this.reintentando,
     required this.alReintentar,
@@ -215,6 +284,7 @@ class _BloqueErrorVista extends StatelessWidget {
 
   /// `liveRegion` solo si un "Reintentar" volvió a fallar; en la carga inicial, no.
   final bool anunciar;
+  final String mensaje;
   final bool reintentando;
   final VoidCallback alReintentar;
 
@@ -233,10 +303,10 @@ class _BloqueErrorVista extends StatelessWidget {
               border: Border.all(color: Colores.neutroBorde),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Text(
-              _textoErrorVista,
+            child: Text(
+              mensaje,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 16, color: Colores.texto),
+              style: const TextStyle(fontSize: 16, color: Colores.texto),
             ),
           ),
         ),
@@ -625,10 +695,11 @@ class _TarjetaSimulacion extends StatelessWidget {
 }
 
 class _BloqueCandidato extends StatelessWidget {
-  const _BloqueCandidato({required this.candidato, required this.rotulo});
+  const _BloqueCandidato({required this.candidato, required this.rotulo, this.pie});
 
   final CandidatoAviso105 candidato;
   final String? rotulo;
+  final Widget? pie;
 
   @override
   Widget build(BuildContext context) {
@@ -644,6 +715,10 @@ class _BloqueCandidato extends StatelessWidget {
             Text(rotulo!, style: const TextStyle(fontSize: 15, color: Colores.tenue, fontWeight: FontWeight.w700)),
           Text('Código de requisitoria: ${candidato.codigoRequisitoria}', style: estilo),
           Text('Persona: ${candidato.nombre}', style: estilo),
+          if (pie != null) ...[
+            const SizedBox(height: 8),
+            SizedBox(width: double.infinity, child: pie),
+          ],
         ],
       ),
     );

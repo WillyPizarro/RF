@@ -7,7 +7,7 @@
     1. trae el codigo desde origin (git fetch) y deja la carpeta en esa rama o commit;
     2. construye las imagenes;
     3. aplica las migraciones con el servicio "herramientas" (rol dueño de Supabase);
-    4. levanta api, simuladores, proxy (NGINX) y certbot (up -d --build);
+    4. levanta api, simuladores, motor, proxy (NGINX) y certbot (up -d --build);
     5. la primera vez, pide el certificado de Let's Encrypt con certbot (webroot por el puerto 80)
        y recarga NGINX; despues certbot lo renueva solo (DESPLIEGUE-01 v2 §2);
     6. espera a que https://<DOMINIO>/v1/salud responda 200.
@@ -41,15 +41,20 @@ if (-not (Test-Path $Llave)) { throw "No existe la llave SSH: $Llave" }
 if ($Referencia -notmatch '^[A-Za-z0-9._/-]+$') { throw "Referencia no valida: $Referencia" }
 if ($Carpeta -notmatch '^/[A-Za-z0-9._/-]+$') { throw "Carpeta no valida: $Carpeta" }
 
-# Script que corre en el VPS (bash). Recibe la referencia, la carpeta y si carga usuarios.
+# Script que corre en el VPS (bash). Recibe referencia, carpeta, carga y marca de fin.
 $remoto = @'
 set -euo pipefail
-REF="$1"; CARPETA="$2"; CARGAR="$3"
+REF="$1"; CARPETA="$2"; CARGAR="$3"; MARCA_FIN="$4"
 cd "$CARPETA"
 C="docker compose -f infra/docker-compose.yml -f infra/docker-compose.vps.yml --env-file infra/.env"
 
+leer_env() {
+  sed -n "s/^[[:blank:]]*$1[[:blank:]]*=//p" infra/.env | tail -n 1 |
+    sed -e 's/[[:space:]]\+$//' -e 's/^[[:blank:]]\+//' -e "s/^\(['\"]\)\(.*\)\1$/\2/"
+}
+
 test -f infra/.env || { echo "Falta $CARPETA/infra/.env (ver docs/despliegue/MANUAL-DESPLIEGUE.md)"; exit 1; }
-DOMINIO="$(grep -E '^DOMINIO=' infra/.env | tail -1 | cut -d= -f2- | tr -d "'\"")"
+DOMINIO="$(leer_env DOMINIO)"
 test -n "$DOMINIO" || { echo "Falta DOMINIO en infra/.env"; exit 1; }
 
 echo "== 1. Codigo: $REF"
@@ -65,33 +70,38 @@ echo "== 2. Imagenes"
 $C --profile herramientas build api herramientas simuladores proxy
 
 echo "== 3. Migraciones (rol dueño, servicio herramientas)"
-$C --profile herramientas run --rm herramientas migrar
+$C --profile herramientas run --rm -T herramientas migrar </dev/null
 
 if [ "$CARGAR" = "si" ]; then
   echo "== 3b. Usuarios de prueba"
-  if grep -qE '^AUTH_ADMIN_CLAVE=.+' infra/.env; then
-    $C --profile herramientas run --rm herramientas cargar-usuarios
-  else
-    read -r -s -p "Credencial de administracion de Auth (no se muestra ni se guarda): " AUTH_ADMIN_CLAVE; echo
+  if [ -z "$(leer_env AUTH_ADMIN_CLAVE)" ]; then
+    echo "Credencial de administracion de Auth (no se muestra ni se guarda):"
+    read -r -s AUTH_ADMIN_CLAVE
+    echo
     export AUTH_ADMIN_CLAVE
-    $C --profile herramientas run --rm herramientas cargar-usuarios
-    unset AUTH_ADMIN_CLAVE
   fi
+  $C --profile herramientas run --rm -T herramientas cargar-usuarios </dev/null
+  unset AUTH_ADMIN_CLAVE
 fi
 
 echo "== 4. Servicios"
 $C up -d --build --remove-orphans
 
 echo "== 5. Certificado de Let's Encrypt para $DOMINIO"
-for i in $(seq 1 30); do $C exec -T proxy true 2>/dev/null && break; sleep 2; done
-if $C exec -T proxy test -s "/etc/letsencrypt/live/$DOMINIO/fullchain.pem"; then
+for i in $(seq 1 30); do $C exec -T proxy true </dev/null 2>/dev/null && break; sleep 2; done
+if $C exec -T proxy test -s "/etc/letsencrypt/live/$DOMINIO/fullchain.pem" </dev/null; then
   echo "Ya existe; certbot lo renueva solo (servicio certbot)."
 else
-  CORREO="$(grep -E '^CERTBOT_EMAIL=' infra/.env | tail -1 | cut -d= -f2- | tr -d "'\"")"
-  if [ -n "$CORREO" ]; then OPC_CORREO="--email $CORREO --no-eff-email"; else OPC_CORREO="--register-unsafely-without-email"; fi
+  CORREO="$(leer_env CERTBOT_EMAIL)"
+  if [ -n "$CORREO" ]; then
+    OPC_CORREO=(--email "$CORREO" --no-eff-email)
+  else
+    OPC_CORREO=(--register-unsafely-without-email)
+  fi
   # NGINX ya sirve /.well-known/acme-challenge/ por el puerto 80 con un certificado provisional.
-  $C run --rm --entrypoint certbot certbot certonly --webroot -w /var/www/certbot     -d "$DOMINIO" $OPC_CORREO --agree-tos --non-interactive
-  $C exec -T proxy /usr/local/bin/movil-certificado-activo.sh --recargar
+  $C run --rm -T --entrypoint certbot certbot certonly --webroot -w /var/www/certbot \
+    -d "$DOMINIO" "${OPC_CORREO[@]}" --agree-tos --non-interactive </dev/null
+  $C exec -T proxy /usr/local/bin/movil-certificado-activo.sh --recargar </dev/null
 fi
 
 echo "== 6. Salud: https://$DOMINIO/v1/salud"
@@ -100,6 +110,7 @@ for i in $(seq 1 60); do
   if [ "$codigo" = "200" ]; then
     echo "OK: /v1/salud responde 200"
     $C ps
+    printf '%s\n' "$MARCA_FIN"
     exit 0
   fi
   sleep 5
@@ -111,18 +122,29 @@ exit 1
 '@
 
 $cargar = if ($CargarUsuarios) { 'si' } else { 'no' }
-# Bash necesita fin de linea LF.
-$remoto = $remoto -replace "`r`n", "`n"
+# Se ejecuta desde un archivo remoto único. La entrada queda disponible para pedir la credencial.
+$b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($remoto -replace "`r`n", "`n")))
+$marcaFin = "MOVIL_DESPLIEGUE_OK_$([Guid]::NewGuid().ToString('N'))"
+$orden = @'
+temporal=$(mktemp /tmp/movil-desplegar.XXXXXXXX) || exit 1
+trap 'rm -f -- $temporal' EXIT
+printf '%s' '{0}' | base64 -d > $temporal && bash $temporal '{1}' '{2}' '{3}' '{4}'
+'@
+$orden = ($orden -replace "`r`n", "`n") -f $b64, $Referencia, $Carpeta, $cargar, $marcaFin
 
 Write-Host "Desplegando '$Referencia' en $Servidor ($Carpeta)..."
-# -t solo si hay que pedir la credencial por teclado en el VPS.
 $opciones = @('-i', $Llave, '-o', 'IdentitiesOnly=yes', '-o', 'BatchMode=no')
 if ($CargarUsuarios) {
-    # Con -t no se puede usar stdin para el script: se envia codificado como argumento.
-    $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($remoto))
-    & ssh @opciones -t $Servidor "echo $b64 | base64 -d > /tmp/desplegar_movil.sh && bash /tmp/desplegar_movil.sh '$Referencia' '$Carpeta' '$cargar'; r=`$?; rm -f /tmp/desplegar_movil.sh; exit `$r"
-} else {
-    $remoto | & ssh @opciones $Servidor "bash -s -- '$Referencia' '$Carpeta' '$cargar'"
+    $opciones += '-t'
+}
+$llegoAlFinal = $false
+& ssh @opciones $Servidor $orden | ForEach-Object {
+    if ($_.TrimEnd("`r") -ceq $marcaFin) {
+        $llegoAlFinal = $true
+    } else {
+        Write-Host $_
+    }
 }
 if ($LASTEXITCODE -ne 0) { throw "El despliegue fallo (codigo $LASTEXITCODE)." }
+if (-not $llegoAlFinal) { throw 'El despliegue remoto no llego al final.' }
 Write-Host 'Despliegue terminado.'

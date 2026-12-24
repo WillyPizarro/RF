@@ -386,3 +386,111 @@ class RegistroAviso105 {
     return RegistroAviso105(id, registrado);
   }
 }
+
+class RevisionPendiente {
+  const RevisionPendiente({
+    required this.revisionId,
+    required this.consultaId,
+    required this.creadaEn,
+    required this.agente,
+    required this.motivoCodigo,
+    required this.motivoTexto,
+  });
+
+  final String revisionId;
+  final String consultaId;
+  final String creadaEn;
+  final String agente;
+  final String motivoCodigo;
+  final String? motivoTexto;
+
+  static RevisionPendiente? desde(Object? json, {bool estricta = false}) {
+    if (json is! Map) return null;
+    final rid = json['revision_id'];
+    final cid = json['consulta_id'];
+    final creada = json['creada_en'];
+    final agente = json['agente'];
+    final motivo = json['motivo'];
+    if (rid is! String || cid is! String || creada is! String || DateTime.tryParse(creada) == null || agente is! Map || motivo is! Map) {
+      return null;
+    }
+    final nombre = agente['nombre'];
+    final codigo = motivo['codigo'];
+    final texto = motivo['texto'];
+    if (nombre is! String || codigo is! String || (texto != null && texto is! String)) return null;
+    if (estricta) {
+      final vence = json['vence_en'];
+      final candidatos = json['candidatos'];
+      if (cid.isEmpty || vence is! String || DateTime.tryParse(vence) == null ||
+          candidatos is! int || candidatos < 0 || !motivo.containsKey('texto')) {
+        return null;
+      }
+    }
+    return RevisionPendiente(
+      revisionId: rid,
+      consultaId: cid,
+      creadaEn: creada,
+      agente: nombre,
+      motivoCodigo: codigo,
+      motivoTexto: texto as String?,
+    );
+  }
+}
+
+enum SituacionVerificacion { pendiente, revisada, vencida }
+
+class Verificacion {
+  const Verificacion({
+    required this.consultaId,
+    required this.consultadoEn,
+    required this.situacion,
+    this.decision,
+    this.decididaEn,
+  });
+
+  final String consultaId;
+  final String consultadoEn;
+  final SituacionVerificacion situacion;
+  final String? decision;
+  final String? decididaEn;
+
+  /// Forma de GET /v1/consultas (cada elemento) y de GET /v1/consultas/{id}. null si no calza.
+  static Verificacion? desde(Object? json, {bool estricta = false}) {
+    if (json is! Map) return null;
+    final id = json['consulta_id'];
+    final consultado = json['consultado_en'];
+    final estado = json['estado'];
+    final revision = json['revision'];
+    if (id is! String || consultado is! String || DateTime.tryParse(consultado) == null || estado is! String || revision is! Map) return null;
+    final rEstado = revision['estado'];
+    final decision = revision['decision'];
+    final decidida = revision['decidida_en'];
+    if (decidida != null && (decidida is! String || DateTime.tryParse(decidida) == null)) return null;
+    SituacionVerificacion situacion;
+    if (estado == 'vencida' || rEstado == 'vencida') {
+      situacion = SituacionVerificacion.vencida;
+    } else if (rEstado == 'decidida' && decision is String && const {'confirmar', 'descartar', 'no_concluyente'}.contains(decision)) {
+      situacion = SituacionVerificacion.revisada;
+    } else if (rEstado == 'pendiente') {
+      situacion = SituacionVerificacion.pendiente;
+    } else {
+      return null;
+    }
+    if (estricta) {
+      final coherente = switch (situacion) {
+        SituacionVerificacion.pendiente => estado == 'pendiente_revision' && decision == null && decidida == null,
+        SituacionVerificacion.revisada => estado == 'revisada' && rEstado == 'decidida' && decidida != null,
+        SituacionVerificacion.vencida =>
+          estado == 'vencida' && rEstado == 'vencida' && decision == null && decidida == null,
+      };
+      if (!coherente || !revision.containsKey('decision') || !revision.containsKey('decidida_en')) return null;
+    }
+    return Verificacion(
+      consultaId: id,
+      consultadoEn: consultado,
+      situacion: situacion,
+      decision: decision is String ? decision : null,
+      decididaEn: decidida is String ? decidida : null,
+    );
+  }
+}

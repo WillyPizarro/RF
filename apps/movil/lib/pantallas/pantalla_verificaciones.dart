@@ -12,64 +12,17 @@ import 'comunes.dart';
 /// Mis verificaciones del agente, VER-01 y VER-02 (CONTRATO-HU-06 v1.1 §4 y §5).
 ///
 /// - Solo las verificaciones propias que fueron a revisión, las más nuevas primero.
-/// - Sin score, sin candidatos, sin imagen y sin el motivo ni el nombre del revisor (PA #27).
+/// - Tras confirmar, el agente puede abrir la foto de referencia de cada candidato (HU-13).
 /// - Nunca muestra un estado que no vino de la API (regla 7): cualquier error es un error.
 
 const _mensajeError = 'No se pudo completar la operación; intente nuevamente';
 const _textoVencida = 'No concluyente — verifique por otros medios';
+const _textoConfirmada =
+    'Posible coincidencia confirmada por el revisor. Verifique la identidad con el DNI antes de actuar.';
 const _textoRevision = {
-  'confirmar': 'Revisión: coincidencia confirmada por el revisor',
   'descartar': 'Revisión: coincidencia descartada por el revisor',
   'no_concluyente': 'Revisión: no concluyente — verifique por otros medios',
 };
-
-enum _Situacion { pendiente, revisada, vencida }
-
-class _Verificacion {
-  const _Verificacion({
-    required this.consultaId,
-    required this.consultadoEn,
-    required this.situacion,
-    this.decision,
-    this.decididaEn,
-  });
-
-  final String consultaId;
-  final String consultadoEn;
-  final _Situacion situacion;
-  final String? decision;
-  final String? decididaEn;
-
-  /// Forma de GET /v1/consultas (cada elemento) y de GET /v1/consultas/{id}. null si no calza.
-  static _Verificacion? desde(Object? json) {
-    if (json is! Map) return null;
-    final id = json['consulta_id'];
-    final consultado = json['consultado_en'];
-    final estado = json['estado'];
-    final revision = json['revision'];
-    if (id is! String || consultado is! String || estado is! String || revision is! Map) return null;
-    final rEstado = revision['estado'];
-    final decision = revision['decision'];
-    final decidida = revision['decidida_en'];
-    _Situacion situacion;
-    if (estado == 'vencida' || rEstado == 'vencida') {
-      situacion = _Situacion.vencida;
-    } else if (rEstado == 'decidida' && decision is String && _textoRevision.containsKey(decision)) {
-      situacion = _Situacion.revisada;
-    } else if (rEstado == 'pendiente') {
-      situacion = _Situacion.pendiente;
-    } else {
-      return null;
-    }
-    return _Verificacion(
-      consultaId: id,
-      consultadoEn: consultado,
-      situacion: situacion,
-      decision: decision is String ? decision : null,
-      decididaEn: decidida is String ? decidida : null,
-    );
-  }
-}
 
 enum _Vista { cargando, lista, detalle, error }
 
@@ -83,8 +36,11 @@ class PantallaVerificaciones extends StatefulWidget {
 class _EstadoPantallaVerificaciones extends State<PantallaVerificaciones> {
   late final ControladorSesion _sesion;
   _Vista _vista = _Vista.cargando;
-  List<_Verificacion> _lista = const [];
-  _Verificacion? _detalle;
+  List<Verificacion> _lista = const [];
+  List<Verificacion>? _ultimaListaAutomatica;
+  Verificacion? _detalle;
+  bool _detalleActualizadoAutomaticamente = false;
+  int _generacion = 0;
 
   /// AVI-01 a AVI-03 abiertos sobre VER-02 confirmada (HU-09).
   (VistaAviso105, PermisoUbicacion?)? _aviso;
@@ -97,6 +53,7 @@ class _EstadoPantallaVerificaciones extends State<PantallaVerificaciones> {
     super.initState();
     _sesion = AmbitoSesion.leer(context);
     _sesion.registrarAtras(_atras);
+    _sesion.addListener(_actualizarVerificaciones);
     final pedida = _sesion.tomarVerificacionPedida();
     if (pedida != null) {
       unawaited(_abrirDetalle(pedida));
@@ -108,6 +65,7 @@ class _EstadoPantallaVerificaciones extends State<PantallaVerificaciones> {
   @override
   void dispose() {
     _sesion.quitarAtras(_atras);
+    _sesion.removeListener(_actualizarVerificaciones);
     super.dispose();
   }
 
@@ -125,17 +83,19 @@ class _EstadoPantallaVerificaciones extends State<PantallaVerificaciones> {
   }
 
   Future<void> _cargarLista() async {
+    final actual = ++_generacion;
     _detallePedido = null;
+    _ultimaListaAutomatica = _sesion.novedades.verificaciones;
     _ver(_Vista.cargando);
     try {
       final r = await _sesion.llamarAutenticado('/v1/consultas?tipo=rostro');
-      if (!mounted || r == null) return;
+      if (!mounted || actual != _generacion || r == null) return;
       final cuerpo = r.objeto?['consultas'];
       if (r.estado == 200 && cuerpo is List) {
-        final lista = cuerpo.map(_Verificacion.desde).toList();
+        final lista = cuerpo.map(Verificacion.desde).toList();
         if (!lista.contains(null)) {
           setState(() {
-            _lista = lista.cast<_Verificacion>();
+            _lista = lista.cast<Verificacion>();
             _vista = _Vista.lista;
           });
           return;
@@ -144,19 +104,21 @@ class _EstadoPantallaVerificaciones extends State<PantallaVerificaciones> {
     } catch (_) {
       // red caída: error
     }
-    _ver(_Vista.error);
+    if (actual == _generacion) _ver(_Vista.error);
   }
 
   Future<void> _abrirDetalle(String consultaId) async {
+    final actual = ++_generacion;
     _detallePedido = consultaId;
     _ver(_Vista.cargando);
     try {
       final r = await _sesion.llamarAutenticado('/v1/consultas/${Uri.encodeComponent(consultaId)}');
-      if (!mounted || r == null) return;
-      final detalle = r.estado == 200 ? _Verificacion.desde(r.cuerpo) : null;
+      if (!mounted || actual != _generacion || r == null) return;
+      final detalle = r.estado == 200 ? Verificacion.desde(r.cuerpo) : null;
       if (detalle != null) {
         setState(() {
           _detalle = detalle;
+          _detalleActualizadoAutomaticamente = false;
           _aviso = null;
           _vista = _Vista.detalle;
         });
@@ -165,7 +127,27 @@ class _EstadoPantallaVerificaciones extends State<PantallaVerificaciones> {
     } catch (_) {
       // red caída: error
     }
-    _ver(_Vista.error);
+    if (actual == _generacion) _ver(_Vista.error);
+  }
+
+  void _actualizarVerificaciones() {
+    final confirmadas = _sesion.novedades.verificaciones;
+    if (confirmadas == null || identical(confirmadas, _ultimaListaAutomatica)) return;
+    _ultimaListaAutomatica = confirmadas;
+    if (_detallePedido == null) {
+      _generacion += 1;
+      setState(() {
+        _lista = confirmadas;
+        _vista = _Vista.lista;
+      });
+    } else if (_vista == _Vista.detalle && _detalle!.situacion == SituacionVerificacion.pendiente) {
+      final actualizada = confirmadas.where((v) => v.consultaId == _detallePedido).firstOrNull;
+      if (actualizada == null || actualizada.situacion == SituacionVerificacion.pendiente) return;
+      setState(() {
+        _detalle = actualizada;
+        _detalleActualizadoAutomaticamente = true;
+      });
+    }
   }
 
   void _reintentar() {
@@ -183,7 +165,7 @@ class _EstadoPantallaVerificaciones extends State<PantallaVerificaciones> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const FranjaPrototipo(),
+          FranjaPrototipo(abrirVerificacion: _vista == _Vista.lista || _vista == _Vista.detalle),
           Encabezado(titulo: titulo, alVolver: () => _atras()),
           Expanded(child: cuerpo),
         ],
@@ -266,9 +248,9 @@ class _EstadoPantallaVerificaciones extends State<PantallaVerificaciones> {
       itemBuilder: (context, i) {
         final v = _lista[i];
         final (simbolo, texto) = switch (v.situacion) {
-          _Situacion.pendiente => ('⏳', 'Pendiente de revisión'),
-          _Situacion.revisada => ('●', 'Revisada'),
-          _Situacion.vencida => ('⌛', _textoVencida),
+          SituacionVerificacion.pendiente => ('⏳', 'Pendiente de revisión'),
+          SituacionVerificacion.revisada => ('●', 'Revisada'),
+          SituacionVerificacion.vencida => ('⌛', _textoVencida),
         };
         return Material(
           color: Colores.fondo,
@@ -302,8 +284,9 @@ class _EstadoPantallaVerificaciones extends State<PantallaVerificaciones> {
   }
 
   // VER-02 (sin el motivo ni el nombre del revisor)
-  Widget _vistaDetalle(_Verificacion d) {
+  Widget _vistaDetalle(Verificacion d) {
     const estilo = TextStyle(fontSize: 16, color: Colores.texto);
+    const estiloResultado = TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colores.texto);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -317,14 +300,17 @@ class _EstadoPantallaVerificaciones extends State<PantallaVerificaciones> {
           const Text('Resultado inicial:', style: estilo),
           const Text(
             'Posible coincidencia — requiere revisión',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colores.texto),
+            style: estiloResultado,
           ),
           const SizedBox(height: 16),
           ...switch (d.situacion) {
-            _Situacion.pendiente => [const Text('Estado: Pendiente de revisión', style: estilo)],
-            _Situacion.vencida => [const Text(_textoVencida, style: estilo)],
-            _Situacion.revisada => [
-                Text(_textoRevision[d.decision]!, style: estilo),
+            SituacionVerificacion.pendiente => [const Text('Estado: Pendiente de revisión', style: estilo)],
+            SituacionVerificacion.vencida => [const Text(_textoVencida, style: estilo)],
+            SituacionVerificacion.revisada => [
+                if (d.decision == 'confirmar')
+                  const Text(_textoConfirmada, style: estiloResultado)
+                else
+                  Text(_textoRevision[d.decision]!, style: estilo),
                 if (d.decididaEn != null) ...[
                   const SizedBox(height: 4),
                   Text(fechaHoraCorta(d.decididaEn!), style: const TextStyle(fontSize: 15, color: Colores.tenue)),
@@ -335,6 +321,8 @@ class _EstadoPantallaVerificaciones extends State<PantallaVerificaciones> {
                   SeccionAviso105(
                     key: ValueKey('aviso-105-${d.consultaId}'),
                     consultaId: d.consultaId,
+                    mostrarReferencias: true,
+                    consultaAutomatica: _detalleActualizadoAutomaticamente,
                     alAbrir: (vista, permiso) => setState(() => _aviso = (vista, permiso)),
                   ),
                 ],

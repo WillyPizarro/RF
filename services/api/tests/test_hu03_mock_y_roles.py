@@ -34,7 +34,9 @@ def _docker(*args, timeout=600):
 def mock_placas(sistema):
     """Prism con placas.yaml en la red interna. Devuelve su URL interna."""
     sistema.configurar({})
-    redes = _docker("inspect", "movil-buscador-api-1", "--format",
+    id_api = sistema.id_contenedor("api")
+    assert id_api, "la api no está en marcha"
+    redes = _docker("inspect", id_api, "--format",
                     "{{json .NetworkSettings.Networks}}")
     assert redes.returncode == 0, redes.stderr
     red = next((n for n in json.loads(redes.stdout) if n.endswith("interna")), None)

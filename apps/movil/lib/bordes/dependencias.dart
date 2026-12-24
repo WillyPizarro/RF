@@ -14,6 +14,8 @@ class Dependencias {
     required this.lectorPlaca,
     this.camaraRostro,
     this.ubicacion,
+    this.intervaloNovedades,
+    this.vibrar,
   });
 
   /// Por ejemplo 'https://localhost:8443'; la app llama a urlApi + '/v1/...'.
@@ -35,4 +37,8 @@ class Dependencias {
   /// Ubicación del aviso simulado al 105 (HU-09, CONTRATO-HU-09 v1.1 §3.1). null = AVI-01 muestra
   /// "Ubicación no disponible." sin pedir permiso.
   final UbicacionAviso? ubicacion;
+
+  /// Sin intervalo se omite incluso la consulta al entrar.
+  final Duration? intervaloNovedades;
+  final Future<void> Function()? vibrar;
 }

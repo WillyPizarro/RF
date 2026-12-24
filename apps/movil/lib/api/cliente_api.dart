@@ -45,13 +45,20 @@ class ClienteApi {
     String metodo = 'GET',
     Object? cuerpo,
     String? token,
+    Future<void>? cancelarAutomatica,
   }) async {
     final cabeceras = <String, String>{'Accept': 'application/json'};
     if (cuerpo != null) cabeceras['Content-Type'] = 'application/json';
     if (token != null) cabeceras['Authorization'] = 'Bearer $token';
     final uri = Uri.parse('$_base$ruta');
     final http.Response respuesta;
-    if (metodo == 'POST') {
+    if (cancelarAutomatica != null) {
+      final pedido = http.AbortableRequest(metodo, uri, abortTrigger: cancelarAutomatica)
+        ..headers.addAll(cabeceras)
+        ..headers['X-Consulta-Automatica'] = '1';
+      if (cuerpo != null) pedido.bodyBytes = utf8.encode(jsonEncode(cuerpo));
+      respuesta = await http.Response.fromStream(await _http.send(pedido));
+    } else if (metodo == 'POST') {
       respuesta = await _http.post(
         uri,
         headers: cabeceras,

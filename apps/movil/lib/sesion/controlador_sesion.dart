@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import '../api/cliente_api.dart';
 import '../api/modelos.dart';
 import '../bordes/bordes.dart';
+import 'novedades.dart';
 
 /// Pantalla que muestra la app. 'placa' = PLA-01 a PLA-08 y OCR-01 a OCR-04 (HU-03, HU-04);
 /// 'rostro' = ROS-01 a ROS-09 (HU-05); 'bitacora' = BIT-01 y BIT-02 (HU-07).
@@ -42,6 +43,9 @@ class _Sesion {
   int inactividadMs;
   int ultimaInteraccion;
   int ultimoContacto;
+  int? ultimaEscritura;
+
+  int get margenServidor => math.min(60000, inactividadMs ~/ 3);
 }
 
 /// Claves internas del almacenamiento seguro (ADR-0013). Nada más se guarda en el dispositivo.
@@ -59,10 +63,12 @@ const _claveRenovacion = 'sesion.token_renovacion';
 /// - Cierre: se borran el almacenamiento seguro, el estado y los tokens en memoria; el
 ///   temporizador se cancela y ninguna respuesta pendiente de la sesión anterior se usa.
 class ControladorSesion extends ChangeNotifier {
-  ControladorSesion(this._api, this._almacen);
+  ControladorSesion(this._api, this._almacen, {this.intervaloNovedades, this.vibrar});
 
   final ClienteApi _api;
   final AlmacenSeguro _almacen;
+  final Duration? intervaloNovedades;
+  final Future<void> Function()? vibrar;
 
   // --- estado visible --------------------------------------------------------------------------
 
@@ -86,7 +92,9 @@ class ControladorSesion extends ChangeNotifier {
   _Sesion? _sesion;
   int _generacion = 0;
   Timer? _temporizador;
-  bool _renovando = false;
+  Timer? _actividadPendiente;
+  Future<RespuestaApi?>? _renovacionHumana;
+  Future<RespuestaApi?>? _renovacionAutomatica;
   bool _desechado = false;
   final List<bool Function()> _manejadoresAtras = [];
 
@@ -101,6 +109,8 @@ class ControladorSesion extends ChangeNotifier {
     _desechado = true;
     _generacion += 1;
     _cancelarTemporizador();
+    _cancelarActividadPendiente();
+    _detenerNovedades();
     _sesion = null;
     _manejadoresAtras.clear();
     super.dispose();
@@ -109,6 +119,7 @@ class ControladorSesion extends ChangeNotifier {
   // --- navegación ------------------------------------------------------------------------------
 
   void mostrar(Pantalla pantalla) {
+    if (pantalla == Pantalla.revision) _novedades.cerrarAvisoRevisor();
     _pantalla = pantalla;
     _avisar();
   }
@@ -120,9 +131,12 @@ class ControladorSesion extends ChangeNotifier {
 
   /// VER-02 de una consulta al abrir "Mis verificaciones" desde ROS-05 (HU-06 §5). Se usa una vez.
   String? _verificacionPedida;
+  int _aperturaVerificacion = 0;
+  int get aperturaVerificacion => _aperturaVerificacion;
 
   void abrirVerificacion(String consultaId) {
     _verificacionPedida = consultaId;
+    _aperturaVerificacion += 1;
     mostrar(Pantalla.verificaciones);
   }
 
@@ -141,6 +155,7 @@ class ControladorSesion extends ChangeNotifier {
     _aviso = null;
     _pantalla = Pantalla.inicio;
     _avisar();
+    _iniciarNovedades();
   }
 
   /// Las pantallas con "atrás" propio lo registran (como `BackHandler` en Expo).
@@ -166,6 +181,11 @@ class ControladorSesion extends ChangeNotifier {
   void _cancelarTemporizador() {
     _temporizador?.cancel();
     _temporizador = null;
+  }
+
+  void _cancelarActividadPendiente() {
+    _actividadPendiente?.cancel();
+    _actividadPendiente = null;
   }
 
   void _programarInactividad() {
@@ -239,9 +259,18 @@ class ControladorSesion extends ChangeNotifier {
     _generacion += 1;
     final actual = _generacion;
     _cancelarTemporizador();
+    _cancelarActividadPendiente();
+    _detenerNovedades();
+    _novedades = Novedades();
+    _novedadesProhibidas = false;
     _sesion = null;
-    _renovando = false;
+    _renovacionHumana = null;
+    _renovacionAutomatica = null;
     _perfil = null;
+    _verificacionPedida = null;
+    permisosUbicacionPorConsulta.clear();
+    _pantalla = Pantalla.cargando;
+    _avisar();
     await _borrarTokens();
     // Otro cierre que empezó mientras se borraba ya muestra su propio login.
     if (_desechado || actual != _generacion) return;
@@ -366,67 +395,271 @@ class ControladorSesion extends ChangeNotifier {
     }
   }
 
-  Future<void> _renovar() async {
-    final sesion = _sesion;
-    if (sesion == null || _renovando) return;
-    _renovando = true;
+  Future<RespuestaApi?> _renovar({Completer<void>? automatica}) {
+    final humana = _renovacionHumana;
+    if (humana != null) return humana;
+    final enCurso = _renovacionAutomatica;
     final actual = _generacion;
+    if (automatica != null) {
+      if (enCurso != null) return enCurso;
+      final futura = _hacerRenovacion(actual, automatica: automatica).whenComplete(() {
+        if (actual == _generacion) _renovacionAutomatica = null;
+      });
+      return _renovacionAutomatica = futura;
+    }
+    _cancelarActividadPendiente();
+    final cancelar = _consultaEnCurso?.future;
+    final futura = () async {
+      // Una interacción ocurrida durante una renovación automática necesita su propia renovación.
+      if (enCurso != null) {
+        if (cancelar == null) {
+          await enCurso;
+        } else {
+          await Future.any<void>([enCurso.then((_) {}), cancelar]);
+        }
+      }
+      return _hacerRenovacion(actual);
+    }().whenComplete(() {
+      if (actual == _generacion) _renovacionHumana = null;
+    });
+    return _renovacionHumana = futura;
+  }
+
+  Future<RespuestaApi?> _hacerRenovacion(int actual, {Completer<void>? automatica}) async {
+    final sesion = _sesion;
+    if (actual != _generacion || sesion == null) return null;
+    final inicio = _ahora;
     try {
       final respuesta = await _api.llamar(
         '/v1/auth/refresh',
         metodo: 'POST',
         cuerpo: {'token_renovacion': sesion.tokenRenovacion},
+        cancelarAutomatica: automatica?.future,
       );
-      final vigente = _sesion;
-      if (actual != _generacion || vigente == null) return;
+      if (actual != _generacion || (automatica?.isCompleted ?? false)) return null;
       final datos = respuesta.estado == 200 ? RespuestaSesion.desde(respuesta.cuerpo) : null;
       if (datos != null) {
-        final ahora = _ahora;
-        vigente
+        sesion
           ..tokenAcceso = datos.tokenAcceso
           ..tokenRenovacion = datos.tokenRenovacion
-          ..venceAcceso = ahora + datos.expiraEn * 1000
-          ..inactividadMs = datos.inactividadS * 1000
-          ..ultimoContacto = ahora;
+          ..venceAcceso = _ahora + datos.expiraEn * 1000
+          ..inactividadMs = datos.inactividadS * 1000;
+        if (automatica == null) {
+          sesion.ultimoContacto = math.max(sesion.ultimoContacto, inicio);
+          _programarActividadEscrita(sesion);
+        }
         await _guardarTokens(actual, datos.tokenAcceso, datos.tokenRenovacion);
         if (actual == _generacion) _programarInactividad();
-      } else if (respuesta.estado == 401) {
-        final vencida = respuesta.codigo == 'SESION_VENCIDA';
-        await cerrarSesion(vencida ? const Aviso(TipoAviso.inactividad) : null);
+        return respuesta;
       }
+      if (automatica == null && respuesta.estado == 401) await _cerrarPor401(respuesta);
+      // Un 200 sin datos de sesión válidos también es una renovación fallida.
+      return respuesta.estado == 200 ? null : respuesta;
     } catch (_) {
-      // sin red: se reintenta con la siguiente interacción
-    } finally {
-      if (actual == _generacion) _renovando = false;
+      return null;
     }
   }
 
-  /// Cada toque dentro de la vista raíz (`Key('app-raiz')`) cuenta como interacción.
-  void registrarInteraccion() {
+  Future<void> _cerrarPor401(RespuestaApi respuesta) {
+    final vencida = respuesta.codigo == 'SESION_VENCIDA';
+    return cerrarSesion(vencida ? const Aviso(TipoAviso.inactividad) : null);
+  }
+
+  bool _vencio(_Sesion sesion) => _ahora - sesion.ultimaInteraccion >= sesion.inactividadMs;
+
+  /// Tanto un toque como escribir o borrar texto cuentan como interacción.
+  void registrarInteraccion({bool escritura = false}) {
     final sesion = _sesion;
-    if (sesion == null) return;
-    final ahora = _ahora;
-    if (ahora - sesion.ultimaInteraccion >= sesion.inactividadMs) {
-      // El temporizador pudo no correr (app en segundo plano): la sesión ya venció.
+    if (sesion == null || _perfil == null) return;
+    if (_vencio(sesion)) {
       unawaited(cerrarSesion(const Aviso(TipoAviso.inactividad)));
       return;
     }
+    final ahora = _ahora;
     sesion.ultimaInteraccion = ahora;
+    if (escritura) sesion.ultimaEscritura = ahora;
     _programarInactividad();
-    final margenServidor = math.min(60000, sesion.inactividadMs / 3);
     final margenToken = math.min(60000, (sesion.venceAcceso - sesion.ultimoContacto) / 3);
-    if (ahora - sesion.ultimoContacto >= margenServidor ||
+    if (_renovacionAutomatica != null ||
+        ahora - sesion.ultimoContacto >= sesion.margenServidor ||
         sesion.venceAcceso - ahora <= margenToken) {
       unawaited(_renovar());
+    } else if (escritura) {
+      _programarActividadEscrita(sesion);
     }
   }
 
-  /// Al volver del segundo plano: si pasó el tiempo de inactividad, se cierra la sesión.
-  void revisarAlVolver() {
-    final sesion = _sesion;
-    if (sesion != null && _ahora - sesion.ultimaInteraccion >= sesion.inactividadMs) {
-      unawaited(cerrarSesion(const Aviso(TipoAviso.inactividad)));
+  void _programarActividadEscrita(_Sesion sesion) {
+    if (_actividadPendiente != null || (sesion.ultimaEscritura ?? 0) <= sesion.ultimoContacto) return;
+    // Un cambio aislado también llega al servidor, al cumplirse el intervalo entre renovaciones.
+    final espera = math.max(0, sesion.ultimoContacto + sesion.margenServidor - _ahora);
+    _actividadPendiente = Timer(Duration(milliseconds: espera), () {
+      _actividadPendiente = null;
+      if ((sesion.ultimaEscritura ?? 0) > sesion.ultimoContacto && !_vencio(sesion)) {
+        unawaited(_renovar());
+      }
+    });
+  }
+
+  Novedades _novedades = Novedades();
+  Novedades get novedades => _novedades;
+
+  bool _enPrimerPlano = true;
+  Timer? _temporizadorNovedades;
+  Completer<void>? _consultaEnCurso;
+  Completer<void>? _transporteTerminado;
+  bool _consultarAlTerminar = false;
+  bool _novedadesProhibidas = false;
+
+  void cambiarPrimerPlano(bool activa) {
+    if (_enPrimerPlano == activa) return;
+    _enPrimerPlano = activa;
+    if (!activa) {
+      _detenerNovedades();
+      return;
     }
+    final sesion = _sesion;
+    if (sesion != null && _vencio(sesion)) {
+      unawaited(cerrarSesion(const Aviso(TipoAviso.inactividad)));
+      return;
+    }
+    _iniciarNovedades();
+  }
+
+  void _iniciarNovedades() {
+    final intervalo = intervaloNovedades;
+    final rol = _perfil?.rol;
+    if (intervalo == null || rol == null || !_enPrimerPlano || _novedadesProhibidas ||
+        (rol != 'agente' && rol != 'revisor')) {
+      return;
+    }
+    _consultarAlTerminar = _consultaEnCurso != null;
+    _temporizadorNovedades?.cancel();
+    _temporizadorNovedades = Timer.periodic(intervalo, (_) => unawaited(_consultarNovedades(rol)));
+    unawaited(_consultarNovedades(rol));
+  }
+
+  void _detenerNovedades() {
+    _temporizadorNovedades?.cancel();
+    _temporizadorNovedades = null;
+    _consultarAlTerminar = false;
+    final consulta = _consultaEnCurso;
+    if (consulta != null && !consulta.isCompleted) consulta.complete();
+  }
+
+  void descartarAvisoRevisor() {
+    if (_novedades.casosNuevos == 0) return;
+    _novedades.cerrarAvisoRevisor();
+    _avisar();
+  }
+
+  void descartarAvisoAgente() {
+    _novedades.cerrarAvisoAgente();
+    _avisar();
+  }
+
+  Future<void> _consultarNovedades(String rol) async {
+    final sesion = _sesion;
+    if (sesion == null || _consultaEnCurso != null) return;
+    if (_vencio(sesion)) {
+      await cerrarSesion(const Aviso(TipoAviso.inactividad));
+      return;
+    }
+    final cancelar = Completer<void>();
+    _consultaEnCurso = cancelar;
+    _transporteTerminado = Completer<void>();
+    final plazo = Timer(const Duration(seconds: 10), () {
+      if (cancelar.isCompleted) return;
+      cancelar.complete();
+      _falloNovedades();
+    });
+    try {
+      final ruta = rol == 'revisor' ? '/v1/revisiones' : '/v1/consultas?tipo=rostro';
+      final respuesta = await _llamarAutomatico(ruta, sesion, cancelar);
+      if (cancelar.isCompleted) return;
+      switch (respuesta.estado) {
+        case 401:
+          await _cerrarPor401(respuesta);
+        case 403:
+          _novedadesProhibidas = true;
+          _detenerNovedades();
+          _falloNovedades();
+        case 200:
+          final hayNovedades = _novedades.actualizar(rol, respuesta.objeto, clock.now());
+          _avisar();
+          if (hayNovedades && vibrar != null) unawaited(_vibrarUnaVez());
+        default:
+          _falloNovedades();
+      }
+    } catch (_) {
+      if (!cancelar.isCompleted) _falloNovedades();
+    } finally {
+      plazo.cancel();
+      // Aunque un cliente HTTP no aborte en origen, su respuesta tardía se descarta y
+      // ninguna otra consulta automática se envía hasta que termina la anterior.
+      _liberarConsultaAutomatica();
+    }
+  }
+
+  Future<RespuestaApi> _llamarAutomatico(String ruta, _Sesion sesion, Completer<void> cancelar) async {
+    if (sesion.venceAcceso - _ahora < 30000) {
+      final renovacion = await _renovar(automatica: cancelar);
+      if (cancelar.isCompleted) throw const FormatException('Consulta cancelada');
+      if (renovacion?.estado != 200) return renovacion ?? const RespuestaApi(503, null);
+    }
+    return _api.llamar(ruta, token: sesion.tokenAcceso, cancelarAutomatica: cancelar.future);
+  }
+
+  void _liberarConsultaAutomatica() {
+    _transporteTerminado?.complete();
+    _transporteTerminado = null;
+    _consultaEnCurso = null;
+    if (_consultarAlTerminar) _iniciarNovedades();
+  }
+
+  /// Vista previa de HU-09 montada por una novedad en VER-02. Sus fallas pertenecen a A13.
+  Future<RespuestaApi?> cargarVistaPreviaAutomatica(String ruta, Duration limite) {
+    final cancelar = Completer<void>();
+    return _vistaPreviaAutomatica(ruta, cancelar).timeout(limite, onTimeout: () {
+      if (!cancelar.isCompleted) cancelar.complete();
+      throw TimeoutException('Vista previa no disponible', limite);
+    });
+  }
+
+  Future<RespuestaApi?> _vistaPreviaAutomatica(String ruta, Completer<void> cancelar) async {
+    final sesion = _sesion;
+    while (_transporteTerminado != null && !cancelar.isCompleted && _enPrimerPlano && sesion == _sesion) {
+      await _transporteTerminado!.future;
+    }
+    if (sesion == null || sesion != _sesion) return null;
+    if (cancelar.isCompleted || !_enPrimerPlano) throw const FormatException('Consulta cancelada');
+    _consultaEnCurso = cancelar;
+    _transporteTerminado = Completer<void>();
+    try {
+      final respuesta = await _llamarAutomatico(ruta, sesion, cancelar);
+      if (cancelar.isCompleted) throw const FormatException('Consulta cancelada');
+      if (respuesta.estado == 401) {
+        await _cerrarPor401(respuesta);
+        return null;
+      }
+      return respuesta;
+    } finally {
+      _liberarConsultaAutomatica();
+    }
+  }
+
+  Future<void> _vibrarUnaVez() async {
+    try {
+      await vibrar!();
+    } catch (_) {
+      // La disponibilidad de la vibración no afecta el estado confirmado ni el aviso.
+    }
+  }
+
+  void _falloNovedades() {
+    if (_novedades.sinActualizar) return;
+    _novedades.sinActualizar = true;
+    _avisar();
   }
 
   /// Llamada autenticada para las pantallas. Maneja 401 (sesión vencida o no autenticada) y
@@ -458,12 +691,12 @@ class ControladorSesion extends ChangeNotifier {
     if (_sesion!.venceAcceso - _ahora < 30000) await _renovar();
     final sesion = _sesion;
     if (sesion == null || actual != _generacion) return null;
+    final inicio = _ahora;
     final respuesta = await llamada(sesion.tokenAcceso);
     if (actual != _generacion) return null;
-    _sesion?.ultimoContacto = _ahora;
+    sesion.ultimoContacto = math.max(sesion.ultimoContacto, inicio);
     if (respuesta.estado == 401) {
-      final vencida = respuesta.codigo == 'SESION_VENCIDA';
-      await cerrarSesion(vencida ? const Aviso(TipoAviso.inactividad) : null);
+      await _cerrarPor401(respuesta);
       return null;
     }
     if (respuesta.estado == 403 && respuesta.codigo == 'SIN_PERMISO') {

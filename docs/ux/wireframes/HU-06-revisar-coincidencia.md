@@ -36,7 +36,7 @@
 │   pendientes")               │
 └──────────────────────────────┘
 ```
-- Las más antiguas primero. Sin badges rojos, sonidos ni notificaciones (E3).
+- Las más antiguas primero. Sin badges rojos, sonidos ni notificaciones (E3). HU-12 (propuesta) agrega vibración, un aviso y el número de pendientes: ver [HU-12](HU-12-avisos-en-la-app.md) (C8).
 - Vencida (HU-06 E4, provisional ADR-0008, PA 23): a las 24 h sin revisión la coincidencia **sale de esta lista y no se muestra en ninguna parte de REV-01**, porque la captura ya se borró. El supervisor la ve en la bitácora (BIT-01/02). Sin estado "Escalada".
 
 ### REV-02 — Revisión
@@ -106,12 +106,16 @@
 │ Resultado inicial:           │
 │ Posible coincidencia —       │
 │ requiere revisión            │
-│ Revisión: coincidencia       │
-│ confirmada por el revisor    │  ← o "descartada" / "no concluyente"
+│ Posible coincidencia         │
+│ confirmada por el revisor.   │
+│ Verifique la identidad con   │
+│ el DNI antes de actuar.      │
 │                     [PA 28]  │
 │ 18/11 09:45                  │
 │ [Motivo del revisor   PA 27] │
 ```
+- **Confirmada** (HU-13, CONTRATO-HU-06 v1.4, 2026-12-17): el texto del dibujo reemplaza a "Revisión: coincidencia confirmada por el revisor". Debajo van el código, el nombre y "Ver foto de referencia" de cada candidato: ver [HU-13-foto-referencia-agente.md](HU-13-foto-referencia-agente.md).
+- **Descartada:** "Revisión: coincidencia descartada por el revisor". **No concluyente:** "Revisión: no concluyente — verifique por otros medios". Sin foto, código ni nombre, y sin un espacio que sugiera que existen.
 - Si sigue pendiente: "Estado: Pendiente de revisión" (E3).
 - Si venció: en lugar del resultado de la revisión muestra "No concluyente — verifique por otros medios", con la marca PA 23 (ADR-0008, provisional).
 - PA 28: la redacción tras la revisión es provisional y no debe leerse como "identificado".

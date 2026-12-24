@@ -283,6 +283,7 @@ class _EstadoPantallaOcr extends State<PantallaOcr> {
               label: 'Placa leída',
               child: TextField(
                 controller: _leida,
+                onChanged: (_) => AmbitoSesion.leer(context).registrarInteraccion(escritura: true),
                 autocorrect: false,
                 enableSuggestions: false,
                 textCapitalization: TextCapitalization.characters,

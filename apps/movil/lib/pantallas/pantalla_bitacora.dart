@@ -30,6 +30,7 @@ const etiquetaTipo = {
   'REVISION_VENCIDA': 'Revisión vencida',
   // CONTRATO-HU-09 §2 (provisional, como las de v7).
   'AVISO_105_SIMULADO': 'Aviso simulado al 105',
+  'REFERENCIA_VISTA': 'Foto de referencia vista por el agente',
 };
 
 const _opcionesFiltroResultado = {

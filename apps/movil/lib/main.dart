@@ -25,6 +25,8 @@ void main() {
         lectorPlaca: LectorPlacaDispositivo(),
         camaraRostro: CamaraRostroDispositivo(),
         ubicacion: UbicacionAvisoDispositivo(),
+        intervaloNovedades: const Duration(seconds: 15),
+        vibrar: vibrarAviso,
       ),
     ),
   );

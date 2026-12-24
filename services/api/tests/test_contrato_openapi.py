@@ -67,6 +67,7 @@ RUTAS_VIGENTES = {
     "/v1/consultas": {"get"},
     "/v1/consultas/{id}": {"get"},
     "/v1/consultas/{id}/aviso-105": {"get", "post"},  # CONTRATO-HU-09 §1 y §6 (v1.4)
+    "/v1/consultas/{id}/referencia/{orden}": {"get"},  # CONTRATO-HU-13 §1
 }
 METODOS_HTTP = {"get", "post", "put", "patch", "delete", "head", "options", "trace"}
 

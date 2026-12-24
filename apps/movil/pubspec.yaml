@@ -1,7 +1,7 @@
 name: movil_buscador
 description: "Movil Buscador: prototipo con datos sintéticos (MVP MININTER)."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 # Versión fijada al empezar la migración (CONTRATO-MIGRACION-FLUTTER §6, ADR-0017 regla 5).
 # No se cambia hasta el cierre del MVP.

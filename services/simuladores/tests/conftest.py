@@ -56,6 +56,14 @@ FUENTES = ("placas", "requisitorias-personas", "galeria")
 def pytest_addoption(parser: pytest.Parser) -> None:
     g = parser.getgroup("simuladores")
     g.addoption(
+        "--galeria-sintetica-despliegue", metavar="CARPETA",
+        help="JPEG sintéticos de M-20 para el turno de Docker de T3 bis (b) y T6.",
+    )
+    g.addoption(
+        "--sin-motor-despliegue", action="store_true",
+        help="Hace solo la parte de simuladores de T6 cuando el motor temporal no está disponible.",
+    )
+    g.addoption(
         "--integracion",
         action="store_true",
         default=False,

@@ -43,6 +43,7 @@ abstract final class A {
   static const ubicNo = 'Ubicación disponible: no';
   // v1.2, A13
   static const preparar = 'No se pudo preparar el aviso simulado al 105; intente nuevamente';
+  static const prepararVer02 = 'No se pudieron cargar los datos de la persona ni el aviso simulado al 105; intente nuevamente';
   static const reintentarEtiqueta = 'Reintentar, aviso al 105 (simulado)';
   static const comprobando = 'Comprobando…';
 }
@@ -812,9 +813,9 @@ void main() {
 
   /// Lo común de A13 después de que falla el GET: el resultado sigue igual, el bloque gris en lugar
   /// del botón, AVI-01 cerrado y ningún POST.
-  void bloqueEnLugarDelBoton(WidgetTester t, AvisoFalso av, String resultado) {
+  void bloqueEnLugarDelBoton(WidgetTester t, AvisoFalso av, String resultado, {String textoError = A.preparar}) {
     expect(txc(resultado), findsWidgets, reason: 'el resultado de la consulta dejó de verse');
-    expect(tx(A.preparar), findsOneWidget);
+    expect(tx(textoError), findsOneWidget);
     expect(tx(A.avisar), findsNothing, reason: 'el botón en lugar del bloque');
     expect(txc(A.registrado), findsNothing);
     expect(txc(A.simulacion), findsNothing, reason: 'abrió AVI-01 con datos faltantes');
@@ -877,9 +878,9 @@ void main() {
         final av = verificacion();
         av.respuestaGet = manejador;
         await abrirVer02(t);
-        await esperar(t, tx(A.preparar));
+        await esperar(t, tx(A.prepararVer02));
         await asentar(t);
-        bloqueEnLugarDelBoton(t, av, H.resultadoInicial);
+        bloqueEnLugarDelBoton(t, av, H.resultadoInicial, textoError: A.prepararVer02);
       });
     }
 
