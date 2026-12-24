@@ -90,7 +90,7 @@ Diagramas HTML interactivos generados con `archify`. Sus fuentes JSON están en 
 | [ADR-0018](adrs/0018-proxy-nginx.md) | NGINX en lugar de Caddy (PA #37), con la descarga protegida del APK; reemplaza el `proxy` del ADR-0009 | Aceptado (2026-11-24) |
 | [ADR-0019](adrs/0019-servicios-python-motor-aislado.md) | API y simuladores en Python; motor biométrico como servicio interno aislado (PA #37); precisa el punto 2 del ADR-0004 | Aceptado (2026-11-24); Python a negociar con el MININTER |
 | [ADR-0020](adrs/0020-keycloak-al-final.md) | Keycloak documentado, sin construir en el MVP; Supabase Auth sigue (PA #38) | Aceptado con ajuste (2026-11-24) |
-| [ADR-0022](adrs/0022-revisor-web-alarmas.md) | Revisor en web con alarmas (HU-11): consulta automática que no prolonga la sesión y página estática en el mismo origen | **Propuesto** (2026-12-16) |
+| [ADR-0022](adrs/0022-revisor-web-alarmas.md) | Revisor en web con alarmas (HU-11): consulta automática que no prolonga la sesión y página estática en el mismo origen. HU-12 usa solo la parte de la app, con el permiso `VIBRATE` | **Aceptado solo en lo que usa HU-12** (2026-12-16); la web del revisor, Propuesto y postergada |
 
 Impacto, estimado y plan decidido de los ADR-0017 a 0020: [evaluación del stack del MININTER](evaluaciones/PA-37-39-stack-mininter.md). El diagrama de componentes y su tabla, los diagramas de `archify` (sección Diagramas) y los SVG de `diagramas/osigp/` (paquetes, clases, despliegue y red) se regeneraron el 2026-11-24 con Flutter, NGINX y el servicio `motor`.
 
